@@ -1,0 +1,87 @@
+---
+import Base from "../layouts/Base.astro";
+import Wordmark from "../components/Wordmark.astro";
+import { i18n } from "../i18n";
+---
+
+<Base>
+  <!-- Discourage indexing of the embedded portrait, not of the page itself. -->
+  <meta slot="head" name="robots" content="noimageindex" />
+  <section class="content-page">
+    <div class="container">
+      <h1 class="content-page__title" data-i18n="footer.about">
+        {i18n.footer.about}
+      </h1>
+      <img
+        class="content-page__portrait"
+        src="/assets/stephane-portrait.jpg"
+        alt={i18n.about.portraitAlt}
+        width="526"
+        height="534"
+        draggable="false"
+      />
+      <div class="content-page__body">
+        <p data-i18n="about.paragraphs.0">{i18n.about.paragraphs[0]}</p>
+        <p>
+          <span data-i18n="about.intro.beforeBrand">
+            {i18n.about.intro.beforeBrand}
+          </span>
+          <Wordmark inline />
+          <span data-i18n="about.intro.afterBrand">
+            {i18n.about.intro.afterBrand}
+          </span>
+        </p>
+        {i18n.about.paragraphs.slice(1).map((paragraph, index) => (
+          <p data-i18n={`about.paragraphs.${index + 1}`}>{paragraph}</p>
+        ))}
+      </div>
+      <p class="content-page__prompt" data-i18n="about.contactPrompt">
+        {i18n.about.contactPrompt}
+      </p>
+      <div class="content-page__cta">
+        <a
+          class="content-page__button"
+          href="/contact"
+          data-i18n="footer.contact"
+        >
+          {i18n.footer.contact}
+        </a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style lang="scss">
+  .content-page__portrait {
+    display: block;
+    width: clamp(180px, 25vw, 220px);
+    max-width: 100%;
+    aspect-ratio: 1;
+    height: auto;
+    margin: 0 auto 2rem;
+    border-radius: 50%;
+    object-fit: cover;
+    // Modest lift so the photo reads on both themes without altering it.
+    filter: brightness(1.12) contrast(0.94);
+  }
+
+  .content-page__body {
+    max-width: 68ch;
+    margin: 0 auto 2.5rem;
+
+    p {
+      margin: 0 0 1.25rem;
+      text-align: start;
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  .content-page__prompt {
+    margin: 0 0 1rem;
+    color: var(--color-text-muted);
+    text-align: center;
+  }
+</style>

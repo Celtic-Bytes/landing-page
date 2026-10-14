@@ -1,0 +1,54 @@
+---
+import Wordmark from "./Wordmark.astro";
+import { i18n } from "../i18n";
+---
+
+<footer class="site-footer">
+  <div class="container site-footer__row">
+    <Wordmark />
+    <a href="/faq" class="site-footer__link" data-i18n="footer.faq">
+      {i18n.footer.faq}
+    </a>
+    <a href="/about" class="site-footer__link" data-i18n="footer.about">
+      {i18n.footer.about}
+    </a>
+    <a href="/contact" class="site-footer__link" data-i18n="footer.contact">
+      {i18n.footer.contact}
+    </a>
+    <p class="site-footer__note" data-i18n="footer.copyright">
+      {i18n.footer.copyright}
+    </p>
+  </div>
+</footer>
+
+<style lang="scss">
+  .site-footer {
+    border-top: 1px solid var(--color-line);
+    padding-block: 2rem;
+
+    &__row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem 2rem;
+    }
+
+    &__link {
+      color: color-mix(in srgb, var(--color-text) 72%, transparent);
+      font-size: 0.9375rem;
+      text-decoration: none;
+      transition: color 0.15s ease;
+
+      &:hover {
+        color: var(--color-text);
+      }
+    }
+
+    &__note {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--color-text-muted);
+    }
+  }
+</style>

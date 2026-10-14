@@ -1,0 +1,315 @@
+---
+import Base from "../layouts/Base.astro";
+import { i18n } from "../i18n";
+---
+
+<Base>
+  <section class="meovies">
+    <div class="container">
+      <p class="meovies__warning" role="status">
+        <svg
+          class="meovies__warning-icon"
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+          <path d="M12 9v4" />
+          <path d="M12 17h.01" />
+        </svg>
+        <span data-i18n="meovies.warning">{i18n.meovies.warning}</span>
+      </p>
+    </div>
+    <div class="container meovies__grid">
+      <div class="meovies__content">
+        <h1 class="meovies__title" data-i18n="meovies.title">
+          {i18n.meovies.title}
+        </h1>
+        <p class="meovies__description">
+          <span data-i18n="meovies.description.lead">
+            {i18n.meovies.description.lead}
+          </span>
+          <strong data-i18n="meovies.description.free">
+            {i18n.meovies.description.free}
+          </strong>
+          <span data-i18n="meovies.description.mid">
+            {i18n.meovies.description.mid}
+          </span>
+          <strong data-i18n="meovies.description.noTelemetry">
+            {i18n.meovies.description.noTelemetry}
+          </strong>
+          <span data-i18n="meovies.description.tail">
+            {i18n.meovies.description.tail}
+          </span>
+        </p>
+        <p class="meovies__status" data-i18n="meovies.status">
+          {i18n.meovies.status}
+        </p>
+      </div>
+      <div class="meovies__logo" aria-hidden="true">
+        <img
+          src="/assets/meovies.svg"
+          alt=""
+          width="551"
+          height="507"
+          loading="eager"
+        />
+      </div>
+    </div>
+    <div class="container">
+      <ul class="meovies__features">
+        {i18n.meovies.features.map((feature, index) => (
+          <li class="meovies__feature">
+            <h2
+              class="meovies__feature-title"
+              data-i18n={`meovies.features.${index}.title`}
+            >
+              {feature.title}
+            </h2>
+            <p
+              class="meovies__feature-text"
+              data-i18n={`meovies.features.${index}.text`}
+            >
+              {feature.text}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </div>
+    <div class="container meovies__downloads">
+      <h2 class="meovies__downloads-title" data-i18n="meovies.downloadTitle">
+        {i18n.meovies.downloadTitle}
+      </h2>
+      <div class="meovies__unavailable">
+        <svg
+          class="meovies__unavailable-icon"
+          viewBox="0 0 24 24"
+          width="28"
+          height="28"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M5 22h14" />
+          <path d="M5 2h14" />
+          <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22" />
+          <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" />
+        </svg>
+        <p class="meovies__unavailable-label" data-i18n="meovies.unavailable">
+          {i18n.meovies.unavailable}
+        </p>
+        <p
+          class="meovies__unavailable-text"
+          data-i18n="meovies.unavailableText"
+        >
+          {i18n.meovies.unavailableText}
+        </p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style lang="scss">
+  .meovies {
+    display: grid;
+    align-content: center;
+    gap: 3rem;
+    padding-block: 3rem;
+  }
+
+  // Solid accent band on purpose: it is the only accent-filled element on
+  // the page, so the "not for the public yet" notice stands out.
+  .meovies__warning {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    margin: 0;
+    padding: 0.875rem 1.25rem;
+    border-radius: 10px;
+    background-color: var(--color-accent);
+    box-shadow: var(--shadow-panel);
+    color: var(--color-on-accent);
+    font-weight: 600;
+  }
+
+  .meovies__warning-icon {
+    flex-shrink: 0;
+  }
+
+  .meovies__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: center;
+    gap: clamp(2rem, 6vw, 4rem);
+  }
+
+  .meovies__content {
+    animation: meovies-rise 0.6s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+
+  .meovies__logo {
+    max-width: 240px;
+    justify-self: center;
+    animation: meovies-rise 0.6s 0.12s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+  }
+
+  .meovies__title {
+    margin: 0 0 1.5rem;
+    max-width: 20ch;
+    font-family: var(--font-display);
+    font-size: clamp(2.5rem, 1.5rem + 3.4vw, 4.25rem);
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -0.015em;
+  }
+
+  .meovies__description {
+    margin: 0 0 1.25rem;
+    max-width: 46ch;
+    font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem);
+    line-height: 1.65;
+    color: var(--color-text-muted);
+
+    // Emphasize "free" and "no telemetry" with the project's strong weight
+    // and the main text color (the same as the title). The token switches
+    // automatically with the theme, while the rest of the paragraph keeps
+    // its muted color.
+    strong {
+      font-weight: 600;
+      color: var(--color-text);
+    }
+  }
+
+  .meovies__status {
+    margin: 0;
+    max-width: 52ch;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--color-text-muted);
+  }
+
+  .meovies__features {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .meovies__feature {
+    padding: 1.25rem 1.5rem;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: 10px;
+  }
+
+  .meovies__feature-title {
+    margin: 0 0 0.5rem;
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .meovies__feature-text {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--color-text-muted);
+  }
+
+  .meovies__downloads {
+    display: grid;
+    align-content: start;
+    gap: 1.25rem;
+  }
+
+  .meovies__downloads-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 1.35rem + 1.4vw, 2.25rem);
+    font-weight: 600;
+    line-height: 1.15;
+  }
+
+  // Dashed border marks the panel as a placeholder for future downloads.
+  .meovies__unavailable {
+    display: grid;
+    justify-items: center;
+    gap: 0.75rem;
+    padding: 2.5rem 1.5rem;
+    border: 1px dashed var(--color-line);
+    border-radius: 12px;
+    text-align: center;
+  }
+
+  .meovies__unavailable-icon {
+    color: var(--color-text-muted);
+  }
+
+  .meovies__unavailable-label {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .meovies__unavailable-text {
+    margin: 0;
+    max-width: 46ch;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--color-text-muted);
+  }
+
+  @media (max-width: 760px) {
+    .meovies__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .meovies__logo {
+      max-width: 180px;
+      margin-top: 1rem;
+    }
+
+    .meovies__features {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .meovies__content,
+    .meovies__logo {
+      animation: none;
+    }
+  }
+
+  @keyframes meovies-rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+</style>

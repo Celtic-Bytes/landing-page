@@ -1,0 +1,385 @@
+import type { Translations } from "./types";
+
+export const en: Translations = {
+  meta: {
+    title: "celticbytes — Custom software and applications",
+    description:
+      "We design and develop custom software and application solutions.",
+  },
+  nav: {
+    home: "celticbytes home",
+    main: "Main navigation",
+    language: "Language",
+    software: "Software",
+    meovies: "Meovies",
+    ducktor: "Ducktor",
+  },
+  hero: {
+    title: "Free software for the world.",
+    lead: "We design and develop free applications with every feature unlocked so the world can enjoy them.",
+  },
+  products: {
+    adsTitle: "Free with ads",
+    ossTitle: "Free, open source & ad-free",
+    free: "Free",
+    withAds: "With ads",
+    openSource: "Open source",
+    forDevelopers: "For developers",
+    seeDetails: "See details",
+    noScreenshot: "Screenshot coming soon",
+    dotsAria: "Show a product",
+    pauseLabel: "Pause automatic scrolling",
+    meovies: {
+      tagline:
+        "Organize your movie and series library — it all stays on your machine.",
+    },
+    ducktor: {
+      tagline:
+        "Offline translator and spell checker powered by local AI. Your words never leave your computer.",
+    },
+    openaiUse: {
+      tagline:
+        "Opencode plugin that shows the real-time usage of your OpenAI (ChatGPT) subscription.",
+    },
+    systemResources: {
+      tagline:
+        "Opencode plugin that shows live CPU, RAM, swap and GPU readings in the terminal.",
+    },
+  },
+  meovies: {
+    title: "Meovies",
+    description: {
+      lead: "Meovies is ",
+      free: "free",
+      mid: " desktop software for Windows, Linux and Mac that manages your movie and series library. It searches the internet for the metadata of your titles and then reorganizes your library. ",
+      noTelemetry: "There is no telemetry",
+      tail: ": your library and its data stay on your own machine.",
+    },
+    warning: "In development — Meovies is not ready for public use yet.",
+    status:
+      "Meovies is still under construction. When it is ready, builds for Windows, Linux and macOS will be available below.",
+    downloadTitle: "Download",
+    unavailable: "Not available yet",
+    unavailableText:
+      "Meovies is still in development. Download links for Windows, Linux and macOS will appear here once the first release is out.",
+    features: [
+      {
+        title: "Your library, organized",
+        text: "Meovies scans the movies and series on your computer and renames and reorganizes your files into a consistent structure.",
+      },
+      {
+        title: "Metadata from the internet",
+        text: "It searches online providers for posters, descriptions and details of your titles, so every entry in your library is complete.",
+      },
+      {
+        title: "Movies and series",
+        text: "Manage both in a single library, down to the season and episode level.",
+      },
+      {
+        title: "Local and private",
+        text: "Your library and its data live on your own machine. The internet is only used to look up metadata and images for your titles.",
+      },
+    ],
+  },
+  ducktor: {
+    title: "Ducktor",
+    description: {
+      intro:
+        "Ducktor is a cross-platform desktop application for translating between languages and checking spelling.",
+      freeLead: "This application is ",
+      free: "free",
+      joinerFree: " and ",
+      openSource: "open source",
+      mid: ". The first time you install it, you will download the AI model you like best (or several). After that, it will work completely ",
+      offline: "offline",
+      tail: " (no internet needed).",
+      featuresLead: "It also offers other features, such as:",
+      examples: [
+        "You can dictate the text and it will write it automatically.",
+        "If you wish, you can hear the translated text read aloud in the chosen language.",
+      ],
+      closing:
+        "Over time, we will keep improving this application and adding new features.",
+    },
+    screenshots: [
+      "Ducktor translating an English text into Spanish.",
+      "Ducktor checking the spelling of an English text, with the errors and their suggestions.",
+    ],
+    screenshotDisclaimer:
+      "Screenshots may be slightly outdated due to ongoing development.",
+    features: [
+      {
+        title: "100% offline",
+        text: "An internet connection is only needed the first time, to download the models. After that, Ducktor works without any network.",
+      },
+      {
+        title: "Privacy first",
+        text: "No accounts, no telemetry, no history. Your text and voice never leave your computer.",
+      },
+      {
+        title: "Translation with local AI",
+        text: "Type or dictate your text and translate it with local AI models. Your speech is transcribed locally, and you can hear the result read aloud by a local voice.",
+      },
+      {
+        title: "Offline spell check",
+        text: "Check the spelling of your texts in English, Spanish, French, German and Italian with local dictionaries. Misspelled words are underlined, with suggestions you can apply with one click.",
+      },
+    ],
+    status:
+      "Ducktor is in alpha: it has been tested on Linux. Windows and macOS builds are available but not fully tested yet.",
+    notices: {
+      models: {
+        title: "Translation models",
+        text: "Translation quality will depend on the models you download. Over time, the options will be updated to offer more powerful and accurate models.",
+      },
+      alpha: {
+        title: "Alpha version",
+      },
+    },
+    downloadTitle: "Download",
+    platforms: [
+      {
+        name: "Linux",
+        packages: [
+          { label: "deb", ariaLabel: "Download deb for Linux" },
+          { label: "rpm", ariaLabel: "Download rpm for Linux" },
+          { label: "tar.xz", ariaLabel: "Download tar.xz for Linux" },
+          {
+            label: "AppImage (portable)",
+            ariaLabel: "Download AppImage (portable) for Linux",
+          },
+          { label: "flatpak", ariaLabel: "Download flatpak for Linux" },
+        ],
+      },
+      {
+        name: "Windows",
+        packages: [
+          {
+            label: "zip (portable)",
+            ariaLabel: "Download zip (portable) for Windows",
+          },
+        ],
+      },
+      {
+        name: "macOS",
+        packages: [
+          { label: "dmg", ariaLabel: "Download dmg for macOS" },
+          { label: "pkg", ariaLabel: "Download pkg for macOS" },
+          {
+            label: "zip (portable)",
+            ariaLabel: "Download zip (portable) for macOS",
+          },
+        ],
+      },
+    ],
+    source: "View the source code",
+  },
+  pluginLinks: {
+    opencode: "Opencode",
+    project: "View the full project on GitHub",
+  },
+  openaiUse: {
+    title: "OpenAI Use (Opencode plugin)",
+    description: {
+      intro: {
+        name: "OpenAI Use",
+        beforeOpencode: " is a plugin for ",
+        afterOpencode:
+          " that shows your OpenAI (ChatGPT) subscription usage in real time.",
+      },
+      license: {
+        lead: "This plugin is ",
+        free: "free",
+        joiner: " and ",
+        openSource: "open source",
+        rest: ".",
+      },
+      modesLead: "It has three ways to display the data:",
+      modes: {
+        fullscreen:
+          "Full screen: shows your data with a progress bar in the sidebar panel.",
+        condensed:
+          "Condensed: when the sidebar panel is not visible, you can see the data above the field where you write your prompts. It shows the quota with the lowest remaining percentage, whether that is the five-hour one, the weekly one, or another available one.",
+        command: {
+          before: "Using the ",
+          after:
+            " command: opens a modal window with your OpenAI quota details and a summary of the last 30 days of usage recorded by Opencode.",
+        },
+      },
+    },
+    notices: {
+      compatibility: {
+        title: "Compatibility",
+        text: "Requires Opencode 2.2.3 or later. Earlier versions are not supported.",
+      },
+      alpha: {
+        title: "Alpha version",
+        text: "This software is in alpha and may contain bugs. The plugin sends no requests to models and consumes no tokens: to show the quota, it queries an OpenAI endpoint.",
+      },
+    },
+    screenshots: [
+      "The plugin in the Opencode session sidebar.",
+      "The plugin in a condensed window, showing the most restrictive data.",
+      "The /openai-use command opening the quota details and the 30-day usage summary.",
+    ],
+    sidebarNote:
+      "The sidebar shows your ChatGPT subscription usage and reset times. Click the heading to collapse or expand the quota panel. The display language is configurable and detected automatically; unsupported languages fall back to English.",
+    screenshotDisclaimer:
+      "Screenshots may be slightly outdated due to ongoing development.",
+    features: [
+      {
+        title: "Quota in your sidebar",
+        text: "ChatGPT subscription usage and reset times appear in the session sidebar, or as a compact line above the composer when the sidebar is hidden.",
+      },
+      {
+        title: "Opt-in quota",
+        text: "Quota reads are off by default. Enable the codexQuota option and sign in with a compatible ChatGPT login to see your remaining quota; without it, /openai-use still shows the recorded usage summary.",
+      },
+      {
+        title: "30-day usage summary",
+        text: "/openai-use opens the quota details plus a 30-day summary of the OpenAI tokens and estimated costs recorded by the connected Opencode server. Those estimates are separate from ChatGPT quota and billing.",
+      },
+      {
+        title: "Privacy first",
+        text: "No telemetry, no prompts sent to any model, and no files or databases read. The server's session stats are only fetched when you open the details, and the quota panel makes a single request with your stored ChatGPT login.",
+      },
+    ],
+    installTitle: "Install",
+    installLead:
+      "The plugin is not published to npm and has no build step: Opencode loads the TypeScript source directly. The recommended install is the Git package:",
+  },
+  systemResources: {
+    title: "System Resources (Opencode Plugin)",
+    description: {
+      intro: {
+        name: "System Resources",
+        beforeOpencode: " is a plugin for ",
+        afterOpencode:
+          " that shows live CPU, RAM, swap and GPU readings in the terminal interface. It is extremely useful when you run local models and need to see in real time which resources they consume without leaving Opencode.",
+      },
+      license: {
+        lead: "This plugin is ",
+        free: "free",
+        joiner: " and ",
+        openSource: "open source",
+        rest: ".",
+      },
+      displayLead: "It has two ways to show the data:",
+      displays: {
+        sidebar:
+          "Sidebar panel: in a wide terminal, the readings appear in the session sidebar as severity-colored bars with percentages.",
+        condensed:
+          "Compact line: in a narrow terminal, a one-line summary with the same severity-colored percentages appears above the field where you write your prompts.",
+      },
+    },
+    notices: {
+      compatibility: {
+        title: "Compatibility",
+        text: "Works only in the terminal: it renders inside Opencode's terminal interface; the desktop interface and web clients are not supported. Tested on Opencode 2.4.3 and 2.4.4.",
+      },
+      alpha: {
+        title: "Alpha version",
+        text: "This software is in alpha and may contain bugs.",
+      },
+      bugs: {
+        title: "Bug reports",
+        text: "Due to the huge variety of hardware and operating systems, you may run into bugs. If you find one, you can open an issue or a pull request on GitHub.",
+      },
+    },
+    screenshots: [
+      "The sidebar panel in a wide terminal: CPU model name, RAM and swap amounts, GPU name and severity-colored bars with percentages.",
+      "The compact one-line summary above the composer in a narrow terminal, with severity-colored percentages.",
+    ],
+    features: [
+      {
+        title: "Real measurements only",
+        text: "The plugin shows only values it actually measured from your operating system. When a platform does not report a field — for example swap on some systems — it simply does not appear: no placeholders and no invented numbers.",
+      },
+      {
+        title: "Reads the machine running Opencode",
+        text: "The sampler runs in the local Opencode process. With a remote Opencode server, the readings belong to the local machine running Opencode, not to the remote host; the plugin never asks the server for system metrics.",
+      },
+      {
+        title: "Automatic display language",
+        text: "The plugin detects the locale and shows English, Spanish or French; an explicit locale option can override the detection. The CPU, RAM, SWAP and GPU labels and the GiB unit stay invariant in every language.",
+      },
+      {
+        title: "Private by design",
+        text: "Only local system counters are read: no network requests, no telemetry, no prompts and no model calls. The plugin writes nothing, stores nothing and needs no elevated privileges.",
+      },
+    ],
+    installTitle: "Install",
+    installLead:
+      "This plugin is not published to npm and has no build step: Opencode loads the TypeScript source directly and transpiles it at runtime. The recommended install is the tagged Git package:",
+    reloadNote: {
+      before: "After installing, start Opencode, or run ",
+      after: " if Opencode is already running.",
+    },
+  },
+  faq: {
+    title: "Frequently asked questions",
+    toc: "Questions index",
+    backToIndex: "Back to index",
+    groups: [
+      {
+        id: "general",
+        title: "General",
+        items: [
+          {
+            question: "Do you collect or use my data?",
+            answer:
+              "We don't collect or sell personal data. On this website, we only store your language and theme preferences on your own device.",
+          },
+          {
+            question: "Why do some of our apps include ads?",
+            answer:
+              "Some of our applications are free, and ads help cover the costs of development and maintenance so the free version stays free.",
+          },
+        ],
+      },
+      {
+        id: "meovies",
+        title: "Meovies",
+        items: [
+          {
+            question: "Where is my data stored?",
+            // TODO: add the macOS data location once known.
+            answer:
+              "Meovies stores its data in the UserData folder on your system (Windows) or in ~/.config/meovies/ (Linux). If you uninstall the application manually, the files left in those locations are the leftovers you can delete for a complete cleanup.",
+          },
+        ],
+      },
+    ],
+  },
+  about: {
+    portraitAlt: "Portrait of Stephane",
+    intro: {
+      beforeBrand: "My name is Stephane and I am the creator of ",
+      afterBrand:
+        ". I am a programmer and I currently live in Spain. I love video games, animals (especially dogs, since I am almost certain that cats have come to rule the planet) and horror series.",
+    },
+    paragraphs: [
+      "Hello everyone!",
+      "I love programming and I spend most of my time developing free and open source software. With the advances in artificial intelligence, programmers have doubled their productivity. In my case, that has given me more time and capacity to create some tools that I hope you will like. Over time, I hope the catalog keeps growing.",
+      "I love free and open source software and I believe it is the future. My idea with this page is not to get rich, but to offer free software to people.",
+      "All the software you will find on this page is free, with no malicious code, no telemetry and no restrictions. I would love everything to be open source, but developing and maintaining all this software requires a lot of time and money (servers, subscriptions, etc.). That is why some program might include advertising to help cover the costs, although that is not the case yet and I keep all this infrastructure running with my own money. I am happy to do it, because I like knowing that something I created has been useful to someone. So, if you use any program from this page that has ads, do not worry: it will remain free and I will not collect your data. The only thing that could happen is data collection by Google or another advertising company. Personally, I have no interest in your private data or your secret erotic photos.",
+      "I send you a big hug and I hope you enjoy using my products as much as I have enjoyed creating them.",
+    ],
+    contactPrompt: "To get in touch with me, go to the contact page.",
+  },
+  contact: {
+    lead: "We are working on implementing this page.",
+    linkedIn: "Find me on LinkedIn",
+    opensInNewTab: "Opens in a new tab",
+  },
+  footer: {
+    copyright: "© 2026 celticbytes. All rights reserved.",
+    about: "About me",
+    faq: "FAQ",
+    contact: "Contact",
+  },
+  theme: {
+    toggleToLight: "Switch to light theme",
+    toggleToDark: "Switch to dark theme",
+  },
+};

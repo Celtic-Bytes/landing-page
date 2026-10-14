@@ -1,0 +1,321 @@
+---
+// Language switcher shown at the top-right corner of the header.
+// Custom accessible listbox (a native <select> cannot show images in its
+// options): a toggle button with the current flag + code, and a menu with one
+// option per language, each showing its circular SVG flag to the left of the
+// native name.
+import { i18n, supportedLanguages, DEFAULT_LANGUAGE } from "../i18n";
+
+const currentMeta =
+  supportedLanguages.find((l) => l.code === DEFAULT_LANGUAGE) ??
+  supportedLanguages[0];
+---
+
+<div class="lang-switcher">
+  <button
+    type="button"
+    class="lang-switcher__btn"
+    aria-haspopup="listbox"
+    aria-expanded="false"
+    aria-label={i18n.nav.language}
+    data-i18n-aria-label="nav.language"
+  >
+    <img
+      class="lang-switcher__flag"
+      src={currentMeta.flagPath}
+      alt=""
+      width="16"
+      height="16"
+      aria-hidden="true"
+    />
+    <span class="lang-switcher__code">{currentMeta.label}</span>
+    <svg
+      class="lang-switcher__chevron"
+      viewBox="0 0 12 12"
+      width="12"
+      height="12"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M2.5 4.5 6 8l3.5-3.5" />
+    </svg>
+  </button>
+
+  <ul
+    class="lang-switcher__menu"
+    role="listbox"
+    aria-label={i18n.nav.language}
+    data-i18n-aria-label="nav.language"
+    hidden
+  >
+    {supportedLanguages.map((lang) => (
+      <li
+        class="lang-switcher__option"
+        role="option"
+        aria-selected={lang.code === DEFAULT_LANGUAGE ? "true" : "false"}
+        tabindex="-1"
+        data-lang={lang.code}
+      >
+        <img
+          class="lang-switcher__flag"
+          src={lang.flagPath}
+          alt=""
+          width="16"
+          height="16"
+          aria-hidden="true"
+        />
+        <span>{lang.nativeName}</span>
+      </li>
+    ))}
+  </ul>
+</div>
+
+<style lang="scss">
+  .lang-switcher {
+    position: relative;
+  }
+
+  .lang-switcher__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3125rem 0.75rem 0.3125rem 0.5rem;
+    border: 1px solid var(--color-line);
+    border-radius: 999px;
+    background-color: transparent;
+    color: color-mix(in srgb, var(--color-text) 80%, transparent);
+    font-family: var(--font-body);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    line-height: 1.4;
+    cursor: pointer;
+    transition:
+      border-color 0.15s ease,
+      color 0.15s ease;
+
+    &:hover {
+      border-color: color-mix(in srgb, var(--color-accent) 60%, transparent);
+      color: var(--color-text);
+    }
+  }
+
+  .lang-switcher__flag {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .lang-switcher__chevron {
+    transition: transform 0.15s ease;
+  }
+
+  .lang-switcher--open {
+    .lang-switcher__btn {
+      border-color: var(--color-accent);
+      color: var(--color-text);
+    }
+
+    .lang-switcher__chevron {
+      transform: rotate(180deg);
+    }
+  }
+
+  .lang-switcher__menu {
+    position: absolute;
+    top: calc(100% + 0.375rem);
+    right: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 10rem;
+    max-height: min(70vh, 20rem);
+    overflow-y: auto;
+    margin: 0;
+    padding: 4px;
+    list-style: none;
+    background-color: var(--color-surface);
+    border: 1px solid color-mix(in srgb, var(--color-accent) 25%, transparent);
+    border-radius: 10px;
+    box-shadow: var(--shadow-panel);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .lang-switcher__option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4375rem 0.625rem;
+    border-radius: 6px;
+    color: color-mix(in srgb, var(--color-text) 70%, transparent);
+    font-size: 0.875rem;
+    white-space: nowrap;
+    cursor: pointer;
+    outline-offset: -2px;
+
+    &:hover,
+    &--active {
+      background-color: color-mix(
+        in srgb,
+        var(--color-accent) 14%,
+        transparent
+      );
+      color: var(--color-text);
+    }
+
+    &[aria-selected="true"] {
+      color: var(--color-text);
+      font-weight: 600;
+    }
+  }
+</style>
+
+<script>
+  import {
+    I18N_CHANGE_EVENT,
+    getCurrentLanguage,
+    isSupportedLanguage,
+    setLanguage,
+    supportedLanguages,
+  } from "../i18n";
+
+  const root = document.querySelector<HTMLDivElement>(".lang-switcher");
+  if (root) {
+    // Narrowed copy so the nested functions below can use it without a
+    // null check (TS does not preserve narrowing inside function declarations).
+    const switcher = root;
+    const btn = root.querySelector<HTMLButtonElement>(".lang-switcher__btn");
+    const menu = root.querySelector<HTMLUListElement>(".lang-switcher__menu");
+    const options = Array.from(
+      root.querySelectorAll<HTMLLIElement>(".lang-switcher__option"),
+    );
+    const flagImg = root.querySelector<HTMLImageElement>(
+      ".lang-switcher__flag",
+    );
+    const codeEl = root.querySelector<HTMLElement>(".lang-switcher__code");
+
+    let open = false;
+    let activeIndex = 0;
+
+    function renderCurrent(): void {
+      const meta = supportedLanguages.find(
+        (l) => l.code === getCurrentLanguage(),
+      );
+      if (!meta || !flagImg || !codeEl) return;
+      flagImg.src = meta.flagPath;
+      codeEl.textContent = meta.label;
+      for (const o of options) {
+        o.setAttribute("aria-selected", String(o.dataset.lang === meta.code));
+      }
+    }
+
+    function setActive(i: number): void {
+      activeIndex = (i + options.length) % options.length;
+      options.forEach((o, idx) =>
+        o.classList.toggle(
+          "lang-switcher__option--active",
+          idx === activeIndex,
+        ),
+      );
+      options[activeIndex].focus();
+    }
+
+    function openMenu(): void {
+      if (!btn || !menu) return;
+      open = true;
+      menu.hidden = false;
+      switcher.classList.add("lang-switcher--open");
+      btn.setAttribute("aria-expanded", "true");
+      const idx = options.findIndex(
+        (o) => o.dataset.lang === getCurrentLanguage(),
+      );
+      setActive(idx >= 0 ? idx : 0);
+    }
+
+    function closeMenu(returnFocus: boolean): void {
+      if (!btn || !menu) return;
+      open = false;
+      menu.hidden = true;
+      switcher.classList.remove("lang-switcher--open");
+      btn.setAttribute("aria-expanded", "false");
+      options.forEach((o) =>
+        o.classList.remove("lang-switcher__option--active"),
+      );
+      if (returnFocus) btn.focus();
+    }
+
+    function selectOption(code: string | undefined): void {
+      if (!code || !isSupportedLanguage(code)) return;
+      setLanguage(code);
+      closeMenu(true);
+    }
+
+    btn?.addEventListener("click", () =>
+      open ? closeMenu(false) : openMenu(),
+    );
+
+    for (const o of options) {
+      o.addEventListener("click", () => selectOption(o.dataset.lang));
+    }
+
+    root.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && open) {
+        e.preventDefault();
+        closeMenu(true);
+        return;
+      }
+      if (!open) {
+        if (
+          e.target === btn &&
+          ["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)
+        ) {
+          e.preventDefault();
+          openMenu();
+        }
+        return;
+      }
+      switch (e.key) {
+        case "ArrowDown":
+          e.preventDefault();
+          setActive(activeIndex + 1);
+          break;
+        case "ArrowUp":
+          e.preventDefault();
+          setActive(activeIndex - 1);
+          break;
+        case "Home":
+          e.preventDefault();
+          setActive(0);
+          break;
+        case "End":
+          e.preventDefault();
+          setActive(options.length - 1);
+          break;
+        case "Enter":
+        case " ":
+          e.preventDefault();
+          selectOption(options[activeIndex]?.dataset.lang);
+          break;
+        case "Tab":
+          closeMenu(false);
+          break;
+      }
+    });
+
+    document.addEventListener("click", (e) => {
+      if (open && !root.contains(e.target as Node | null)) closeMenu(false);
+    });
+
+    window.addEventListener(I18N_CHANGE_EVENT, renderCurrent);
+    renderCurrent();
+  }
+</script>

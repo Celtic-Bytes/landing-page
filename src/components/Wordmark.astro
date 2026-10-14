@@ -1,0 +1,45 @@
+---
+interface Props {
+  href?: string;
+  /**
+   * Non-interactive mode for running text: renders a span that inherits the
+   * surrounding font size instead of the fixed brand size.
+   */
+  inline?: boolean;
+}
+
+const { href = "/", inline = false } = Astro.props;
+---
+
+{inline ? (
+  <span class="wordmark wordmark--inline">
+    <span>celtic</span>
+    <em>bytes</em>
+  </span>
+) : (
+  <a class="wordmark" href={href}>
+    <span>celtic</span>
+    <em>bytes</em>
+  </a>
+)}
+
+<style lang="scss">
+  .wordmark {
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+
+    em {
+      font-style: normal;
+      color: var(--color-accent);
+    }
+
+    // Running-text mode: the brand follows the size of the surrounding
+    // paragraph while keeping the display typeface, weight and accent.
+    &--inline {
+      font-size: inherit;
+    }
+  }
+</style>

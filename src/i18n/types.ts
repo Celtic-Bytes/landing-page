@@ -1,0 +1,369 @@
+// The single shared shape every language file must satisfy.
+// Adding a key here makes the build fail until every language file provides it.
+export type Language = "en" | "es" | "fr" | "it" | "de";
+
+export interface Translations {
+  meta: {
+    title: string;
+    description: string;
+  };
+  nav: {
+    home: string;
+    main: string;
+    language: string;
+    software: string;
+    meovies: string;
+    ducktor: string;
+  };
+  hero: {
+    title: string;
+    lead: string;
+  };
+  /** Home page product carousels; the structure lives in src/lib/products.ts. */
+  products: {
+    /** Heading of the "free with ads" carousel. */
+    adsTitle: string;
+    /** Heading of the "free, open source and ad-free" carousel. */
+    ossTitle: string;
+    /** Badge label: free of charge. */
+    free: string;
+    /** Badge label: funded by advertising. */
+    withAds: string;
+    /** Badge label: open source. */
+    openSource: string;
+    /** Badge label: software for developers. */
+    forDevelopers: string;
+    /** Link text on every product card. */
+    seeDetails: string;
+    /** Placeholder shown on cards that have no screenshot yet. */
+    noScreenshot: string;
+    /** Accessible label of the dots group of a carousel. */
+    dotsAria: string;
+    /** Visible label of the carousel's explicit pause toggle. */
+    pauseLabel: string;
+    /** Short taglines shown on the home page cards, keyed by product id. */
+    meovies: { tagline: string };
+    ducktor: { tagline: string };
+    openaiUse: { tagline: string };
+    systemResources: { tagline: string };
+  };
+  meovies: {
+    title: string;
+    /**
+     * Segments of the opening sentence, rendered in order. `free` and
+     * `noTelemetry` are wrapped in `<strong>` for emphasis.
+     */
+    description: {
+      lead: string;
+      free: string;
+      mid: string;
+      noTelemetry: string;
+      tail: string;
+    };
+    /** Eye-catching banner at the top of the page while Meovies is under construction. */
+    warning: string;
+    /** Short note about the current state and supported platforms. */
+    status: string;
+    /** Heading of the download section. */
+    downloadTitle: string;
+    /** Label shown in the download section while no build is available. */
+    unavailable: string;
+    /** Explanation shown next to the "unavailable" label. */
+    unavailableText: string;
+    features: { title: string; text: string }[];
+  };
+  ducktor: {
+    title: string;
+    /**
+     * Segments of the opening paragraphs, rendered in order. `free`,
+     * `openSource` and `offline` are wrapped in `<strong>` for emphasis;
+     * the other segments connect the emphasized words.
+     */
+    description: {
+      /** First paragraph: what Ducktor is. */
+      intro: string;
+      /** Second paragraph, around the three emphasized words. */
+      freeLead: string;
+      free: string;
+      joinerFree: string;
+      openSource: string;
+      mid: string;
+      offline: string;
+      tail: string;
+      /** Sentence introducing the short list of extra features. */
+      featuresLead: string;
+      /** Short examples of extra features, in stable display order. */
+      examples: string[];
+      /** Final paragraph of the intro block. */
+      closing: string;
+    };
+    /**
+     * Visible captions under the app screenshots, in stable display order
+     * (Translator tab, then Spelling tab).
+     */
+    screenshots: string[];
+    /** Small note under the screenshots: they may be slightly outdated. */
+    screenshotDisclaimer: string;
+    /** Heading of the download section. */
+    downloadTitle: string;
+    /**
+     * One entry per platform, in stable display order (Linux, Windows,
+     * macOS). `packages` lists every downloadable package of the current
+     * release for that platform.
+     */
+    platforms: {
+      name: string;
+      packages: {
+        /** Visible button label: file extension, plus "(portable)" when it applies. */
+        label: string;
+        /** Accessible name of the button. */
+        ariaLabel: string;
+      }[];
+    }[];
+    source: string;
+    features: { title: string; text: string }[];
+    /** Short note about the current state and supported platforms. */
+    status: string;
+    /**
+     * The two informational notices shown directly above the download
+     * section, in stable display order (translation models, then alpha).
+     * The alpha notice reuses `status` as its message.
+     */
+    notices: {
+      /** Notice: translation quality depends on the downloaded models. */
+      models: { title: string; text: string };
+      /** Notice: the application is still in alpha. */
+      alpha: { title: string };
+    };
+  };
+  /**
+   * Shared labels used by both plugin pages. `opencode` is the invariant
+   * brand label of the single brand link in each page intro; `project` is
+   * the label of the single GitHub repository CTA in each install section.
+   */
+  pluginLinks: {
+    /** Invariant brand label of the brand link: "Opencode". */
+    opencode: string;
+    /** Visible label of the plugin repository link. */
+    project: string;
+  };
+  /**
+   * OpenAI Use (Opencode plugin) page. The screenshots show the official
+   * Opencode UI, so the captions stay descriptive and avoid product claims
+   * beyond the plugin's README.
+   */
+  openaiUse: {
+    title: string;
+    /**
+     * Segments of the opening block, rendered in order: three paragraphs
+     * and a list of the three display modes. `intro.name`, `license.free`
+     * and `license.openSource` are wrapped in `<strong>` for emphasis; the
+     * other fragments connect them, keeping spaces and punctuation stable.
+     */
+    description: {
+      /**
+       * First paragraph: what the plugin is, around the emphasized name
+       * and the single brand link.
+       */
+      intro: {
+        /** Emphasized product name, wrapped in `<strong>`. */
+        name: string;
+        /** Text-only segment before the linked brand word. */
+        beforeOpencode: string;
+        /** Text-only segment after the linked brand word. */
+        afterOpencode: string;
+      };
+      /** Second paragraph, around the two emphasized words. */
+      license: {
+        /** Text before the first emphasized word. */
+        lead: string;
+        /** First emphasized word (free), wrapped in `<strong>`. */
+        free: string;
+        /** Text between the emphasized words. */
+        joiner: string;
+        /** Second emphasized word (open source), wrapped in `<strong>`. */
+        openSource: string;
+        /** Closing punctuation after the emphasized words. */
+        rest: string;
+      };
+      /** Third paragraph: introduces the list of display modes. */
+      modesLead: string;
+      /** The three display modes, in stable display order. */
+      modes: {
+        /** Full screen: the data with a progress bar in the sidebar panel. */
+        fullscreen: string;
+        /** Condensed: the data above the composer when the sidebar is hidden. */
+        condensed: string;
+        /**
+         * Command mode, split before and after the inline `/openai-use`
+         * command, which is rendered as real code and never translated.
+         */
+        command: { before: string; after: string };
+      };
+    };
+    /**
+     * The two informational notices shown beneath the description, in
+     * stable display order (compatibility first, then alpha).
+     */
+    notices: {
+      /** Notice: the minimum required Opencode version. */
+      compatibility: { title: string; text: string };
+      /** Notice: the plugin is still in alpha. */
+      alpha: { title: string; text: string };
+    };
+    /**
+     * Visible captions under the screenshots, in stable display order
+     * (session sidebar, condensed window, /openai-use usage window).
+     */
+    screenshots: string[];
+    /**
+     * Short note next to the first (sidebar) screenshot: what the sidebar
+     * shows and how its display language is chosen.
+     */
+    sidebarNote: string;
+    /** Small note under the screenshots: they may be slightly outdated. */
+    screenshotDisclaimer: string;
+    features: { title: string; text: string }[];
+    /** Heading of the install section. */
+    installTitle: string;
+    /** Short explanation shown above the install command. */
+    installLead: string;
+  };
+  /**
+   * System Resources (Opencode plugin) page. The screenshots show the
+   * official Opencode terminal interface, so the captions stay descriptive
+   * and avoid product claims beyond the plugin's README.
+   */
+  systemResources: {
+    /**
+     * Full page title, used in the nav menu, as the page H1 and on the
+     * home card; it embeds the invariant brand suffix "(Opencode Plugin)".
+     */
+    title: string;
+    /**
+     * Segments of the opening block, rendered in order: two paragraphs
+     * and a list of the two display forms. `intro.name`, `license.free`
+     * and `license.openSource` are wrapped in `<strong>` for emphasis;
+     * the other fragments connect them, keeping spaces and punctuation
+     * stable.
+     */
+    description: {
+      /**
+       * First paragraph: what the plugin is, around the emphasized name
+       * and the single brand link.
+       */
+      intro: {
+        /** Emphasized product name, wrapped in `<strong>`. */
+        name: string;
+        /** Text-only segment before the linked brand word. */
+        beforeOpencode: string;
+        /** Text-only segment after the linked brand word. */
+        afterOpencode: string;
+      };
+      /** Second paragraph, around the two emphasized words. */
+      license: {
+        /** Text before the first emphasized word. */
+        lead: string;
+        /** First emphasized word (free), wrapped in `<strong>`. */
+        free: string;
+        /** Text between the emphasized words. */
+        joiner: string;
+        /** Second emphasized word (open source), wrapped in `<strong>`. */
+        openSource: string;
+        /** Closing punctuation after the emphasized words. */
+        rest: string;
+      };
+      /** Paragraph introducing the list of display forms. */
+      displayLead: string;
+      /** The two display forms, in stable display order. */
+      displays: {
+        /** Sidebar panel: wide terminals. */
+        sidebar: string;
+        /** Compact line: narrow terminals with the sidebar hidden. */
+        condensed: string;
+      };
+    };
+    /**
+     * The informational notices beneath the description, in stable display
+     * order (compatibility, then alpha, then bug reports), shown side by
+     * side on one row.
+     */
+    notices: {
+      /** Notice: the plugin renders in the Opencode terminal interface only. */
+      compatibility: { title: string; text: string };
+      /** Notice: the plugin is still in alpha. */
+      alpha: { title: string; text: string };
+      /** Notice: bugs are possible across hardware; report them on GitHub. */
+      bugs: { title: string; text: string };
+    };
+    /**
+     * Visible captions under the screenshots, in stable display order
+     * (sidebar panel, then compact line).
+     */
+    screenshots: string[];
+    features: { title: string; text: string }[];
+    /** Heading of the install section. */
+    installTitle: string;
+    /** Short explanation shown above the install command. */
+    installLead: string;
+    /**
+     * Note about applying the installation, split before and after the
+     * inline `/reload` command, which is rendered as real code and never
+     * translated.
+     */
+    reloadNote: { before: string; after: string };
+  };
+  faq: {
+    title: string;
+    /** Accessible label of the question index at the top of the page. */
+    toc: string;
+    /** Fixed "back to the index" link at the bottom of the page. */
+    backToIndex: string;
+    groups: {
+      /** Stable, non-translated id used to build anchor links. */
+      id: string;
+      title: string;
+      items: { question: string; answer: string }[];
+    }[];
+  };
+  about: {
+    /** Accessible label (alt) of the portrait photo. */
+    portraitAlt: string;
+    /**
+     * Segments of the first full paragraph of the biography, rendered around
+     * the inline brand wordmark: `beforeBrand` + wordmark + `afterBrand`.
+     */
+    intro: {
+      beforeBrand: string;
+      afterBrand: string;
+    };
+    /**
+     * Biography paragraphs rendered in order below the portrait; the
+     * greeting stays at index 0 and the first full paragraph lives in
+     * `intro`. The fixed five-element tuple keeps every dictionary in sync.
+     */
+    paragraphs: readonly [string, string, string, string, string];
+    /** Closing prompt shown above the contact button. */
+    contactPrompt: string;
+  };
+  contact: {
+    /** Lead paragraph of the contact page while contact is pending. */
+    lead: string;
+    /** Visible label of the LinkedIn link. */
+    linkedIn: string;
+    /** Screen-reader-only note that the LinkedIn link opens in a new tab. */
+    opensInNewTab: string;
+  };
+  footer: {
+    copyright: string;
+    about: string;
+    faq: string;
+    contact: string;
+  };
+  theme: {
+    /** Accessible label of the toggle while in dark mode. */
+    toggleToLight: string;
+    /** Accessible label of the toggle while in light mode. */
+    toggleToDark: string;
+  };
+}

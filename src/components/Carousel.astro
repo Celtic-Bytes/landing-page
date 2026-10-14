@@ -1,0 +1,497 @@
+---
+// Reusable product carousel. Renders a full-bleed track of its slotted
+// children plus a discreet dot navigation and a pause toggle below it.
+// The cards always sit centered: while every card fits in the viewport (or
+// there is only one card) the track stays static, centered, and the controls
+// remain hidden. Once two or more cards overflow, the track glides left at a
+// constant SPEED_PX_PER_S on a seamless repeating loop.
+// The glide pauses while the pointer or the keyboard focus is on the
+// carousel, while the user toggles it off, under prefers-reduced-motion, or
+// while the page is hidden. The dots always snap to a card for manual
+// navigation (they also work under reduced motion).
+interface Props {
+  /** Accessible label of the dots group. */
+  label: string;
+  /** Translation key of the label, applied on language switch. */
+  labelKey?: string;
+  /** Visible label of the pause toggle. */
+  pauseLabel: string;
+  /** Translation key of the pause label, applied on language switch. */
+  pauseLabelKey?: string;
+}
+
+const { label, labelKey, pauseLabel, pauseLabelKey } = Astro.props;
+---
+
+<div class="carousel" data-carousel>
+  <div class="carousel__viewport">
+    <div class="carousel__track">
+      <slot />
+    </div>
+  </div>
+  <div class="carousel__controls">
+    <div
+      class="carousel__dots"
+      role="group"
+      aria-label={label}
+      data-i18n-aria-label={labelKey}
+      hidden
+    ></div>
+    <button
+      type="button"
+      class="carousel__pause"
+      data-i18n={pauseLabelKey}
+      hidden
+    >
+      {pauseLabel}
+    </button>
+  </div>
+</div>
+
+<script>
+  import { I18N_CHANGE_EVENT } from "../i18n";
+
+  /** Constant glide speed of the track while the cards overflow, in CSS px/s. */
+  const SPEED_PX_PER_S = 24;
+  /** A frame delta larger than this is clamped so a long stall never causes a catch-up leap. */
+  const MAX_FRAME_MS = 100;
+
+  interface CarouselParts {
+    root: HTMLElement;
+    viewport: HTMLElement;
+    track: HTMLElement;
+    dots: HTMLElement;
+    pause: HTMLElement;
+    cards: HTMLElement[];
+  }
+
+  interface Metrics {
+    cardW: number;
+    gap: number;
+    unit: number;
+    /** Full width of one complete sequence, including the final gap. */
+    period: number;
+    vpW: number;
+    /** Centering padding of the anchor position. */
+    pad: number;
+    fits: boolean;
+    /** Whether the track glides at all (two or more cards overflowing). */
+    moving: boolean;
+    /** Complete-sequence repeats rendered before/after the originals. */
+    prefixCount: number;
+    suffixCount: number;
+  }
+
+  function measure(
+    cards: HTMLElement[],
+    viewport: HTMLElement,
+    track: HTMLElement,
+  ): Metrics | null {
+    const n = cards.length;
+    if (n < 1) return null;
+    const cardW = cards[0].getBoundingClientRect().width;
+    if (cardW <= 0) return null; // not laid out yet
+    const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+    const unit = cardW + gap;
+    const vpW = viewport.clientWidth;
+    const total = cardW * n + gap * (n - 1);
+    const fits = n < 2 || total <= vpW;
+    const moving = !fits;
+    // How many whole cards fit side by side in the viewport right now
+    // (capped at n), used to center the initial framing.
+    const shown = Math.min(n, Math.max(1, Math.floor((vpW + gap) / unit)));
+    const shownTotal = cardW * shown + gap * (shown - 1);
+    const pad = Math.max(0, (vpW - shownTotal) / 2);
+    const period = n * unit;
+    // Repeat the whole sequence on both sides so the window is always full
+    // of the same pattern with ordinary gaps, at every phase of the cycle.
+    const prefixCount = moving ? Math.ceil(pad / period) : 0;
+    const suffixCount = moving ? Math.ceil((vpW - pad + gap) / period) : 0;
+    return {
+      cardW,
+      gap,
+      unit,
+      period,
+      vpW,
+      pad,
+      fits,
+      moving,
+      prefixCount,
+      suffixCount,
+    };
+  }
+
+  /** aria-hidden, tab-free visual copy of an original card. */
+  function makeClone(card: HTMLElement): HTMLElement {
+    const clone = card.cloneNode(true) as HTMLElement;
+    clone.setAttribute("aria-hidden", "true");
+    clone.tabIndex = -1;
+    // Clones stay out of the tab order, including any nested focusables.
+    for (const inner of clone.querySelectorAll<HTMLElement>(
+      "a, button, [tabindex]",
+    )) {
+      inner.tabIndex = -1;
+    }
+    return clone;
+  }
+
+  function initCarousel({
+    root,
+    viewport,
+    track,
+    dots,
+    pause,
+    cards,
+  }: CarouselParts) {
+    const n = cards.length;
+    if (n === 0) {
+      // Empty slot: nothing to show or animate.
+      dots.hidden = true;
+      pause.hidden = true;
+      return;
+    }
+
+    const reduceQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let reduce = reduceQuery.matches;
+    let m = measure(cards, viewport, track);
+    if (!m) {
+      dots.hidden = true;
+      pause.hidden = true;
+      return;
+    }
+
+    let phase = 0; // [0, period): position within one complete sequence
+    let hovered = false;
+    let focused = false;
+    let userPaused = false;
+    let rafId = 0;
+    let lastNow: number | null = null;
+    let activeDot = -1;
+
+    // One dot per original card, labeled with the card's accessible name.
+    const dotButtons: HTMLButtonElement[] = cards.map((card) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "carousel__dot";
+      btn.setAttribute(
+        "aria-label",
+        card.getAttribute("aria-label") ??
+          (card.textContent ?? "").trim().slice(0, 40),
+      );
+      dots.append(btn);
+      return btn;
+    });
+
+    const isPaused = () =>
+      hovered || focused || userPaused || reduce || document.hidden;
+
+    // The track is the n-card pattern repeated: prefix repeats, then the
+    // originals, then suffix repeats. Rebuild only when the count or the
+    // clone content changes (e.g., a language switch rewrote the originals).
+    function syncClones() {
+      if (!m) return;
+      const target = m.moving ? (m.prefixCount + n + m.suffixCount) * n : n;
+      const stale = Array.from(track.children).some(
+        (child, i) =>
+          !cards.includes(child as HTMLElement) &&
+          child.innerHTML !== cards[i % n].innerHTML,
+      );
+      if (track.children.length === target && !stale) return;
+      const frag = document.createDocumentFragment();
+      const appendSeq = () => {
+        for (const card of cards) frag.append(makeClone(card));
+      };
+      for (let i = 0; i < m.prefixCount; i++) appendSeq();
+      for (const card of cards) frag.append(card);
+      for (let i = 0; i < m.suffixCount; i++) appendSeq();
+      track.replaceChildren(frag);
+    }
+
+    function apply() {
+      if (!m) return;
+      track.style.transform = `translateX(${
+        m.pad - m.prefixCount * m.period - phase
+      }px)`;
+      if (!m.moving) return;
+      // Nearest card to the anchor position; only touch the DOM on change.
+      const active = Math.round(phase / m.unit) % n;
+      if (active === activeDot) return;
+      activeDot = active;
+      dotButtons.forEach((dot, i) => {
+        dot.classList.toggle("carousel__dot--active", i === active);
+        if (i === active) dot.setAttribute("aria-current", "true");
+        else dot.removeAttribute("aria-current");
+      });
+    }
+
+    function setPhase(next: number) {
+      if (!m) return;
+      phase = ((next % m.period) + m.period) % m.period;
+      apply();
+    }
+
+    function frame(now: number) {
+      rafId = 0;
+      const dt = lastNow === null ? 0 : Math.min(now - lastNow, MAX_FRAME_MS);
+      lastNow = now;
+      if (m?.moving && !isPaused()) {
+        phase = (phase + (SPEED_PX_PER_S * dt) / 1000) % m.period;
+        apply();
+      }
+      if (!isPaused()) rafId = requestAnimationFrame(frame);
+    }
+
+    // Stop immediately and reset the frame timestamp so resuming never
+    // catches up on paused time.
+    function stopLoop() {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      lastNow = null;
+    }
+
+    function startLoop() {
+      if (rafId || !m?.moving || isPaused()) return;
+      rafId = requestAnimationFrame(frame);
+    }
+
+    function applyControlsVisibility() {
+      // Dots stay available for manual navigation even under reduced motion;
+      // the pause toggle only makes sense while the glide is active.
+      dots.hidden = !m?.moving;
+      pause.hidden = !m?.moving || reduce;
+    }
+
+    // Pause while the pointer (mouse or pen, never touch: a tap must not
+    // leave a sticky hover) or the keyboard focus is on the carousel.
+    root.addEventListener("pointerenter", (event) => {
+      if (event.pointerType === "touch") return;
+      hovered = true;
+      stopLoop();
+    });
+    root.addEventListener("pointerleave", (event) => {
+      if (event.pointerType === "touch") return;
+      hovered = false;
+      startLoop();
+    });
+    root.addEventListener("focusin", (event) => {
+      focused = true;
+      stopLoop();
+      // Keyboard focus on a clipped original: bring that original into view.
+      // Pointer focus (a visible card click) must never move the track.
+      const card = (event.target as HTMLElement).closest<HTMLElement>(
+        ".product-card",
+      );
+      if (card && cards.includes(card) && card.matches(":focus-visible")) {
+        const cardRect = card.getBoundingClientRect();
+        const vpRect = viewport.getBoundingClientRect();
+        const clipped =
+          cardRect.right <= vpRect.left + 1 ||
+          cardRect.left >= vpRect.right - 1;
+        if (clipped && m) setPhase(cards.indexOf(card) * m.unit);
+      }
+    });
+    root.addEventListener("focusout", (event) => {
+      if (!root.contains(event.relatedTarget as Node | null)) {
+        focused = false;
+        startLoop();
+      }
+    });
+
+    // Clones stay out of the tab order (tabIndex -1) but must keep working as
+    // links: a pointer click on a visible copy navigates exactly like the
+    // original, so no default action is ever suppressed here.
+
+    pause.addEventListener("click", () => {
+      userPaused = !userPaused;
+      pause.setAttribute("aria-pressed", String(userPaused));
+      if (userPaused) stopLoop();
+      else startLoop();
+    });
+
+    // Manual dots: snap the selected card to the anchor position.
+    dotButtons.forEach((dot, i) => {
+      dot.addEventListener("click", () => setPhase(i * (m?.unit ?? 0)));
+    });
+
+    reduceQuery.addEventListener("change", (event) => {
+      reduce = event.matches;
+      applyControlsVisibility();
+      if (reduce) stopLoop();
+      else startLoop();
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stopLoop();
+      else startLoop();
+    });
+
+    // Resizing or switching language reflows the cards: re-measure, keep the
+    // logical phase as a fraction of the sequence, rebuild the repeats only
+    // when needed and (re)decide whether the overflow still justifies moving.
+    const onReflow = () => {
+      const fraction = m ? phase / m.period : 0;
+      m = measure(cards, viewport, track);
+      if (!m) return;
+      phase = m.moving ? fraction * m.period : 0;
+      syncClones();
+      applyControlsVisibility();
+      activeDot = -1; // force the dot state to refresh
+      apply();
+      stopLoop();
+      startLoop();
+    };
+    window.addEventListener("resize", onReflow);
+    window.addEventListener(I18N_CHANGE_EVENT, onReflow);
+
+    syncClones();
+    applyControlsVisibility();
+    apply();
+    startLoop();
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-carousel]").forEach((root) => {
+    // The component may be rendered several times per page, which can emit
+    // this script more than once; initialize each root only once.
+    if (root.dataset.initialized) return;
+    root.dataset.initialized = "true";
+
+    const viewport = root.querySelector<HTMLElement>(".carousel__viewport");
+    const track = root.querySelector<HTMLElement>(".carousel__track");
+    const dots = root.querySelector<HTMLElement>(".carousel__dots");
+    const pause = root.querySelector<HTMLElement>(".carousel__pause");
+    if (!viewport || !track || !dots || !pause) return;
+    initCarousel({
+      root,
+      viewport,
+      track,
+      dots,
+      pause,
+      cards: Array.from(track.children) as HTMLElement[],
+    });
+  });
+</script>
+
+<style lang="scss">
+  .carousel {
+    position: relative;
+
+    &__viewport {
+      width: 100%;
+      // clip (not hidden): the strip is not a scroll container, so focusing
+      // an offscreen original can never scroll the page or the strip itself;
+      // the script brings such cards into view instead.
+      overflow: clip;
+      // Keep the wide track from stretching this box (and, through it, the
+      // auto-sized grid column of <main>): without this, a long row of
+      // cards would widen the whole section and overflow the page instead
+      // of scrolling inside the viewport.
+      contain: inline-size;
+      // Soft edges so cards entering/leaving the full-bleed strip fade out.
+      -webkit-mask-image: linear-gradient(
+        90deg,
+        transparent,
+        #000 56px,
+        #000 calc(100% - 56px),
+        transparent
+      );
+      mask-image: linear-gradient(
+        90deg,
+        transparent,
+        #000 56px,
+        #000 calc(100% - 56px),
+        transparent
+      );
+    }
+
+    &__track {
+      display: flex;
+      gap: 20px;
+      width: max-content;
+      will-change: transform;
+    }
+
+    &__controls {
+      display: flex;
+      align-items: center;
+    }
+
+    &__dots {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 1.25rem;
+
+      &[hidden] {
+        display: none;
+      }
+    }
+
+    &__pause {
+      margin-top: 1.25rem;
+      margin-left: auto;
+      padding: 0.2rem 0.7rem;
+      border: 1px solid var(--color-line);
+      border-radius: 999px;
+      background-color: transparent;
+      color: var(--color-text-muted);
+      font-family: var(--font-body);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      line-height: 1.4;
+      cursor: pointer;
+      transition:
+        border-color 0.15s ease,
+        color 0.15s ease,
+        background-color 0.15s ease;
+
+      &:hover {
+        color: var(--color-text);
+        border-color: color-mix(
+          in srgb,
+          var(--color-text-muted) 60%,
+          transparent
+        );
+      }
+
+      &[aria-pressed="true"] {
+        background-color: var(--color-accent);
+        border-color: var(--color-accent);
+        color: var(--color-on-accent);
+      }
+    }
+
+    &__dot {
+      width: 9px;
+      height: 9px;
+      padding: 0;
+      border: none;
+      border-radius: 50%;
+      background-color: color-mix(
+        in srgb,
+        var(--color-text-muted) 35%,
+        transparent
+      );
+      cursor: pointer;
+      transition:
+        background-color 0.15s ease,
+        transform 0.15s ease;
+
+      &:hover {
+        background-color: color-mix(
+          in srgb,
+          var(--color-text-muted) 60%,
+          transparent
+        );
+      }
+
+      &--active {
+        background-color: var(--color-accent);
+        transform: scale(1.2);
+      }
+    }
+  }
+</style>

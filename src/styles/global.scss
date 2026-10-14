@@ -1,0 +1,170 @@
+// celticbytes — design tokens
+// Names are role-based (what the color is for), not color-based,
+// so the palette can change without the names going stale.
+$bg: #1b1e22;
+$line: #2b3137;
+$surface: #2b3137;
+$text: #efe8d6;
+$accent: #d2a93c;
+$accent-bright: #e0bd5e;
+$text-muted: #9aa4ad;
+// Product card badges: free / open source / with ads / for developers.
+$badge-free: #57c98b;
+$badge-oss: #6aa9ff;
+$badge-ads: #f0a04b;
+$badge-dev: #c5a3ff;
+// Darker badge variants for the light theme.
+$badge-free-light: #177245;
+$badge-oss-light: #2563a8;
+$badge-ads-light: #a35b12;
+$badge-dev-light: #6d28d9;
+
+:root {
+  // Dark theme (default — also what renders before JavaScript runs).
+  --color-bg: #{$bg};
+  --color-line: #{$line};
+  --color-surface: #{$surface};
+  --color-text: #{$text};
+  --color-accent: #{$accent};
+  --color-accent-bright: #{$accent-bright};
+  --color-text-muted: #{$text-muted};
+  // Product card badges (free / open source / with ads / for developers).
+  --color-badge-free: #{$badge-free};
+  --color-badge-oss: #{$badge-oss};
+  --color-badge-ads: #{$badge-ads};
+  --color-badge-dev: #{$badge-dev};
+  // Text/icons placed on top of the accent color.
+  --color-on-accent: #1b1e22;
+  --shadow-panel: 0 10px 30px rgba(0, 0, 0, 0.35);
+  color-scheme: dark;
+
+  --font-display: "Fraunces", Georgia, serif;
+  --font-body: "Instrument Sans", system-ui, sans-serif;
+
+  --container: 1120px;
+  --gutter: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+// Light theme — same roles, values tuned for a white background.
+:root[data-theme="light"] {
+  --color-bg: #ffffff;
+  --color-line: #d8dce2;
+  --color-surface: #ffffff;
+  --color-text: #1b1e22;
+  --color-accent: #d2a93c;
+  // On a light background the hover state must go darker, not brighter.
+  --color-accent-bright: #b8912e;
+  --color-text-muted: #5b6570;
+  // Darker badge variants so the small bold text keeps its contrast.
+  --color-badge-free: #{$badge-free-light};
+  --color-badge-oss: #{$badge-oss-light};
+  --color-badge-ads: #{$badge-ads-light};
+  --color-badge-dev: #{$badge-dev-light};
+  --shadow-panel: 0 10px 30px rgba(27, 30, 34, 0.12);
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+// Smooth anchor jumps (FAQ index).
+html {
+  scroll-behavior: smooth;
+  // Reserve the vertical scrollbar's space on every page so content
+  // never shifts when a scrollbar appears or disappears.
+  scrollbar-gutter: stable;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+body > main {
+  display: grid;
+  min-width: 0;
+}
+
+::selection {
+  background-color: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.container {
+  max-width: var(--container);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.content-page {
+  padding-block: 3rem;
+
+  &__title {
+    margin: 0 0 1.5rem;
+    font-family: var(--font-display);
+    font-size: 2.5rem;
+    font-weight: 600;
+    line-height: 1.15;
+    text-align: center;
+  }
+
+  &__lead {
+    max-width: 60ch;
+    margin: 0 auto 2rem;
+    color: var(--color-text-muted);
+    text-align: center;
+  }
+
+  // Centering wrapper for the standalone call-to-action link.
+  &__cta {
+    text-align: center;
+  }
+
+  // Shared call-to-action link (about page contact button, contact page
+  // LinkedIn link): themed pill, at least 44 px tall for touch targets,
+  // kept compact with a single rem of horizontal padding per side.
+  &__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0.625rem 1rem;
+    border-radius: 999px;
+    background-color: var(--color-accent);
+    color: var(--color-on-accent);
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.15s ease;
+
+    &:hover {
+      background-color: var(--color-accent-bright);
+    }
+  }
+}

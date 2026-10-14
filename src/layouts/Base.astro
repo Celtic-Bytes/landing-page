@@ -1,0 +1,48 @@
+---
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import "../styles/global.scss";
+import { i18n, DEFAULT_LANGUAGE } from "../i18n";
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const { title = i18n.meta.title, description = i18n.meta.description } =
+  Astro.props;
+---
+
+<!doctype html>
+<html lang={DEFAULT_LANGUAGE}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=Instrument+Sans:wght@400..600&display=swap"
+      rel="stylesheet"
+    />
+    <!-- Page-specific head extras (e.g. an advisory robots meta). -->
+    <slot name="head" />
+  </head>
+  <body>
+    <Header />
+    <main>
+      <slot />
+    </main>
+    <Footer />
+    <script>
+      import { initI18n } from "../i18n";
+      import { initTheme } from "../lib/theme";
+
+      // Restore the persisted theme and language (if any) on page load.
+      initTheme();
+      initI18n();
+    </script>
+  </body>
+</html>

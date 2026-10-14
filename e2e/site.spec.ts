@@ -1,0 +1,2788 @@
+import { expect, test, type Page } from "@playwright/test";
+import { DEFAULT_LANGUAGE, supportedLanguages } from "../src/i18n";
+import { de } from "../src/i18n/de";
+import { en } from "../src/i18n/en";
+import { es } from "../src/i18n/es";
+import { fr } from "../src/i18n/fr";
+import { it } from "../src/i18n/it";
+import type { Language, Translations } from "../src/i18n/types";
+
+const translations: Record<Language, Translations> = { en, es, fr, it, de };
+
+// Structural checks shared by the two Opencode plugin pages: exactly one
+// brand link to the official site, sitting inside the first description
+// paragraph (later brand mentions stay plain text because this is the only
+// brand anchor), no anchors in any heading, exactly one external repository
+// CTA, and no "TUI" or old mixed brand casing in the visible copy. All
+// assertions are text/href based — no external browsing happens.
+async function expectPluginPageChrome(page: Page, descriptionSelector: string) {
+  const main = page.locator("main");
+  const brand = main.locator('a[href="https://opencode.ai/"]');
+  await expect(brand).toHaveCount(1);
+  await expect(brand).toHaveText("Opencode");
+  const firstParagraph = page.locator(`${descriptionSelector} p`).first();
+  await expect(
+    firstParagraph.locator('a[href="https://opencode.ai/"]'),
+  ).toHaveCount(1);
+  await expect(main.locator("h1 a, h2 a, h3 a, h4 a, h5 a, h6 a")).toHaveCount(
+    0,
+  );
+  await expect(main.locator('a[href^="https://github.com/"]')).toHaveCount(1);
+  await expect(main).not.toContainText(/\bTUI\b/);
+  await expect(main).not.toContainText("OpenCode");
+}
+
+for (const language of supportedLanguages) {
+  test(`translates FAQ into ${language.code} and restores it on reload`, async ({
+    page,
+  }) => {
+    const dictionary = translations[language.code];
+    await page.goto("/faq");
+    await page.locator(".lang-switcher__btn").click();
+    await page.locator(`[data-lang="${language.code}"]`).click();
+
+    await expect(page.locator("html")).toHaveAttribute("lang", language.code);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      dictionary.faq.title,
+    );
+    await expect(page.locator(".faq__toc")).toHaveAttribute(
+      "aria-label",
+      dictionary.faq.toc,
+    );
+    await expect(page.locator(".lang-switcher__btn")).toHaveAttribute(
+      "aria-label",
+      dictionary.nav.language,
+    );
+    await expect(page.locator(".faq__back svg")).toHaveCount(1);
+
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("lang", language.code);
+    await expect(page.locator(".faq__back span")).toHaveText(
+      dictionary.faq.backToIndex,
+    );
+    await expect(page.locator(".faq__back svg")).toHaveCount(1);
+  });
+}
+
+for (const stored of ["constructor", "toString", "__proto__", "xx"]) {
+  test(`ignores invalid persisted language ${stored}`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.addInitScript((value) => {
+      localStorage.setItem("celticbytes.lang", value);
+    }, stored);
+    await page.goto("/faq");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      translations[DEFAULT_LANGUAGE].faq.title,
+    );
+    await page.locator(".lang-switcher__btn").click();
+    await expect(page.locator(".lang-switcher__menu")).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute(
+      "lang",
+      DEFAULT_LANGUAGE,
+    );
+    expect(errors).toEqual([]);
+  });
+}
+
+test("Software navigation is accessible and supports keyboard dismissal", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const button = page.locator(".site-nav__toggle");
+  const menu = page.locator(".site-nav__menu");
+  const meovies = menu.getByRole("link", {
+    name: translations[DEFAULT_LANGUAGE].nav.meovies,
+  });
+  const ducktor = menu.getByRole("link", {
+    name: translations[DEFAULT_LANGUAGE].nav.ducktor,
+  });
+  const openaiUse = menu.getByRole("link", {
+    name: translations[DEFAULT_LANGUAGE].openaiUse.title,
+  });
+  const systemResources = menu.getByRole("link", {
+    name: translations[DEFAULT_LANGUAGE].systemResources.title,
+  });
+  await expect(button).toBeVisible();
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole("link")).toHaveCount(4);
+  await expect(meovies).toHaveCount(1);
+  await expect(ducktor).toHaveCount(1);
+  await expect(openaiUse).toHaveCount(1);
+  await expect(systemResources).toHaveCount(1);
+  await button.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(button).toBeFocused();
+
+  await button.press("ArrowDown");
+  await expect(meovies).toBeFocused();
+  await meovies.press("ArrowDown");
+  await expect(ducktor).toBeFocused();
+  await ducktor.press("ArrowDown");
+  await expect(openaiUse).toBeFocused();
+  await openaiUse.press("ArrowDown");
+  await expect(systemResources).toBeFocused();
+  await systemResources.press("ArrowUp");
+  await expect(openaiUse).toBeFocused();
+  await openaiUse.press("ArrowUp");
+  await expect(ducktor).toBeFocused();
+  await ducktor.press("ArrowUp");
+  await expect(meovies).toBeFocused();
+  // ArrowUp from the first entry wraps around to the last one, and End
+  // follows the same order.
+  await meovies.press("ArrowUp");
+  await expect(systemResources).toBeFocused();
+  await systemResources.press("Home");
+  await expect(meovies).toBeFocused();
+  await meovies.press("End");
+  await expect(systemResources).toBeFocused();
+  // Escape from the new entry dismisses the menu and restores focus.
+  await systemResources.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await expect(button).toBeFocused();
+
+  // Keyboard activation of the third and fourth entries reaches their pages
+  // on desktop and mobile alike.
+  await button.click();
+  await openaiUse.press("Enter");
+  await expect(page).toHaveURL(/\/openai-use\/?$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    translations[DEFAULT_LANGUAGE].openaiUse.title,
+  );
+
+  await page.goto("/");
+  await button.click();
+  await systemResources.press("Enter");
+  await expect(page).toHaveURL(/\/system-resources\/?$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    translations[DEFAULT_LANGUAGE].systemResources.title,
+  );
+
+  await page.goto("/");
+  await button.click();
+  await meovies.click();
+  await expect(page).toHaveURL(/\/meovies\/?$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    translations[DEFAULT_LANGUAGE].meovies.title,
+  );
+  const meoviesDictionary = translations[DEFAULT_LANGUAGE].meovies;
+
+  // The opening sentence emphasizes free and no telemetry.
+  const meoviesDescription = page.locator(".meovies__description");
+  await expect(meoviesDescription.locator("strong")).toHaveCount(2);
+  for (const word of [
+    meoviesDictionary.description.free,
+    meoviesDictionary.description.noTelemetry,
+  ]) {
+    await expect(
+      meoviesDescription.getByText(word, { exact: true }),
+    ).toHaveCount(1);
+  }
+
+  await expect(page.locator(".meovies__warning")).toHaveText(
+    meoviesDictionary.warning,
+  );
+  await expect(
+    page.getByRole("heading", {
+      level: 2,
+      name: meoviesDictionary.downloadTitle,
+    }),
+  ).toBeVisible();
+  await expect(page.locator(".meovies__unavailable-label")).toHaveText(
+    meoviesDictionary.unavailable,
+  );
+  await expect(page.locator(".meovies__logo img")).toHaveAttribute(
+    "src",
+    "/assets/meovies.svg",
+  );
+
+  await page.goto("/");
+  await button.click();
+  await ducktor.click();
+  await expect(page).toHaveURL(/\/ducktor\/?$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    translations[DEFAULT_LANGUAGE].ducktor.title,
+  );
+  const ducktorDictionary = translations[DEFAULT_LANGUAGE].ducktor;
+
+  // The intro block emphasizes free, open source and offline (in that
+  // order) and lists two short feature examples.
+  const ducktorDescription = page.locator(".ducktor__description");
+  const ducktorStrong = ducktorDescription.locator("strong");
+  await expect(ducktorStrong).toHaveCount(3);
+  await expect(ducktorStrong.nth(0)).toHaveText(
+    ducktorDictionary.description.free,
+  );
+  await expect(ducktorStrong.nth(1)).toHaveText(
+    ducktorDictionary.description.openSource,
+  );
+  await expect(ducktorStrong.nth(2)).toHaveText(
+    ducktorDictionary.description.offline,
+  );
+  const ducktorExamples = ducktorDescription.locator("ul li");
+  await expect(ducktorExamples).toHaveCount(
+    ducktorDictionary.description.examples.length,
+  );
+  for (let i = 0; i < ducktorDictionary.description.examples.length; i++) {
+    await expect(ducktorExamples.nth(i)).toHaveText(
+      ducktorDictionary.description.examples[i],
+    );
+  }
+  // The four paragraphs, in order; the second composes from the dictionary
+  // segments (the emphasized words sit inside <strong> elements).
+  const ducktorParagraphs = ducktorDescription.locator("p");
+  await expect(ducktorParagraphs).toHaveCount(4);
+  await expect(ducktorParagraphs.nth(0)).toHaveText(
+    ducktorDictionary.description.intro,
+  );
+  await expect(ducktorParagraphs.nth(1)).toHaveText(
+    [
+      ducktorDictionary.description.freeLead,
+      ducktorDictionary.description.free,
+      ducktorDictionary.description.joinerFree,
+      ducktorDictionary.description.openSource,
+      ducktorDictionary.description.mid,
+      ducktorDictionary.description.offline,
+      ducktorDictionary.description.tail,
+    ].join(""),
+  );
+  await expect(ducktorParagraphs.nth(2)).toHaveText(
+    ducktorDictionary.description.featuresLead,
+  );
+  await expect(ducktorParagraphs.nth(3)).toHaveText(
+    ducktorDictionary.description.closing,
+  );
+
+  for (const platform of ducktorDictionary.platforms) {
+    for (const pkg of platform.packages) {
+      const link = page.getByRole("link", { name: pkg.ariaLabel, exact: true });
+      await expect(link).toHaveCount(1);
+      await expect(link).toHaveText(pkg.label);
+      await expect(link).toHaveAttribute(
+        "href",
+        /^https:\/\/github\.com\/Celtic-Bytes\/Ducktor\/releases\/download\//,
+      );
+    }
+  }
+  const source = page.getByRole("link", { name: ducktorDictionary.source });
+  await expect(source).toHaveAttribute(
+    "href",
+    "https://github.com/Celtic-Bytes/Ducktor",
+  );
+  await expect(source.locator("img")).toHaveAttribute(
+    "src",
+    "/assets/github-mark.svg",
+  );
+  // Two screenshots, one per tab: the Translator tab, then the Spelling tab.
+  const shotImages = page.locator(".ducktor__screenshot img");
+  await expect(shotImages).toHaveCount(2);
+  await expect(shotImages.nth(0)).toHaveAttribute(
+    "src",
+    "/assets/ducktor-translate.png",
+  );
+  await expect(shotImages.nth(1)).toHaveAttribute(
+    "src",
+    "/assets/ducktor-spellcheck.png",
+  );
+});
+
+test("Ducktor notices sit above the download heading in both themes", async ({
+  page,
+}) => {
+  await page.goto("/ducktor");
+  const dictionary = translations[DEFAULT_LANGUAGE];
+
+  // Two static notices, models first then alpha, grouped directly above the
+  // download heading inside the same region.
+  const downloads = page.locator(".ducktor__downloads");
+  const regionChildren = downloads.locator("> *");
+  await expect(regionChildren).toHaveCount(4);
+  await expect(regionChildren.nth(0)).toHaveClass("ducktor__notices");
+  await expect(regionChildren.nth(1)).toHaveClass("ducktor__downloads-title");
+
+  const notices = page.locator(".ducktor__notices .notice");
+  await expect(notices).toHaveCount(2);
+  await expect(notices.nth(0)).toBeVisible();
+  await expect(notices.nth(1)).toBeVisible();
+  await expect(notices.nth(0).locator(".notice__title")).toHaveText(
+    dictionary.ducktor.notices.models.title,
+  );
+  await expect(notices.nth(0).locator(".notice__text")).toHaveText(
+    dictionary.ducktor.notices.models.text,
+  );
+  await expect(notices.nth(1).locator(".notice__title")).toHaveText(
+    dictionary.ducktor.notices.alpha.title,
+  );
+  // The alpha notice reuses the shared status note as its message.
+  await expect(notices.nth(1).locator(".notice__text")).toHaveText(
+    dictionary.ducktor.status,
+  );
+
+  // The old standalone status paragraph is gone: exactly one alpha note.
+  await expect(page.locator(".ducktor__status")).toHaveCount(0);
+  await expect(
+    page.locator(".notice__text", { hasText: dictionary.ducktor.status }),
+  ).toHaveCount(1);
+
+  // Side-rule panel styling: a 4 px accent rule on the leading edge and a
+  // light accent tint as the surface.
+  await expect(notices.nth(0)).toHaveCSS("border-left-width", "4px");
+  await expect(notices.nth(0)).toHaveCSS(
+    "border-left-color",
+    "rgb(210, 169, 60)",
+  );
+  await expect(notices.nth(0)).toHaveCSS(
+    "background-color",
+    // color-mix() is serialized by Chromium in color(srgb ...) syntax.
+    "color(srgb 0.823529 0.662745 0.235294 / 0.08)",
+  );
+
+  // The decorative icons live outside the translated text.
+  await expect(notices.locator(".notice__icon svg")).toHaveCount(2);
+
+  // No horizontal overflow at the current viewport.
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
+
+  // Live translation into Spanish: the requested wording, hardcoded (not an
+  // echo of the dictionary).
+  await page.locator(".lang-switcher__btn").click();
+  await page.locator('[data-lang="es"]').click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  await expect(notices.nth(0).locator(".notice__title")).toHaveText(
+    "Modelos de traducción",
+  );
+  await expect(notices.nth(0).locator(".notice__text")).toHaveText(
+    "La calidad de las traducciones dependerá de los modelos que descargues. Con el paso del tiempo se irán actualizando las opciones para ofrecer modelos más potentes y precisos.",
+  );
+  await expect(notices.nth(1).locator(".notice__title")).toHaveText(
+    "Versión alfa",
+  );
+  await expect(notices.nth(1).locator(".notice__text")).toHaveText(
+    "Ducktor está en fase alfa: ha sido probado en Linux. Hay versiones para Windows y macOS, pero aún no están completamente probadas.",
+  );
+
+  // The markup and the icons survive the language switch, and the alpha
+  // note is still exactly one.
+  await expect(notices).toHaveCount(2);
+  await expect(notices.locator(".notice__icon svg")).toHaveCount(2);
+  await expect(
+    page.locator(".notice__text", { hasText: "completamente probadas" }),
+  ).toHaveCount(1);
+
+  // On narrow screens the two notices stack in a single column.
+  const viewport = page.viewportSize();
+  if (viewport && viewport.width < 760) {
+    const first = await notices.nth(0).boundingBox();
+    const second = await notices.nth(1).boundingBox();
+    expect(first && second && Math.abs(first.x - second.x) < 1).toBe(true);
+  }
+
+  // Light theme in the same scenario: the rule keeps the accent color and
+  // the tint stays visible on white.
+  await page.locator(".theme-toggle__btn").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(notices.nth(0)).toHaveCSS(
+    "border-left-color",
+    "rgb(210, 169, 60)",
+  );
+  await expect(notices.nth(0)).toHaveCSS(
+    "background-color",
+    "color(srgb 0.823529 0.662745 0.235294 / 0.12)",
+  );
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
+});
+
+test("language selector supports keyboard selection and dismissal", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const button = page.locator(".lang-switcher__btn");
+  const menu = page.locator(".lang-switcher__menu");
+  await button.focus();
+  await button.press("ArrowDown");
+  await page.keyboard.press("End");
+  const lastLanguage = supportedLanguages[supportedLanguages.length - 1];
+  await expect(
+    page.locator(`[data-lang="${lastLanguage.code}"]`),
+  ).toBeFocused();
+  await page.keyboard.press("Home");
+  await page.keyboard.press("Enter");
+  await expect(menu).toBeHidden();
+  await expect(button).toBeFocused();
+  await expect(page.locator("html")).toHaveAttribute(
+    "lang",
+    supportedLanguages[0].code,
+  );
+  await button.press("Enter");
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(button).toBeFocused();
+});
+
+test("home shows the product carousels with the app cards", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const dictionary = translations[DEFAULT_LANGUAGE];
+
+  await expect(
+    page.getByRole("heading", { level: 2, name: dictionary.products.adsTitle }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", {
+      level: 2,
+      name: dictionary.products.ossTitle,
+    }),
+  ).toBeVisible();
+
+  const meovies = page.getByRole("link", { name: /Meovies/ });
+  await expect(meovies).toHaveCount(1);
+  await expect(meovies).toHaveAttribute("href", "/meovies");
+  const ducktor = page.getByRole("link", { name: /Ducktor/ });
+  await expect(ducktor).toHaveCount(1);
+  await expect(ducktor).toHaveAttribute("href", "/ducktor");
+  // The product name is a proper noun: the exact same string in every
+  // language, used as the card's accessible name and its carousel dot.
+  const openaiUse = page.getByRole("link", {
+    name: "OpenAI Use (Opencode plugin)",
+    exact: true,
+  });
+  await expect(openaiUse).toHaveCount(1);
+  await expect(openaiUse).toHaveAttribute("href", "/openai-use");
+  await expect(openaiUse.locator(".product-card__tagline")).toHaveText(
+    dictionary.products.openaiUse.tagline,
+  );
+  // The System Resources card sits right after the OpenAI Use one in the
+  // same carousel; its accessible name is the full page title.
+  const systemResources = page.getByRole("link", {
+    name: "System Resources (Opencode Plugin)",
+    exact: true,
+  });
+  await expect(systemResources).toHaveCount(1);
+  await expect(systemResources).toHaveAttribute("href", "/system-resources");
+  await expect(systemResources.locator(".product-card__tagline")).toHaveText(
+    dictionary.products.systemResources.tagline,
+  );
+  await expect(
+    systemResources.locator(".product-card__shot img"),
+  ).toHaveAttribute("src", "/assets/system-resources-sidepanel.png");
+  const ossOrder = await page.evaluate(() => {
+    const track = document.querySelectorAll<HTMLElement>(".carousel__track")[1];
+    return Array.from(track.children)
+      .filter((child) => child.getAttribute("aria-hidden") !== "true")
+      .map((child) => child.getAttribute("href") ?? "");
+  });
+  expect(ossOrder.slice(-2)).toEqual(["/openai-use", "/system-resources"]);
+
+  // Count only the original cards: while a carousel overflows the viewport,
+  // its script appends aria-hidden clones of the first cards to keep the
+  // sliding window full.
+  const cards = page.locator(".product-card:not([aria-hidden])");
+  await expect(cards).toHaveCount(4);
+
+  // Badge labels come from the dictionary.
+  await expect(cards.locator(".badge--free")).toHaveCount(4);
+  await expect(cards.locator(".badge--ads")).toHaveCount(1);
+  await expect(cards.locator(".badge--oss")).toHaveCount(3);
+  await expect(cards.locator(".badge--dev")).toHaveCount(2);
+  await expect(cards.locator(".badge--dev")).toHaveText([
+    dictionary.products.forDevelopers,
+    dictionary.products.forDevelopers,
+  ]);
+
+  // Ducktor, OpenAI Use and System Resources have screenshots; Meovies shows
+  // the placeholder.
+  await expect(cards.locator(".product-card__shot img")).toHaveCount(3);
+  await expect(cards.locator(".product-card__shot--empty")).toHaveCount(1);
+
+  // The OpenAI Use card stacks the two official Opencode logo files (one per
+  // background) and shows the dark-theme file while the dark theme is active.
+  const cardLogo = openaiUse.locator(".product-card__logo");
+  await expect(cardLogo).toHaveClass(/product-card__logo--alt/);
+  await expect(cardLogo.locator("img")).toHaveCount(2);
+  await expect(
+    cardLogo.locator(
+      "img.product-card__logo-img:not(.product-card__logo-img--alt)",
+    ),
+  ).toHaveAttribute("src", "/assets/opencode-logo-transparent-dark.svg");
+  await expect(
+    cardLogo.locator("img.product-card__logo-img--alt"),
+  ).toHaveAttribute("src", "/assets/opencode-logo-transparent-light.svg");
+  await expect(
+    cardLogo.locator("img.product-card__logo-img--alt"),
+  ).toBeHidden();
+
+  // While every card fits in the viewport the carousel stays static and
+  // centered with its dots hidden; once the cards overflow, the dots appear
+  // (one per card) and the track advances. Derive the case from the current
+  // layout instead of assuming a fixed card count.
+  const carousels = await page.evaluate(() =>
+    Array.from(document.querySelectorAll<HTMLElement>(".carousel")).map(
+      (root) => {
+        const viewport = root.querySelector<HTMLElement>(
+          ".carousel__viewport",
+        )!;
+        const track = root.querySelector<HTMLElement>(".carousel__track")!;
+        const dots = root.querySelector<HTMLElement>(".carousel__dots")!;
+        const cardW = (
+          track.firstElementChild as HTMLElement
+        ).getBoundingClientRect().width;
+        const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+        const n = dots.querySelectorAll<HTMLElement>(".carousel__dot").length;
+        const total = cardW * n + gap * (n - 1);
+        return {
+          viewport: viewport.clientWidth,
+          cardW,
+          gap,
+          n,
+          total,
+          fits: total <= viewport.clientWidth,
+          offset: parseFloat(
+            track.style.transform.match(/translateX\(([-\d.]+)px\)/)?.[1] ??
+              "0",
+          ),
+        };
+      },
+    ),
+  );
+  for (let i = 0; i < carousels.length; i++) {
+    const c = carousels[i];
+    const dotsGroup = page
+      .locator(".carousel")
+      .nth(i)
+      .locator(".carousel__dots");
+    if (c.fits) {
+      await expect(dotsGroup).toBeHidden();
+      expect(Math.abs(c.offset - (c.viewport - c.total) / 2)).toBeLessThan(1);
+      continue;
+    }
+    // Overflowing carousel: the dots appear (one per card). Selecting a dot
+    // snaps that card to the anchor and pauses the glide while the control is
+    // focused; the selected dot is marked current.
+    await expect(dotsGroup).toBeVisible();
+    await expect(dotsGroup.locator(".carousel__dot")).toHaveCount(c.n);
+    const unit = c.cardW + c.gap;
+    const shown = Math.min(
+      c.n,
+      Math.max(1, Math.floor((c.viewport + c.gap) / unit)),
+    );
+    const shownTotal = c.cardW * shown + c.gap * (shown - 1);
+    const pad = Math.max(0, (c.viewport - shownTotal) / 2);
+    const firstDot = dotsGroup.locator(".carousel__dot").first();
+    await firstDot.focus();
+    await firstDot.press("Enter");
+    await expect(firstDot).toHaveAttribute("aria-current", "true");
+    // Card 0 snaps to the anchor: its left edge sits `pad` from the viewport.
+    const snapped = await page.evaluate((index) => {
+      const root = document.querySelectorAll<HTMLElement>(".carousel")[index];
+      const viewport = root.querySelector<HTMLElement>(".carousel__viewport")!;
+      const track = root.querySelector<HTMLElement>(".carousel__track")!;
+      const vpRect = viewport.getBoundingClientRect();
+      const original = Array.from(track.children).find(
+        (child) => !child.hasAttribute("aria-hidden"),
+      ) as HTMLElement;
+      return original.getBoundingClientRect().left - vpRect.left;
+    }, i);
+    expect(
+      Math.abs(snapped - pad),
+      `snapped card (carousel ${i})`,
+    ).toBeLessThan(1);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Constant-speed carousel motion.
+//
+// While the cards overflow the viewport the track must glide left at a
+// constant pace, stop immediately on hover and resume at the same pace,
+// wrap without a visible jump or a hole on the right, and — when every card
+// fits — stay centered and static with its dots hidden. These tests run the
+// production preview under Playwright's virtual clock (page.clock), so the
+// motion is driven deterministically by runFor(); no motion controller is
+// faked and no real-time sleeps are used.
+// ---------------------------------------------------------------------------
+
+const CAROUSEL_SPEED_PX_PER_S = 24;
+
+interface TrackCardSample {
+  href: string;
+  left: number;
+  right: number;
+  hidden: boolean;
+}
+
+interface TrackSample {
+  /** Virtual performance.now() when the geometry was read, in ms. */
+  t: number;
+  /** Track left edge relative to the viewport left edge, in px. */
+  x: number;
+  /** Track right edge relative to the viewport left edge, in px. */
+  trackRight: number;
+  /** Viewport width, in px. */
+  vpW: number;
+  cards: TrackCardSample[];
+}
+
+/** Read the geometry of one carousel (index in document order). */
+async function sampleTrack(
+  page: Page,
+  carouselIndex: number,
+): Promise<TrackSample> {
+  return page.evaluate((index) => {
+    const root = document.querySelectorAll<HTMLElement>(".carousel")[index];
+    const viewport = root.querySelector<HTMLElement>(".carousel__viewport")!;
+    const track = root.querySelector<HTMLElement>(".carousel__track")!;
+    const vpRect = viewport.getBoundingClientRect();
+    const trackRect = track.getBoundingClientRect();
+    return {
+      t: performance.now(),
+      x: trackRect.left - vpRect.left,
+      trackRight: trackRect.right - vpRect.left,
+      vpW: vpRect.width,
+      cards: Array.from(track.children).map((child) => {
+        const rect = child.getBoundingClientRect();
+        return {
+          href: (child as HTMLElement).getAttribute("href") ?? "",
+          left: rect.left - vpRect.left,
+          right: rect.right - vpRect.left,
+          hidden: child.getAttribute("aria-hidden") === "true",
+        };
+      }),
+    };
+  }, carouselIndex);
+}
+
+/** The cards fully inside the viewport, away from both edges. */
+function fullyVisibleCards(sample: TrackSample): TrackCardSample[] {
+  return sample.cards.filter((c) => c.left >= 0 && c.right <= sample.vpW);
+}
+
+/**
+ * Assert a measured displacement matches the target speed for the elapsed
+ * virtual time. `displacement` is positive while the track glides left.
+ */
+function expectPace(displacement: number, elapsedMs: number, label: string) {
+  const expected = (CAROUSEL_SPEED_PX_PER_S * elapsedMs) / 1000;
+  const tolerance = Math.max(2, expected * 0.1);
+  expect(
+    Math.abs(displacement - expected),
+    `${label}: expected ≈ ${expected.toFixed(1)} px in ${elapsedMs.toFixed(
+      0,
+    )} ms of virtual time`,
+  ).toBeLessThanOrEqual(tolerance);
+}
+
+/** Use a 1200 px desktop viewport on wide projects, keep the phone one. */
+async function useCarouselViewport(page: Page) {
+  if ((page.viewportSize()?.width ?? 0) >= 768) {
+    await page.setViewportSize({ width: 1200, height: 800 });
+  }
+}
+
+/**
+ * Poll (advancing the virtual clock) until a condition holds in the page.
+ * Browser-dispatched events such as resize are only processed while the page
+ * event loop runs, so sampling geometry right after setViewportSize can miss
+ * the carousel's reflow handler; this waits for its effect instead.
+ */
+async function waitForPageCondition(
+  page: Page,
+  predicate: (arg: unknown) => boolean,
+  arg: unknown,
+  description: string,
+): Promise<void> {
+  for (let i = 0; i < 30; i++) {
+    if (await page.evaluate(predicate, arg)) return;
+    await page.clock.runFor(100);
+  }
+  throw new Error(`timed out waiting for ${description}`);
+}
+
+test("carousels: constant 24 px/s glide while overflowing, single card stays still", async ({
+  page,
+}) => {
+  await useCarouselViewport(page);
+  await page.clock.install();
+  await page.goto("/");
+  await page.clock.runFor(1000);
+
+  // The lower carousel (index 1) must overflow the viewport at these sizes.
+  const overflow = await sampleTrack(page, 1);
+  const originals = overflow.cards.filter((c) => !c.hidden);
+  expect(
+    originals[originals.length - 1].right > overflow.vpW,
+    "the lower carousel must overflow the viewport at this size",
+  ).toBe(true);
+
+  // Repeated equal intervals: the track glides at the target pace.
+  const samples = [overflow];
+  for (let i = 0; i < 4; i++) {
+    await page.clock.runFor(2000);
+    samples.push(await sampleTrack(page, 1));
+  }
+  for (let i = 0; i < samples.length - 1; i++) {
+    const elapsed = samples[i + 1].t - samples[i].t;
+    expectPace(
+      samples[i].x - samples[i + 1].x,
+      elapsed,
+      `glide interval ${i + 1}`,
+    );
+  }
+
+  // The upper carousel holds a single card: it fits, so it stays centered
+  // and still with its dots hidden.
+  const still0 = await sampleTrack(page, 0);
+  const singleCard = still0.cards[0];
+  const singleWidth = singleCard.right - singleCard.left;
+  expect(
+    still0.vpW >= singleWidth,
+    "the single card must fit in the viewport at this size",
+  ).toBe(true);
+  expect(
+    Math.abs(still0.x - (still0.vpW - singleWidth) / 2),
+    "single-card carousel must be centered",
+  ).toBeLessThan(1);
+  await expect(
+    page.locator(".carousel").nth(0).locator(".carousel__dots"),
+  ).toBeHidden();
+  await page.clock.runFor(6000);
+  const still1 = await sampleTrack(page, 0);
+  expect(
+    Math.abs(still1.x - still0.x),
+    "single-card carousel must stay still",
+  ).toBeLessThan(1);
+});
+
+test("carousel motion pauses immediately on hover and resumes at the same pace", async ({
+  page,
+}) => {
+  await useCarouselViewport(page);
+  await page.clock.install();
+  await page.goto("/");
+  await page.clock.runFor(2000);
+
+  // Bring the pointer in from outside the carousel: it starts over the page
+  // header, never inside the carousel itself.
+  const carousel = page.locator(".carousel").nth(1);
+  await carousel.scrollIntoViewIfNeeded();
+  // While it overflows the strip is always full of cards, so the viewport
+  // center sits over the card strip (a card or the gap between two):
+  // hovering it is hovering a nested element of the carousel.
+  const box = (await carousel.locator(".carousel__viewport").boundingBox())!;
+
+  // Establish that the track is moving before hovering.
+  const moving0 = await sampleTrack(page, 1);
+  await page.clock.runFor(2000);
+  const moving1 = await sampleTrack(page, 1);
+  expectPace(moving0.x - moving1.x, moving1.t - moving0.t, "before hover");
+
+  // Hover a nested card element: the motion must stop immediately.
+  await page.mouse.move(5, 5, { steps: 2 });
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {
+    steps: 5,
+  });
+  const hover0 = await sampleTrack(page, 1);
+  await page.clock.runFor(2000);
+  const hover1 = await sampleTrack(page, 1);
+  expect(
+    Math.abs(hover1.x - hover0.x),
+    "hover must freeze the track",
+  ).toBeLessThan(1);
+
+  // Leave the carousel entirely: the glide resumes at the same pace.
+  await page.mouse.move(5, 5, { steps: 5 });
+  const resume0 = await sampleTrack(page, 1);
+  await page.clock.runFor(2000);
+  const resume1 = await sampleTrack(page, 1);
+  expectPace(resume0.x - resume1.x, resume1.t - resume0.t, "after hover");
+});
+
+test("carousels: centered, still and dots hidden when every card fits; motion resumes across the boundary", async ({
+  page,
+}) => {
+  if ((page.viewportSize()?.width ?? 0) < 768) {
+    test.skip(true, "desktop layout only");
+  }
+  await page.clock.install();
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.goto("/");
+  await page.clock.runFor(2000);
+
+  // At 1200 px the lower carousel overflows and glides.
+  const o0 = await sampleTrack(page, 1);
+  await page.clock.runFor(2000);
+  const o1 = await sampleTrack(page, 1);
+  expectPace(o0.x - o1.x, o1.t - o0.t, "overflowing at 1200 px");
+
+  // Grow to 2000 px: every card fits in both carousels (three originals at
+  // 630 px plus two 20 px gaps = 1930 px), so both are centered, still, and
+  // their dots are hidden. Wait for the reflow handler to apply the new
+  // centered layout before sampling it.
+  await page.setViewportSize({ width: 2000, height: 800 });
+  await waitForPageCondition(
+    page,
+    () => {
+      return Array.from(
+        document.querySelectorAll<HTMLElement>(".carousel"),
+      ).every((root) => {
+        const vp = root.querySelector<HTMLElement>(".carousel__viewport")!;
+        const track = root.querySelector<HTMLElement>(".carousel__track")!;
+        const dots = root.querySelector<HTMLElement>(".carousel__dots")!;
+        const originals = Array.from(track.children).filter(
+          (c) => !c.hasAttribute("aria-hidden"),
+        );
+        if (originals.length === 0) return true;
+        const vpRect = vp.getBoundingClientRect();
+        const trackRect = track.getBoundingClientRect();
+        const first = (originals[0] as HTMLElement).getBoundingClientRect();
+        const last = (
+          originals[originals.length - 1] as HTMLElement
+        ).getBoundingClientRect();
+        const total = last.right - first.left;
+        const centered =
+          Math.abs(trackRect.left - vpRect.left - (vpRect.width - total) / 2) <
+          1;
+        return centered && dots.hidden;
+      });
+    },
+    null,
+    "both carousels to be centered with their dots hidden at 2000 px",
+  );
+  for (const index of [0, 1]) {
+    const fit = await sampleTrack(page, index);
+    const originals = fit.cards.filter((c) => !c.hidden);
+    const total = originals[originals.length - 1].right - originals[0].left;
+    expect(
+      Math.abs(fit.x - (fit.vpW - total) / 2),
+      `centered at 2000 px (carousel ${index})`,
+    ).toBeLessThan(1);
+    await expect(
+      page.locator(".carousel").nth(index).locator(".carousel__dots"),
+    ).toBeHidden();
+    await page.clock.runFor(3000);
+    const fit2 = await sampleTrack(page, index);
+    expect(
+      Math.abs(fit2.x - fit.x),
+      `still at 2000 px (carousel ${index})`,
+    ).toBeLessThan(1);
+  }
+
+  // Shrink back across the boundary: the lower carousel glides again and
+  // its dots come back (the handler's effect; wait for it before sampling).
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await waitForPageCondition(
+    page,
+    () => !document.querySelectorAll<HTMLElement>(".carousel__dots")[1].hidden,
+    null,
+    "the lower carousel's dots to reappear at 1200 px",
+  );
+  const r0 = await sampleTrack(page, 1);
+  await page.clock.runFor(2000);
+  const r1 = await sampleTrack(page, 1);
+  expectPace(r0.x - r1.x, r1.t - r0.t, "resumed at 1200 px");
+});
+
+test("carousel wrap keeps the visible sequence continuous with no right-side hole", async ({
+  page,
+}) => {
+  if ((page.viewportSize()?.width ?? 0) < 768) {
+    test.skip(true, "desktop layout only");
+  }
+  await page.clock.install();
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.goto("/");
+  await page.clock.runFor(1000);
+
+  // One full rotation at 24 px/s takes one original sequence worth of
+  // track: n original cards at their measured spacing (card width + gap).
+  // With three 630 px cards that is 3 × 650 / 24 ≈ 81 s; sample for one
+  // period plus a margin so at least one automatic reset must occur.
+  const first = await sampleTrack(page, 1);
+  const originalCards = first.cards.filter((c) => !c.hidden);
+  const unit = originalCards[1].left - originalCards[0].left;
+  const wrapAfterMs =
+    ((unit * originalCards.length) / CAROUSEL_SPEED_PX_PER_S) * 1000;
+  const samples: TrackSample[] = [first];
+  const sampleCount = Math.ceil((wrapAfterMs + 10_000) / 250);
+  for (let i = 0; i < sampleCount; i++) {
+    await page.clock.runFor(250);
+    samples.push(await sampleTrack(page, 1));
+  }
+
+  // The transform reset shows up as the offset increasing.
+  const wraps: number[] = [];
+  for (let i = 0; i < samples.length - 1; i++) {
+    if (samples[i + 1].x - samples[i].x > 5) wraps.push(i);
+  }
+  expect(
+    wraps.length,
+    "an automatic wrap must occur within one full rotation",
+  ).toBeGreaterThan(0);
+
+  // Right-edge coverage: the track must always reach the viewport's right
+  // side; a hole there means the trailing clones do not cover the window.
+  for (const s of samples) {
+    expect(
+      s.trackRight,
+      `right-side coverage at t=${s.t.toFixed(0)} ms`,
+    ).toBeGreaterThanOrEqual(s.vpW - 2);
+  }
+
+  // The motion is continuous, so across every interval — including the reset
+  // — each fully visible card advances by exactly the glide shift. That is
+  // what makes the wrap seamless: the same pattern with no period-sized jump
+  // and no hole on the right. The track offset itself jumps up by one period
+  // at the reset, so its pace is only asserted on the non-reset intervals.
+  for (let i = 0; i < samples.length - 1; i++) {
+    const elapsed = samples[i + 1].t - samples[i].t;
+    const shift = (CAROUSEL_SPEED_PX_PER_S * elapsed) / 1000;
+    if (!wraps.includes(i)) {
+      expectPace(
+        samples[i].x - samples[i + 1].x,
+        elapsed,
+        `glide at t=${samples[i].t.toFixed(0)} ms`,
+      );
+    }
+    for (const card of fullyVisibleCards(samples[i])) {
+      // The card may leave the viewport edge between samples; match it by
+      // identity and nearest expected position (clones share the href).
+      const expectedLeft = card.left - shift;
+      const match = samples[i + 1].cards
+        .filter((c) => c.href === card.href)
+        .reduce((best, c) =>
+          Math.abs(c.left - expectedLeft) < Math.abs(best.left - expectedLeft)
+            ? c
+            : best,
+        );
+      expect(
+        Math.abs(match.left - expectedLeft),
+        `card ${card.href} glide at t=${samples[i].t.toFixed(0)} ms`,
+      ).toBeLessThan(Math.max(2, shift * 0.1));
+    }
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Carousel interaction: keyboard control, the explicit pause toggle (WCAG
+// 2.2.2), reduced motion, focusability of the visual copies, and pointer
+// navigation on the clones. These reuse the virtual clock so the freeze /
+// resume assertions are deterministic instead of sleep-based.
+// ---------------------------------------------------------------------------
+
+test("carousel dots and the pause toggle respond to the keyboard", async ({
+  page,
+}) => {
+  await useCarouselViewport(page);
+  await page.clock.install();
+  await page.goto("/");
+  await page.clock.runFor(500);
+
+  const oss = page.locator(".carousel").nth(1);
+  const pause = oss.locator(".carousel__pause");
+  await expect(pause).toBeVisible();
+  const blur = () =>
+    page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+
+  // Dots: focus + Enter selects the card and marks the dot current.
+  const secondDot = oss
+    .locator(".carousel__dots")
+    .locator(".carousel__dot")
+    .nth(1);
+  await secondDot.focus();
+  await secondDot.press("Enter");
+  await expect(secondDot).toHaveAttribute("aria-current", "true");
+
+  // Toggle the explicit pause on with the keyboard, then move the focus out
+  // of the carousel: the glide must stay frozen by the toggle alone.
+  await pause.focus();
+  await pause.press("Enter");
+  await expect(pause).toHaveAttribute("aria-pressed", "true");
+  await blur();
+  await page.mouse.move(5, 5, { steps: 3 });
+  const p0 = await sampleTrack(page, 1);
+  await page.clock.runFor(2000);
+  const p1 = await sampleTrack(page, 1);
+  expect(
+    Math.abs(p1.x - p0.x),
+    "the explicit pause must hold once the focus leaves",
+  ).toBeLessThan(1);
+
+  // Release the toggle: the glide resumes at the same pace.
+  await pause.focus();
+  await pause.press("Enter");
+  await expect(pause).toHaveAttribute("aria-pressed", "false");
+  await blur();
+  const r0 = await sampleTrack(page, 1);
+  await page.clock.runFor(2000);
+  const r1 = await sampleTrack(page, 1);
+  expectPace(r0.x - r1.x, r1.t - r0.t, "resumed after the toggle");
+});
+
+test("an explicit pause survives hover, focus and a reflow", async ({
+  page,
+}) => {
+  if ((page.viewportSize()?.width ?? 0) < 768) {
+    test.skip(true, "desktop layout only");
+  }
+  await page.clock.install();
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.goto("/");
+  await page.clock.runFor(500);
+
+  const oss = page.locator(".carousel").nth(1);
+  const pause = oss.locator(".carousel__pause");
+  await expect(pause).toBeVisible();
+
+  // Turn the explicit pause on with the keyboard.
+  await pause.focus();
+  await pause.press("Enter");
+  await expect(pause).toHaveAttribute("aria-pressed", "true");
+
+  // Hover in and out, and move the focus away: none of them may release the
+  // explicit pause.
+  await oss.scrollIntoViewIfNeeded();
+  const box = (await oss.locator(".carousel__viewport").boundingBox())!;
+  await page.mouse.move(5, 5, { steps: 2 });
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {
+    steps: 4,
+  });
+  await page.mouse.move(5, 5, { steps: 4 });
+  await page.evaluate(() =>
+    (document.activeElement as HTMLElement | null)?.blur(),
+  );
+  const a0 = await sampleTrack(page, 1);
+  await page.clock.runFor(2000);
+  const a1 = await sampleTrack(page, 1);
+  expect(
+    Math.abs(a1.x - a0.x),
+    "the explicit pause must survive hover and focus leave",
+  ).toBeLessThan(1);
+
+  // A reflow (a resize that keeps the overflow) must keep the explicit pause.
+  // The handler re-anchors the track to the new centered position, so wait
+  // for that transform change before sampling: it proves the reflow ran.
+  const preReflow = await page.evaluate(
+    () =>
+      document.querySelectorAll<HTMLElement>(".carousel__track")[1].style
+        .transform,
+  );
+  await page.setViewportSize({ width: 1180, height: 800 });
+  await waitForPageCondition(
+    page,
+    (prev: unknown) =>
+      document.querySelectorAll<HTMLElement>(".carousel__track")[1].style
+        .transform !== (prev as string),
+    preReflow,
+    "the reflow handler to re-anchor the track after the resize",
+  );
+  const b0 = await sampleTrack(page, 1);
+  await page.clock.runFor(2000);
+  const b1 = await sampleTrack(page, 1);
+  expect(
+    Math.abs(b1.x - b0.x),
+    "the explicit pause must survive a reflow",
+  ).toBeLessThan(1);
+
+  // Release the toggle: the glide resumes.
+  await pause.focus();
+  await pause.press("Enter");
+  await expect(pause).toHaveAttribute("aria-pressed", "false");
+  await page.evaluate(() =>
+    (document.activeElement as HTMLElement | null)?.blur(),
+  );
+  const c0 = await sampleTrack(page, 1);
+  await page.clock.runFor(2000);
+  const c1 = await sampleTrack(page, 1);
+  expectPace(c0.x - c1.x, c1.t - c0.t, "resumed after release");
+});
+
+test("reduced motion freezes the glide but keeps manual navigation", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await useCarouselViewport(page);
+  await page.clock.install();
+  await page.goto("/");
+  await page.clock.runFor(1000);
+
+  const oss = page.locator(".carousel").nth(1);
+  // The lower carousel overflows at these sizes, so it would glide — but
+  // reduced motion freezes it.
+  const f0 = await sampleTrack(page, 1);
+  await page.clock.runFor(4000);
+  const f1 = await sampleTrack(page, 1);
+  expect(
+    Math.abs(f1.x - f0.x),
+    "reduced motion must freeze the track",
+  ).toBeLessThan(1);
+
+  // The pause toggle is not applicable under reduced motion.
+  await expect(oss.locator(".carousel__pause")).toBeHidden();
+
+  // The dots remain, and manual selection snaps without any autonomous move.
+  await expect(oss.locator(".carousel__dots")).toBeVisible();
+  const secondDot = oss
+    .locator(".carousel__dots")
+    .locator(".carousel__dot")
+    .nth(1);
+  await secondDot.focus();
+  await secondDot.press("Enter");
+  await expect(secondDot).toHaveAttribute("aria-current", "true");
+  const g0 = await sampleTrack(page, 1);
+  await page.clock.runFor(2000);
+  const g1 = await sampleTrack(page, 1);
+  expect(
+    Math.abs(g1.x - g0.x),
+    "still frozen after a manual selection",
+  ).toBeLessThan(1);
+});
+
+test("only the original product links are in the tab order", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const cards = await page.evaluate(() =>
+    Array.from(document.querySelectorAll<HTMLElement>(".product-card")).map(
+      (card) => ({
+        href: card.getAttribute("href") ?? "",
+        hidden: card.getAttribute("aria-hidden") === "true",
+        tabIndex: card.getAttribute("tabindex"),
+      }),
+    ),
+  );
+
+  // Exactly one original per product, none excluded from the tab order.
+  const originals = cards.filter((c) => !c.hidden);
+  expect(originals.map((c) => c.href).sort()).toEqual([
+    "/ducktor",
+    "/meovies",
+    "/openai-use",
+    "/system-resources",
+  ]);
+  for (const c of originals) {
+    expect(
+      c.tabIndex,
+      `original ${c.href} must not be excluded from the tab order`,
+    ).toBeNull();
+  }
+
+  // While a carousel overflows there are visual copies; every one is hidden
+  // from the a11y tree and out of the tab order.
+  const clones = cards.filter((c) => c.hidden);
+  expect(
+    clones.length,
+    "clones must exist while a carousel overflows",
+  ).toBeGreaterThan(0);
+  for (const c of clones) {
+    expect(c.tabIndex, `clone ${c.href} must be out of the tab order`).toBe(
+      "-1",
+    );
+  }
+});
+
+test("a visible cloned product link still navigates by pointer", async ({
+  page,
+}) => {
+  await useCarouselViewport(page);
+  await page.clock.install();
+  await page.goto("/");
+  // Keep the strip inside the viewport: mouse clicks use viewport
+  // coordinates and do not scroll.
+  const carousel = page.locator(".carousel").nth(1);
+  await carousel.scrollIntoViewIfNeeded();
+  // Advance the glide until a clone is fully inside the viewport, then click
+  // it: visual copies must navigate like the original. Sampling every 100 ms
+  // (~2.4 px at 24 px/s) stays finer than the narrowest fully-visible window,
+  // so a clone is found within a single pass of the track: one period of the
+  // loop (n original cards at their measured spacing) plus a margin. The
+  // phone viewport needs ~47 s, the 1200 px desktop one ~81 s.
+  const first = await sampleTrack(page, 1);
+  const originalCards = first.cards.filter((c) => !c.hidden);
+  const unit = originalCards[1].left - originalCards[0].left;
+  const periodMs =
+    ((unit * originalCards.length) / CAROUSEL_SPEED_PX_PER_S) * 1000;
+  const iterations = Math.ceil((periodMs + 15_000) / 100);
+  let target: { x: number; y: number; href: string } | null = null;
+  for (let i = 0; i < iterations && !target; i++) {
+    await page.clock.runFor(100);
+    target = await page.evaluate(() => {
+      const vp = document.querySelectorAll<HTMLElement>(
+        ".carousel__viewport",
+      )[1];
+      const track =
+        document.querySelectorAll<HTMLElement>(".carousel__track")[1];
+      const vpRect = vp.getBoundingClientRect();
+      for (const child of Array.from(track.children) as HTMLElement[]) {
+        if (child.getAttribute("aria-hidden") !== "true") continue;
+        const r = child.getBoundingClientRect();
+        if (r.left >= vpRect.left + 5 && r.right <= vpRect.right - 5) {
+          return {
+            x: r.left + r.width / 2,
+            y: r.top + r.height / 2,
+            href: child.getAttribute("href") ?? "",
+          };
+        }
+      }
+      return null;
+    });
+  }
+  expect(
+    target,
+    "a clone must become fully visible during the glide",
+  ).not.toBeNull();
+  await page.mouse.click(target!.x, target!.y);
+  // The clicked clone navigates to its own (actual) href: compare the
+  // pathnames (ignoring an optional trailing slash) instead of putting the
+  // unescaped href into a regular expression.
+  const expectedPath = new URL(target!.href, page.url()).pathname;
+  await expect(page).toHaveURL(
+    (url) =>
+      url.pathname.replace(/\/$/, "") === expectedPath.replace(/\/$/, ""),
+  );
+});
+
+test("openai-use page is reached from the home card and shows its content", async ({
+  page,
+}) => {
+  const dictionary = translations[DEFAULT_LANGUAGE];
+
+  // The header dropdown lists all four applications.
+  await page.goto("/");
+  const toggle = page.locator(".site-nav__toggle");
+  const menu = page.locator(".site-nav__menu");
+  await toggle.click();
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole("link")).toHaveCount(4);
+  await expect(
+    menu.getByRole("link", { name: dictionary.nav.meovies }),
+  ).toHaveCount(1);
+  await expect(
+    menu.getByRole("link", { name: dictionary.nav.ducktor }),
+  ).toHaveCount(1);
+  await expect(
+    menu.getByRole("link", { name: dictionary.openaiUse.title }),
+  ).toHaveCount(1);
+  await expect(
+    menu.getByRole("link", { name: dictionary.systemResources.title }),
+  ).toHaveCount(1);
+  await toggle.press("Escape");
+  await expect(menu).toBeHidden();
+
+  // Reach the card through the carousel with the keyboard: focusing its dot
+  // also pauses the auto-advance, then Enter selects it.
+  const oss = page.locator(".carousel").nth(1);
+  const card = page.getByRole("link", {
+    name: "OpenAI Use (Opencode plugin)",
+    exact: true,
+  });
+  const dotsGroup = oss.locator(".carousel__dots");
+  if (await dotsGroup.isVisible()) {
+    const dot = dotsGroup.locator(
+      '.carousel__dot[aria-label="OpenAI Use (Opencode plugin)"]',
+    );
+    await dot.focus();
+    await dot.press("Enter");
+  }
+  await card.focus();
+  await card.press("Enter");
+  await expect(page).toHaveURL(/\/openai-use\/?$/);
+
+  // Title: the exact product name in every language, plus the dictionary.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "OpenAI Use (Opencode plugin)",
+  );
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    dictionary.openaiUse.title,
+  );
+  const description = page.locator(".openai-use__description");
+  // The opening block: three paragraphs and the list of the three display
+  // modes, with exactly three emphasized fragments in the current markup.
+  await expect(description.locator("p")).toHaveCount(3);
+  await expect(description.locator("strong")).toHaveCount(3);
+  await expect(description.locator("ul li")).toHaveCount(3);
+  // The product name is emphasized in every language (it is not
+  // translated), then the "free" and "open source" words.
+  await expect(description.locator("strong").first()).toHaveText("OpenAI Use");
+  for (const word of [
+    dictionary.openaiUse.description.license.free,
+    dictionary.openaiUse.description.license.openSource,
+  ]) {
+    await expect(description.getByText(word, { exact: true })).toHaveCount(1);
+  }
+  // The three opening paragraphs, composed from the dictionary fragments
+  // in order (the emphasized words sit inside <strong> elements and the
+  // brand link between the two intro fragments).
+  await expect(description.locator("p").nth(0)).toHaveText(
+    [
+      dictionary.openaiUse.description.intro.name,
+      dictionary.openaiUse.description.intro.beforeOpencode,
+      dictionary.pluginLinks.opencode,
+      dictionary.openaiUse.description.intro.afterOpencode,
+    ].join(""),
+  );
+  await expect(description.locator("p").nth(1)).toHaveText(
+    [
+      dictionary.openaiUse.description.license.lead,
+      dictionary.openaiUse.description.license.free,
+      dictionary.openaiUse.description.license.joiner,
+      dictionary.openaiUse.description.license.openSource,
+      dictionary.openaiUse.description.license.rest,
+    ].join(""),
+  );
+  await expect(description.locator("p").nth(2)).toHaveText(
+    dictionary.openaiUse.description.modesLead,
+  );
+  // The three display modes, with the command kept as real inline code.
+  const modes = description.locator("ul li");
+  await expect(modes.nth(0)).toHaveText(
+    dictionary.openaiUse.description.modes.fullscreen,
+  );
+  await expect(modes.nth(1)).toHaveText(
+    dictionary.openaiUse.description.modes.condensed,
+  );
+  await expect(modes.nth(2)).toHaveText(
+    [
+      dictionary.openaiUse.description.modes.command.before,
+      "/openai-use",
+      dictionary.openaiUse.description.modes.command.after,
+    ].join(""),
+  );
+  const command = description.locator("ul li code");
+  await expect(command).toHaveCount(1);
+  await expect(command).toHaveText("/openai-use");
+  // The old single-paragraph status note is gone, replaced by the two
+  // informational notices (compatibility first, then alpha).
+  await expect(page.locator(".openai-use__status")).toHaveCount(0);
+  const notices = page.locator(".openai-use__notices .notice");
+  await expect(notices).toHaveCount(2);
+  await expect(notices.nth(0).locator(".notice__title")).toHaveText(
+    dictionary.openaiUse.notices.compatibility.title,
+  );
+  await expect(notices.nth(0).locator(".notice__text")).toHaveText(
+    dictionary.openaiUse.notices.compatibility.text,
+  );
+  await expect(notices.nth(1).locator(".notice__title")).toHaveText(
+    dictionary.openaiUse.notices.alpha.title,
+  );
+  await expect(notices.nth(1).locator(".notice__text")).toHaveText(
+    dictionary.openaiUse.notices.alpha.text,
+  );
+  // Each notice keeps its decorative inline icon.
+  for (const notice of await notices.all()) {
+    const icon = notice.locator(".notice__icon svg");
+    await expect(icon).toHaveCount(1);
+    await expect(icon).toBeVisible();
+  }
+
+  // Layout: the two notices share one row beneath the whole intro (the
+  // description content and the logo), with the alpha note to the right of
+  // the compatibility note, at every viewport width. Reduced motion is
+  // emulated after the home-carousel navigation above, so the intro's rise
+  // animations are removed and the boxes read their final positions.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const noticesLayout = await page.evaluate(() => {
+    const box = (el: Element) => el.getBoundingClientRect();
+    const noticeBoxes = Array.from(
+      document.querySelectorAll<HTMLElement>(".openai-use__notices .notice"),
+    ).map(box);
+    return {
+      firstTop: noticeBoxes[0].top,
+      secondTop: noticeBoxes[1].top,
+      firstRight: noticeBoxes[0].right,
+      secondLeft: noticeBoxes[1].left,
+      groupTop: box(
+        document.querySelector<HTMLElement>(".openai-use__notices")!,
+      ).top,
+      contentBottom: box(
+        document.querySelector<HTMLElement>(".openai-use__content")!,
+      ).bottom,
+      logoBottom: box(document.querySelector<HTMLElement>(".openai-use__logo")!)
+        .bottom,
+      scrollWidth: document.documentElement.scrollWidth,
+      viewportWidth: window.innerWidth,
+    };
+  });
+  // Same row at this viewport width (the group keeps two columns even on
+  // mobile), with the alpha note strictly to the right of the
+  // compatibility note.
+  expect(
+    Math.abs(noticesLayout.firstTop - noticesLayout.secondTop),
+    "the two notices must start on the same row",
+  ).toBeLessThan(1);
+  expect(
+    noticesLayout.secondLeft,
+    "the alpha note must sit to the right of the compatibility note",
+  ).toBeGreaterThan(noticesLayout.firstRight);
+  // The whole group sits below the intro: at or under the lower of the
+  // description content and the logo.
+  expect(
+    noticesLayout.groupTop,
+    "the notices must sit beneath the whole intro",
+  ).toBeGreaterThanOrEqual(
+    Math.max(noticesLayout.contentBottom, noticesLayout.logoBottom) - 1,
+  );
+  // No horizontal overflow at this viewport width (the test runs on both
+  // the desktop and the mobile project).
+  expect(
+    noticesLayout.scrollWidth,
+    "the page must not overflow horizontally",
+  ).toBeLessThanOrEqual(noticesLayout.viewportWidth);
+
+  // The three screenshots, in order, with their intrinsic sizes: the
+  // expected asset URLs, the rendered naturalWidth/naturalHeight and the
+  // declared width/height attributes must all match.
+  const shots = page.locator(".openai-use__screenshot img");
+  await expect(shots).toHaveCount(3);
+  const expected = [
+    { src: "/assets/openai-use-sidepanel.png", width: 372, height: 149 },
+    { src: "/assets/openai-use-condensed.png", width: 773, height: 172 },
+    { src: "/assets/openai-use-usage-window.png", width: 754, height: 593 },
+  ];
+  for (let i = 0; i < expected.length; i++) {
+    await expect(shots.nth(i)).toHaveAttribute("src", expected[i].src);
+    await expect(shots.nth(i)).toHaveJSProperty(
+      "naturalWidth",
+      expected[i].width,
+    );
+    await expect(shots.nth(i)).toHaveJSProperty(
+      "naturalHeight",
+      expected[i].height,
+    );
+    await expect(shots.nth(i)).toHaveAttribute(
+      "width",
+      String(expected[i].width),
+    );
+    await expect(shots.nth(i)).toHaveAttribute(
+      "height",
+      String(expected[i].height),
+    );
+  }
+  // The description texts sit beside the figures instead of inside them:
+  // the sidebar caption and its extra note, then the condensed and the
+  // usage captions, in that DOM order.
+  const sides = page.locator(".openai-use__screenshot-side");
+  await expect(sides).toHaveCount(4);
+  const sideTexts = [
+    dictionary.openaiUse.screenshots[0],
+    dictionary.openaiUse.sidebarNote,
+    dictionary.openaiUse.screenshots[1],
+    dictionary.openaiUse.screenshots[2],
+  ];
+  for (let i = 0; i < sideTexts.length; i++) {
+    await expect(sides.nth(i)).toHaveText(sideTexts[i]);
+    await expect(sides.nth(i)).toBeVisible();
+  }
+  await expect(page.locator(".openai-use__screenshot-note")).toHaveText(
+    dictionary.openaiUse.screenshotDisclaimer,
+  );
+
+  // The screenshots alternate with their texts across two columns: the
+  // first figure on the left beside its notes column, the condensed
+  // figure on the right at 1.44x the other figures, the third figure on
+  // the left beside its caption. On narrow viewports everything stacks
+  // in DOM order instead.
+  const figures = page.locator(".openai-use__screenshot");
+  // boundingBox() reports x/y corners; the layout assertions read better
+  // with left/right/top/bottom edges.
+  const asEdges = (
+    box: { x: number; y: number; width: number; height: number } | null,
+  ) =>
+    box === null
+      ? null
+      : {
+          left: box.x,
+          right: box.x + box.width,
+          top: box.y,
+          bottom: box.y + box.height,
+          width: box.width,
+          height: box.height,
+        };
+  const fig0 = asEdges(await figures.nth(0).boundingBox());
+  const fig1 = asEdges(await figures.nth(1).boundingBox());
+  const fig2 = asEdges(await figures.nth(2).boundingBox());
+  const notes = asEdges(
+    await page.locator(".openai-use__screenshot-notes").boundingBox(),
+  );
+  const side1 = asEdges(
+    await page.locator(".openai-use__screenshot-side--left").boundingBox(),
+  );
+  const side2 = asEdges(await sides.nth(3).boundingBox());
+  const section = asEdges(
+    await page.locator(".openai-use__screenshots").boundingBox(),
+  );
+  const img0 = asEdges(await figures.nth(0).locator("img").boundingBox());
+  expect(fig0, "first figure has a box").not.toBeNull();
+  expect(fig1, "condensed figure has a box").not.toBeNull();
+  expect(fig2, "usage figure has a box").not.toBeNull();
+  expect(notes, "notes column has a box").not.toBeNull();
+  expect(side1, "condensed caption has a box").not.toBeNull();
+  expect(side2, "usage caption has a box").not.toBeNull();
+  expect(section, "screenshots section has a box").not.toBeNull();
+  expect(img0, "first image has a box").not.toBeNull();
+  const wide = (page.viewportSize()?.width ?? 0) > 760;
+  if (wide) {
+    // Row one: the notes column shares the first figure's row (to its
+    // right) and the figure keeps about half the section width. The
+    // first screenshot is short, so the notes column may be taller than
+    // the figure: the grid centers both on the shared row, so verify
+    // their vertical centering instead of requiring the notes to fit
+    // inside the figure's vertical span.
+    expect(notes!.left).toBeGreaterThan(fig0!.right);
+    expect(
+      Math.abs(
+        (notes!.top + notes!.bottom) / 2 - (fig0!.top + fig0!.bottom) / 2,
+      ),
+      "the notes column stays vertically centered on the figure's row",
+    ).toBeLessThan(1);
+    expect(fig0!.width / section!.width).toBeGreaterThan(0.4);
+    expect(fig0!.width / section!.width).toBeLessThan(0.6);
+    // Row two: the condensed figure sits right of its caption and
+    // renders 1.44x the other figures.
+    expect(fig1!.left).toBeGreaterThan(side1!.right);
+    expect(fig1!.width / fig0!.width).toBeCloseTo(1.44, 2);
+    // Row three: the third figure sits left with its caption on the
+    // right.
+    expect(side2!.left).toBeGreaterThan(fig2!.right);
+    // The three rows keep their top-to-bottom order.
+    expect(fig0!.top).toBeLessThan(fig1!.top);
+    expect(fig1!.top).toBeLessThan(fig2!.top);
+  } else {
+    // Stacked: every text sits fully below the figure it describes.
+    expect(notes!.top).toBeGreaterThanOrEqual(fig0!.bottom - 1);
+    expect(side1!.top).toBeGreaterThanOrEqual(fig1!.bottom - 1);
+    expect(side2!.top).toBeGreaterThanOrEqual(fig2!.bottom - 1);
+  }
+  // The first image keeps its intrinsic 372x149 proportions in both
+  // cases.
+  expect(img0!.width / img0!.height).toBeCloseTo(372 / 149, 2);
+
+  // Features.
+  for (let i = 0; i < dictionary.openaiUse.features.length; i++) {
+    await expect(
+      page.getByRole("heading", {
+        level: 2,
+        name: dictionary.openaiUse.features[i].title,
+      }),
+    ).toBeVisible();
+    await expect(page.locator(".openai-use__feature-text").nth(i)).toHaveText(
+      dictionary.openaiUse.features[i].text,
+    );
+  }
+
+  // Install section: the recommended Git package command and the single
+  // GitHub repository CTA (href only — no external browsing happens).
+  await expect(page.locator(".openai-use__code code")).toHaveText(
+    "opencode plugin add 'github:Celtic-Bytes/gpt-use-plugin#v0.3.0'",
+  );
+  const project = page.getByRole("link", {
+    name: dictionary.pluginLinks.project,
+    exact: true,
+  });
+  await expect(project).toHaveAttribute(
+    "href",
+    "https://github.com/Celtic-Bytes/gpt-use-plugin",
+  );
+  await expect(project).toHaveAttribute("target", "_blank");
+  await expect(project).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(project.locator("img")).toHaveAttribute(
+    "src",
+    "/assets/github-mark.svg",
+  );
+
+  // Shared plugin-page chrome: one brand link inside the first paragraph,
+  // one repository CTA, no heading links, no "TUI" or old brand casing.
+  await expectPluginPageChrome(page, ".openai-use__description");
+});
+
+for (const language of supportedLanguages) {
+  test(`translates the OpenAI Use page and its home card into ${language.code}`, async ({
+    page,
+  }) => {
+    const dictionary = translations[language.code];
+    await page.goto("/openai-use");
+    await page.locator(".lang-switcher__btn").click();
+    await page.locator(`[data-lang="${language.code}"]`).click();
+
+    await expect(page.locator("html")).toHaveAttribute("lang", language.code);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      dictionary.openaiUse.title,
+    );
+    // The opening block survives the live language switch: three
+    // paragraphs, three emphasized fragments and the three display modes
+    // with their inline command.
+    const description = page.locator(".openai-use__description");
+    await expect(description.locator("p")).toHaveCount(3);
+    await expect(description.locator("strong")).toHaveCount(3);
+    await expect(description.locator("ul li")).toHaveCount(3);
+    await expect(description.locator("strong").first()).toHaveText(
+      "OpenAI Use",
+    );
+    await expect(description.locator("p").nth(0)).toHaveText(
+      [
+        dictionary.openaiUse.description.intro.name,
+        dictionary.openaiUse.description.intro.beforeOpencode,
+        dictionary.pluginLinks.opencode,
+        dictionary.openaiUse.description.intro.afterOpencode,
+      ].join(""),
+    );
+    // The single brand link survives the live language switch: still
+    // exactly one anchor to the official site, text-only, carrying the
+    // dictionary label.
+    const brand = description.locator('a[href="https://opencode.ai/"]');
+    await expect(brand).toHaveCount(1);
+    await expect(brand).toHaveText(dictionary.pluginLinks.opencode);
+    // The repository CTA keeps its href and its GitHub mark too.
+    const project = page.getByRole("link", {
+      name: dictionary.pluginLinks.project,
+      exact: true,
+    });
+    await expect(project).toHaveAttribute(
+      "href",
+      "https://github.com/Celtic-Bytes/gpt-use-plugin",
+    );
+    await expect(project.locator("img")).toHaveAttribute(
+      "src",
+      "/assets/github-mark.svg",
+    );
+    await expect(description.locator("p").nth(1)).toHaveText(
+      [
+        dictionary.openaiUse.description.license.lead,
+        dictionary.openaiUse.description.license.free,
+        dictionary.openaiUse.description.license.joiner,
+        dictionary.openaiUse.description.license.openSource,
+        dictionary.openaiUse.description.license.rest,
+      ].join(""),
+    );
+    await expect(description.locator("p").nth(2)).toHaveText(
+      dictionary.openaiUse.description.modesLead,
+    );
+    const modes = description.locator("ul li");
+    await expect(modes.nth(0)).toHaveText(
+      dictionary.openaiUse.description.modes.fullscreen,
+    );
+    await expect(modes.nth(1)).toHaveText(
+      dictionary.openaiUse.description.modes.condensed,
+    );
+    await expect(modes.nth(2)).toHaveText(
+      [
+        dictionary.openaiUse.description.modes.command.before,
+        "/openai-use",
+        dictionary.openaiUse.description.modes.command.after,
+      ].join(""),
+    );
+    const command = description.locator("ul li code");
+    await expect(command).toHaveCount(1);
+    await expect(command).toHaveText("/openai-use");
+    // The old status note is gone; the two notices follow the language and
+    // keep their decorative icons.
+    await expect(page.locator(".openai-use__status")).toHaveCount(0);
+    const notices = page.locator(".openai-use__notices .notice");
+    await expect(notices).toHaveCount(2);
+    await expect(notices.nth(0).locator(".notice__title")).toHaveText(
+      dictionary.openaiUse.notices.compatibility.title,
+    );
+    await expect(notices.nth(0).locator(".notice__text")).toHaveText(
+      dictionary.openaiUse.notices.compatibility.text,
+    );
+    await expect(notices.nth(1).locator(".notice__title")).toHaveText(
+      dictionary.openaiUse.notices.alpha.title,
+    );
+    await expect(notices.nth(1).locator(".notice__text")).toHaveText(
+      dictionary.openaiUse.notices.alpha.text,
+    );
+    for (let i = 0; i < 2; i++) {
+      await expect(notices.nth(i).locator(".notice__icon svg")).toHaveCount(1);
+    }
+    await expect(page.locator(".openai-use__screenshot-note")).toHaveText(
+      dictionary.openaiUse.screenshotDisclaimer,
+    );
+    // The side texts beside the screenshots follow the language too.
+    const sides = page.locator(".openai-use__screenshot-side");
+    await expect(sides).toHaveCount(4);
+    await expect(sides.nth(0)).toHaveText(dictionary.openaiUse.screenshots[0]);
+    await expect(sides.nth(1)).toHaveText(dictionary.openaiUse.sidebarNote);
+    await expect(sides.nth(2)).toHaveText(dictionary.openaiUse.screenshots[1]);
+    await expect(sides.nth(3)).toHaveText(dictionary.openaiUse.screenshots[2]);
+    // The requested Spanish wording, hardcoded (not an echo of the
+    // dictionary).
+    if (language.code === "es") {
+      await expect(description.locator("p").nth(0)).toHaveText(
+        "OpenAI Use es un plugin para Opencode que muestra en tiempo real el consumo de tu suscripción de OpenAI (ChatGPT).",
+      );
+      await expect(description.locator("p").nth(1)).toHaveText(
+        "Este plugin es gratuito y de código abierto.",
+      );
+      await expect(modes.nth(1)).toHaveText(
+        "En pantalla reducida: cuando el panel lateral no está visible, puedes ver los datos encima del campo donde escribes los prompts. Se muestra la cuota con el menor porcentaje restante, ya sea la de cinco horas, la semanal u otra que esté disponible.",
+      );
+      await expect(modes.nth(2)).toHaveText(
+        "Usando el comando /openai-use: abre una ventana modal con los detalles de tu cuota de OpenAI y un resumen de los últimos 30 días de uso registrado por Opencode.",
+      );
+      await expect(notices.nth(0).locator(".notice__text")).toHaveText(
+        "Requiere Opencode 2.2.3 o superior. No es compatible con versiones anteriores.",
+      );
+      await expect(notices.nth(1).locator(".notice__text")).toHaveText(
+        "Este software está en fase alfa y puede contener fallos. El plugin no envía peticiones a modelos ni consume tokens: para mostrar la cuota, consulta un endpoint de OpenAI.",
+      );
+      // The collapse disclosure in the sidebar note, hardcoded (not an
+      // echo of the dictionary).
+      await expect(sides.nth(1)).toContainText(
+        "Haz clic en el encabezado para plegar o desplegar el panel de cuota.",
+      );
+    }
+
+    // The choice persists: Ducktor shows its own note in the same language.
+    await page.goto("/ducktor");
+    await expect(page.locator("html")).toHaveAttribute("lang", language.code);
+    await expect(page.locator(".ducktor__screenshot-note")).toHaveText(
+      dictionary.ducktor.screenshotDisclaimer,
+    );
+
+    // The download notices follow the language too: models first, then the
+    // alpha note, which reuses the shared status text as its message.
+    const ducktorNotices = page.locator(".ducktor__notices .notice");
+    await expect(ducktorNotices).toHaveCount(2);
+    await expect(ducktorNotices.nth(0).locator(".notice__title")).toHaveText(
+      dictionary.ducktor.notices.models.title,
+    );
+    await expect(ducktorNotices.nth(0).locator(".notice__text")).toHaveText(
+      dictionary.ducktor.notices.models.text,
+    );
+    await expect(ducktorNotices.nth(1).locator(".notice__title")).toHaveText(
+      dictionary.ducktor.notices.alpha.title,
+    );
+    await expect(ducktorNotices.nth(1).locator(".notice__text")).toHaveText(
+      dictionary.ducktor.status,
+    );
+
+    // The intro block follows the language too: the four paragraphs, the
+    // three emphasized words and the two examples stay intact after the
+    // live translation.
+    const ducktorDescription = page.locator(".ducktor__description");
+    const ducktorParagraphs = ducktorDescription.locator("p");
+    await expect(ducktorParagraphs).toHaveCount(4);
+    await expect(ducktorParagraphs.nth(0)).toHaveText(
+      dictionary.ducktor.description.intro,
+    );
+    await expect(ducktorParagraphs.nth(1)).toHaveText(
+      [
+        dictionary.ducktor.description.freeLead,
+        dictionary.ducktor.description.free,
+        dictionary.ducktor.description.joinerFree,
+        dictionary.ducktor.description.openSource,
+        dictionary.ducktor.description.mid,
+        dictionary.ducktor.description.offline,
+        dictionary.ducktor.description.tail,
+      ].join(""),
+    );
+    await expect(ducktorParagraphs.nth(2)).toHaveText(
+      dictionary.ducktor.description.featuresLead,
+    );
+    await expect(ducktorParagraphs.nth(3)).toHaveText(
+      dictionary.ducktor.description.closing,
+    );
+    await expect(ducktorDescription.locator("strong")).toHaveCount(3);
+    await expect(ducktorDescription.locator("ul li")).toHaveCount(2);
+    // The requested Spanish wording, hardcoded (not an echo of the
+    // dictionary).
+    if (language.code === "es") {
+      await expect(ducktorParagraphs.nth(1)).toHaveText(
+        "Esta aplicación es gratuita y de código abierto. La primera vez que la instales, deberás descargar el modelo de IA que más te guste (o varios). Después, funcionará totalmente offline (sin necesidad de internet).",
+      );
+    }
+
+    // And the home card follows too (badge and tagline). Both Opencode
+    // plugin cards carry the developer badge.
+    await page.goto("/");
+    await expect(
+      page.locator(".product-card:not([aria-hidden]) .badge--dev"),
+    ).toHaveText([
+      dictionary.products.forDevelopers,
+      dictionary.products.forDevelopers,
+    ]);
+    await expect(
+      page
+        .getByRole("link", {
+          name: "OpenAI Use (Opencode plugin)",
+          exact: true,
+        })
+        .locator(".product-card__tagline"),
+    ).toHaveText(dictionary.products.openaiUse.tagline);
+
+    // The requested Spanish card wording, hardcoded (not an echo of the
+    // dictionary).
+    if (language.code === "es") {
+      await expect(
+        page
+          .getByRole("link", {
+            name: "OpenAI Use (Opencode plugin)",
+            exact: true,
+          })
+          .locator(".product-card__tagline"),
+      ).toHaveText(
+        "Plugin para Opencode que muestra el consumo en tiempo real de tu suscripción de OpenAI (ChatGPT).",
+      );
+    }
+
+    // Spelling check on the rendered text (not an echo of the dictionary):
+    // "gratiso" is not an Italian word, so every free badge must read
+    // "Gratis".
+    if (language.code === "it") {
+      const freeBadges = page.locator(
+        ".product-card:not([aria-hidden]) .badge--free",
+      );
+      await expect(freeBadges).toHaveCount(4);
+      for (const badge of await freeBadges.all()) {
+        await expect(badge).toHaveText("Gratis");
+      }
+    }
+  });
+}
+
+test("theme toggle swaps the Opencode logo on the page and the home card", async ({
+  page,
+}) => {
+  const dictionary = translations[DEFAULT_LANGUAGE];
+  await page.goto("/openai-use");
+  const darkLogo = page.locator(
+    ".openai-use__logo-img:not(.openai-use__logo-img--light)",
+  );
+  const lightLogo = page.locator(".openai-use__logo-img--light");
+
+  // Dark theme by default: the light-ink file is shown, and the two
+  // informational notices are visible with their accent-colored icons.
+  await expect(darkLogo).toBeVisible();
+  await expect(lightLogo).toBeHidden();
+  await expect(darkLogo).toHaveAttribute(
+    "src",
+    "/assets/opencode-logo-transparent-dark.svg",
+  );
+  await expect(lightLogo).toHaveAttribute(
+    "src",
+    "/assets/opencode-logo-transparent-light.svg",
+  );
+  const pageNotices = page.locator(".openai-use__notices .notice");
+  await expect(pageNotices).toHaveCount(2);
+  for (let i = 0; i < 2; i++) {
+    await expect(pageNotices.nth(i)).toBeVisible();
+    await expect(pageNotices.nth(i).locator(".notice__icon svg")).toHaveCount(
+      1,
+    );
+  }
+  await expect(page.locator(".theme-toggle__btn")).toHaveAttribute(
+    "aria-label",
+    dictionary.theme.toggleToLight,
+  );
+
+  await page.locator(".theme-toggle__btn").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(darkLogo).toBeHidden();
+  await expect(lightLogo).toBeVisible();
+  // The notices keep their tinted panel in the light theme as well.
+  for (let i = 0; i < 2; i++) {
+    await expect(pageNotices.nth(i)).toBeVisible();
+  }
+  await expect(page.locator(".theme-toggle__btn")).toHaveAttribute(
+    "aria-label",
+    dictionary.theme.toggleToDark,
+  );
+
+  // The preference persists and the home card shows its light logo file.
+  await page.goto("/");
+  const cardLogo = page
+    .getByRole("link", { name: "OpenAI Use (Opencode plugin)" })
+    .locator(".product-card__logo");
+  await expect(
+    cardLogo.locator(
+      "img.product-card__logo-img:not(.product-card__logo-img--alt)",
+    ),
+  ).toBeHidden();
+  await expect(
+    cardLogo.locator("img.product-card__logo-img--alt"),
+  ).toBeVisible();
+});
+
+test("reaches the OpenAI Use page from the home card without horizontal overflow", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const oss = page.locator(".carousel").nth(1);
+  const card = page.getByRole("link", {
+    name: "OpenAI Use (Opencode plugin)",
+  });
+  const dotsGroup = oss.locator(".carousel__dots");
+  if (await dotsGroup.isVisible()) {
+    await dotsGroup
+      .locator('.carousel__dot[aria-label="OpenAI Use (Opencode plugin)"]')
+      .click();
+  }
+  await card.click();
+  await expect(page).toHaveURL(/\/openai-use\/?$/);
+
+  // None of the affected pages may scroll horizontally.
+  for (const url of ["/openai-use", "/ducktor", "/"]) {
+    await page.goto(url);
+    const overflow = await page.evaluate(
+      () =>
+        Math.max(
+          document.documentElement.scrollWidth,
+          document.body.scrollWidth,
+        ) - document.documentElement.clientWidth,
+    );
+    expect(overflow, `horizontal overflow on ${url}`).toBeLessThanOrEqual(0);
+  }
+});
+
+test("reaches the System Resources page from the home card and shows its content", async ({
+  page,
+}) => {
+  const dictionary = translations[DEFAULT_LANGUAGE];
+
+  // Follow the new card through the carousel: focusing its dot also pauses
+  // the auto-advance, then Enter on the card opens the page.
+  await page.goto("/");
+  const oss = page.locator(".carousel").nth(1);
+  const card = page.getByRole("link", {
+    name: "System Resources (Opencode Plugin)",
+    exact: true,
+  });
+  const dotsGroup = oss.locator(".carousel__dots");
+  if (await dotsGroup.isVisible()) {
+    const dot = dotsGroup.locator(
+      '.carousel__dot[aria-label="System Resources (Opencode Plugin)"]',
+    );
+    await dot.focus();
+    await dot.press("Enter");
+  }
+  await card.focus();
+  await card.press("Enter");
+  await expect(page).toHaveURL(/\/system-resources\/?$/);
+
+  // Title: the exact requested product name in every language, plus the
+  // dictionary.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "System Resources (Opencode Plugin)",
+  );
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    dictionary.systemResources.title,
+  );
+
+  // The opening paragraph, composed from the dictionary fragments in
+  // order (the product name is emphasized and the brand link sits
+  // between the two intro fragments).
+  const description = page.locator(".system-resources__description");
+  await expect(description.locator("p").nth(0)).toHaveText(
+    [
+      dictionary.systemResources.description.intro.name,
+      dictionary.systemResources.description.intro.beforeOpencode,
+      dictionary.pluginLinks.opencode,
+      dictionary.systemResources.description.intro.afterOpencode,
+    ].join(""),
+  );
+  // The paragraph mentions the brand twice: the first occurrence is the
+  // link itself, the second one stays plain text.
+  const brandMentions = await description
+    .locator("p")
+    .first()
+    .evaluate((el) => (el.textContent ?? "").match(/Opencode/g)?.length ?? 0);
+  expect(brandMentions, "the intro mentions Opencode exactly twice").toBe(2);
+  await expect(description.locator("p").first().locator("a")).toHaveCount(1);
+
+  // The three notices (compatibility, alpha, bug reports) sit beneath the
+  // intro, each carrying its title, text and decorative icon.
+  const notices = page.locator(".system-resources__notices .notice");
+  const noticeKeys = ["compatibility", "alpha", "bugs"] as const;
+  await expect(notices).toHaveCount(3);
+  for (let i = 0; i < noticeKeys.length; i++) {
+    const entry = dictionary.systemResources.notices[noticeKeys[i]];
+    await expect(notices.nth(i).locator(".notice__title")).toHaveText(
+      entry.title,
+    );
+    await expect(notices.nth(i).locator(".notice__text")).toHaveText(
+      entry.text,
+    );
+    await expect(notices.nth(i).locator(".notice__icon svg")).toBeVisible();
+  }
+  if ((page.viewportSize()?.width ?? 0) >= 1280) {
+    // Desktop: the three notices share one row, compatibility first.
+    const first = await notices.nth(0).boundingBox();
+    const last = await notices.nth(2).boundingBox();
+    expect(first, "first notice has a box").not.toBeNull();
+    expect(last, "last notice has a box").not.toBeNull();
+    expect(last!.x).toBeGreaterThan(first!.x);
+    expect(last!.y).toBe(first!.y);
+  }
+
+  // The two interface screenshots load for real, each at its intrinsic
+  // size, beside their translated side text; the images are decorative.
+  const shots = page.locator(".system-resources__screenshot img");
+  const sides = page.locator(".system-resources__screenshot-side");
+  const expected = [
+    { src: "/assets/system-resources-sidepanel.png", width: 476, height: 322 },
+    {
+      src: "/assets/system-resources-condensed.png",
+      width: 748,
+      height: 178,
+    },
+  ];
+  for (let i = 0; i < expected.length; i++) {
+    await expect(shots.nth(i)).toHaveAttribute("src", expected[i].src);
+    // Lazy-loaded images only load once scrolled into view; the property
+    // checks poll until the real dimensions arrive.
+    await shots.nth(i).scrollIntoViewIfNeeded();
+    await expect(shots.nth(i)).toHaveJSProperty(
+      "naturalWidth",
+      expected[i].width,
+    );
+    await expect(shots.nth(i)).toHaveJSProperty(
+      "naturalHeight",
+      expected[i].height,
+    );
+    await expect(sides.nth(i)).toHaveText(
+      dictionary.systemResources.screenshots[i],
+    );
+  }
+
+  // Desktop: the condensed screenshot renders 1.44x the sidebar width —
+  // its row gives the figure 72% of the row (7fr of 25fr) while the
+  // sidebar row stays symmetric.
+  if ((page.viewportSize()?.width ?? 0) >= 1280) {
+    const figures = page.locator(".system-resources__screenshot");
+    const sidebarBox = await figures.nth(0).boundingBox();
+    const condensedBox = await figures.nth(1).boundingBox();
+    expect(sidebarBox, "sidebar figure has a box").not.toBeNull();
+    expect(condensedBox, "condensed figure has a box").not.toBeNull();
+    expect(
+      condensedBox!.width / sidebarBox!.width,
+      "the condensed screenshot is 1.44x the sidebar one",
+    ).toBeCloseTo(1.44, 2);
+  }
+
+  // Install section: the tagged Git package command (the E2E pins the
+  // user-visible version on purpose) and the reload note.
+  await expect(page.locator(".system-resources__code code")).toHaveText(
+    "opencode plugin add 'github:Celtic-Bytes/system-resources-plugin#v0.1.0'",
+  );
+  await expect(page.locator(".system-resources__reload-note")).toHaveText(
+    [
+      dictionary.systemResources.reloadNote.before,
+      "/reload",
+      dictionary.systemResources.reloadNote.after,
+    ].join(""),
+  );
+
+  // The single CTA points at the repository root (href only — no external
+  // browsing happens).
+  const project = page.getByRole("link", {
+    name: dictionary.pluginLinks.project,
+    exact: true,
+  });
+  await expect(project).toHaveAttribute(
+    "href",
+    "https://github.com/Celtic-Bytes/system-resources-plugin",
+  );
+  await expect(project).toHaveAttribute("target", "_blank");
+  await expect(project).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(project.locator("img")).toHaveAttribute(
+    "src",
+    "/assets/github-mark.svg",
+  );
+
+  // Shared plugin-page chrome: one brand link inside the first paragraph,
+  // one repository CTA, no heading links, no "TUI" or old brand casing.
+  await expectPluginPageChrome(page, ".system-resources__description");
+
+  // No horizontal overflow at this viewport width (the test runs on both
+  // the desktop and the mobile project).
+  const overflow = await page.evaluate(
+    () =>
+      Math.max(
+        document.documentElement.scrollWidth,
+        document.body.scrollWidth,
+      ) - document.documentElement.clientWidth,
+  );
+  expect(
+    overflow,
+    "horizontal overflow on /system-resources",
+  ).toBeLessThanOrEqual(0);
+
+  // The longer title is not clipped at any viewport width (this test runs
+  // on the desktop and the 390 px mobile project): the heading text fits
+  // inside the heading box and the box stays inside the viewport.
+  const titleMetrics = await page
+    .getByRole("heading", { level: 1 })
+    .evaluate((el) => ({
+      scrollWidth: el.scrollWidth,
+      clientWidth: el.clientWidth,
+      left: el.getBoundingClientRect().left,
+      right: el.getBoundingClientRect().right,
+    }));
+  expect(
+    titleMetrics.scrollWidth,
+    "the title must not overflow its box",
+  ).toBeLessThanOrEqual(titleMetrics.clientWidth + 1);
+  expect(titleMetrics.left).toBeGreaterThanOrEqual(0);
+  expect(
+    titleMetrics.right,
+    "the title must stay inside the viewport",
+  ).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
+
+  // Desktop: the screenshots alternate with their side text — the sidebar
+  // figure left of its text on row one, the condensed text left of the
+  // strip figure on row two below it — and both figures stay fully inside
+  // the viewport. On narrow viewports everything stacks in DOM order
+  // (figure, text, figure, text) instead.
+  const figures = page.locator(".system-resources__screenshot");
+  if ((page.viewportSize()?.width ?? 0) >= 1280) {
+    const sidebar = await figures.nth(0).boundingBox();
+    const strip = await figures.nth(1).boundingBox();
+    const sidebarText = await sides.nth(0).boundingBox();
+    const stripText = await sides.nth(1).boundingBox();
+    expect(sidebar, "sidebar figure has a box").not.toBeNull();
+    expect(strip, "strip figure has a box").not.toBeNull();
+    expect(sidebarText, "sidebar text has a box").not.toBeNull();
+    expect(stripText, "strip text has a box").not.toBeNull();
+    // Row one: the sidebar figure sits left of its text on the same row.
+    expect(sidebar!.x + sidebar!.width).toBeLessThanOrEqual(sidebarText!.x + 1);
+    expect(sidebar!.y).toBeLessThan(sidebarText!.y + sidebarText!.height);
+    expect(sidebarText!.y).toBeLessThan(sidebar!.y + sidebar!.height);
+    // Row two: the strip text sits left of the strip figure, below the
+    // sidebar figure.
+    expect(stripText!.x + stripText!.width).toBeLessThanOrEqual(strip!.x + 1);
+    expect(strip!.y).toBeGreaterThan(sidebar!.y);
+    expect(stripText!.y).toBeLessThan(strip!.y + strip!.height);
+    expect(strip!.y).toBeLessThan(stripText!.y + stripText!.height);
+    const viewportWidth = page.viewportSize()!.width;
+    for (const box of [sidebar!, strip!]) {
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(viewportWidth);
+    }
+  } else {
+    const boxes = [];
+    for (const element of [
+      figures.nth(0),
+      sides.nth(0),
+      figures.nth(1),
+      sides.nth(1),
+    ]) {
+      const box = await element.boundingBox();
+      expect(box, "stacked element has a box").not.toBeNull();
+      boxes.push(box!);
+    }
+    for (let i = 1; i < boxes.length; i++) {
+      expect(
+        boxes[i].y,
+        `stacked element ${i} sits below element ${i - 1}`,
+      ).toBeGreaterThan(boxes[i - 1].y);
+    }
+  }
+});
+
+test("theme toggle swaps the Opencode logo on the System Resources page and the home card", async ({
+  page,
+}) => {
+  await page.goto("/system-resources");
+  const darkLogo = page.locator(
+    ".system-resources__logo-img:not(.system-resources__logo-img--light)",
+  );
+  const lightLogo = page.locator(".system-resources__logo-img--light");
+
+  // Dark theme by default: the file served to the dark theme is shown.
+  await expect(darkLogo).toBeVisible();
+  await expect(lightLogo).toBeHidden();
+  await expect(darkLogo).toHaveAttribute(
+    "src",
+    "/assets/opencode-logo-transparent-dark.svg",
+  );
+  await expect(lightLogo).toHaveAttribute(
+    "src",
+    "/assets/opencode-logo-transparent-light.svg",
+  );
+
+  await page.locator(".theme-toggle__btn").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(darkLogo).toBeHidden();
+  await expect(lightLogo).toBeVisible();
+
+  // The preference persists and the home card shows its light logo file.
+  await page.goto("/");
+  const cardLogo = page
+    .getByRole("link", {
+      name: "System Resources (Opencode Plugin)",
+      exact: true,
+    })
+    .locator(".product-card__logo");
+  await expect(
+    cardLogo.locator(
+      "img.product-card__logo-img:not(.product-card__logo-img--alt)",
+    ),
+  ).toBeHidden();
+  await expect(
+    cardLogo.locator("img.product-card__logo-img--alt"),
+  ).toBeVisible();
+});
+
+test("translates the System Resources page and its home card into Spanish", async ({
+  page,
+}) => {
+  const dictionary = translations.es;
+  // The requested Spanish wording, hardcoded (not an echo of the
+  // dictionary): the one independent prose check, reused after reload.
+  const introSpanish =
+    "System Resources es un plugin para Opencode que muestra en tiempo real las lecturas de CPU, RAM, swap y GPU en la terminal. Es extremadamente útil si ejecutas modelos locales y necesitas ver en tiempo real qué recursos consumen sin salir de Opencode.";
+
+  await page.goto("/system-resources");
+  await page.locator(".lang-switcher__btn").click();
+  await page.locator('[data-lang="es"]').click();
+
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  // The page title is the exact requested string in every language.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "System Resources (Opencode Plugin)",
+  );
+
+  const firstIntro = page.locator(".system-resources__description p").first();
+  await expect(firstIntro).toHaveText(introSpanish);
+  // The single brand link survives the live switch: one text-only anchor
+  // to the official site inside the first paragraph.
+  const brand = firstIntro.locator("a");
+  await expect(brand).toHaveCount(1);
+  await expect(brand).toHaveAttribute("href", "https://opencode.ai/");
+  await expect(brand).toHaveText(dictionary.pluginLinks.opencode);
+
+  // The three notices (compatibility, alpha, bug reports) follow the
+  // language switch and keep their icons; the project CTA keeps its
+  // GitHub icon.
+  const notices = page.locator(".system-resources__notices .notice");
+  await expect(notices).toHaveCount(3);
+  const noticeKeys = ["compatibility", "alpha", "bugs"] as const;
+  for (let i = 0; i < noticeKeys.length; i++) {
+    await expect(notices.nth(i).locator(".notice__text")).toHaveText(
+      dictionary.systemResources.notices[noticeKeys[i]].text,
+    );
+    await expect(notices.nth(i).locator(".notice__icon svg")).toBeVisible();
+  }
+  await expect(
+    page
+      .getByRole("link", { name: dictionary.pluginLinks.project })
+      .locator("img"),
+  ).toHaveAttribute("src", "/assets/github-mark.svg");
+
+  // The choice persists across a reload and navigation.
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  await expect(
+    page.locator(".system-resources__description p").first(),
+  ).toHaveText(introSpanish);
+
+  await page.goto("/");
+  await expect(
+    page
+      .getByRole("link", {
+        name: "System Resources (Opencode Plugin)",
+        exact: true,
+      })
+      .locator(".product-card__tagline"),
+  ).toHaveText(dictionary.products.systemResources.tagline);
+});
+
+test("footer contact link reaches the contact page with the LinkedIn channel", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  await expect(page.locator(".hero__logo")).toBeVisible();
+  await page
+    .getByRole("link", { name: translations[DEFAULT_LANGUAGE].footer.contact })
+    .click();
+  await expect(page).toHaveURL(/\/contact\/?$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    translations[DEFAULT_LANGUAGE].footer.contact,
+  );
+
+  // No email address or mailto link remains on the page. The text assertion
+  // uses a generic email-pattern regex so no concrete address appears here.
+  await expect(page.locator("body")).not.toContainText(
+    /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i,
+  );
+  await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0);
+
+  // Translated lead and the LinkedIn link: exact canonical profile URL
+  // (no tracking parameters), new tab, safe rel, icon and label present.
+  const dictionary = translations[DEFAULT_LANGUAGE];
+  await expect(page.locator(".content-page__lead")).toHaveText(
+    dictionary.contact.lead,
+  );
+  const linkedIn = page.getByRole("link", {
+    name: dictionary.contact.linkedIn,
+  });
+  await expect(linkedIn).toHaveAttribute(
+    "href",
+    "https://www.linkedin.com/in/stephane-margini/",
+  );
+  await expect(linkedIn).toHaveAttribute("target", "_blank");
+  await expect(linkedIn).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(linkedIn.locator("svg")).toHaveCount(1);
+  await expect(linkedIn.locator("svg")).toHaveAttribute("aria-hidden", "true");
+
+  // The CTA is centered, at least 44 px tall and compact: its width is the
+  // icon, the label and one rem of padding per side (the screen-reader-only
+  // note is out of flow).
+  const ctaGeometry = await page.evaluate(() => {
+    const container = document.querySelector<HTMLElement>(
+      ".content-page .container",
+    )!;
+    const el = document.querySelector<HTMLElement>(".content-page__button")!;
+    const cs = getComputedStyle(el);
+    const rect = el.getBoundingClientRect();
+    const icon = el.querySelector<SVGElement>("svg")!.getBoundingClientRect();
+    const label = el
+      .querySelector<HTMLElement>("[data-i18n]")!
+      .getBoundingClientRect();
+    const centerOf = (element: HTMLElement) => {
+      const box = element.getBoundingClientRect();
+      return box.left + box.width / 2;
+    };
+    return {
+      offsetFromCenter: Math.abs(centerOf(el) - centerOf(container)),
+      width: rect.width,
+      height: rect.height,
+      contentWidth: icon.width + label.width + parseFloat(cs.columnGap),
+      paddingLeft: cs.paddingLeft,
+      paddingRight: cs.paddingRight,
+      display: cs.display,
+    };
+  });
+  expect(ctaGeometry.offsetFromCenter, "the CTA must be centered").toBeLessThan(
+    2,
+  );
+  expect(ctaGeometry.paddingLeft).toBe("16px");
+  expect(ctaGeometry.paddingRight).toBe("16px");
+  expect(ctaGeometry.display).toBe("inline-flex");
+  expect(
+    ctaGeometry.height,
+    "the CTA must keep its 44 px touch target",
+  ).toBeGreaterThanOrEqual(44);
+  expect(
+    Math.abs(ctaGeometry.width - ctaGeometry.contentWidth - 32),
+    "the CTA width must be its content plus one rem per side",
+  ).toBeLessThan(2);
+
+  // A real keyboard activation opens a new tab. The LinkedIn request is
+  // intercepted so no external network call happens and no availability of
+  // the profile is claimed — only the requested URL is captured.
+  const requests: string[] = [];
+  await context.route("**/*linkedin.com/**", (route) => {
+    requests.push(route.request().url());
+    return route.abort();
+  });
+  await linkedIn.focus();
+  const [popup] = await Promise.all([
+    context.waitForEvent("page"),
+    linkedIn.press("Enter"),
+  ]);
+  await expect.poll(() => requests.length).toBeGreaterThan(0);
+  expect(requests[0]).toBe("https://www.linkedin.com/in/stephane-margini/");
+  // The original tab stays on /contact.
+  await expect(page).toHaveURL(/\/contact\/?$/);
+  await popup.close();
+
+  // The CTA keeps its themed pill under both themes.
+  const darkBg = await page
+    .locator(".content-page__button")
+    .evaluate((el) => getComputedStyle(el).backgroundColor);
+  await page.locator(".theme-toggle__btn").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  const lightBg = await page
+    .locator(".content-page__button")
+    .evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(darkBg).not.toBe("rgba(0, 0, 0, 0)");
+  expect(lightBg).not.toBe("rgba(0, 0, 0, 0)");
+});
+
+test("about page is reachable by keyboard and shows the biography with its portrait", async ({
+  page,
+}) => {
+  const dictionary = translations[DEFAULT_LANGUAGE];
+  const isDesktop = (page.viewportSize()?.width ?? 0) >= 768;
+
+  // The header link sits to the right of the Software dropdown on desktop
+  // and stays visible on mobile.
+  await page.goto("/");
+  const headerAbout = page.locator(".site-nav a[href='/about']");
+  await expect(headerAbout).toHaveCount(1);
+  await expect(headerAbout).toHaveText(dictionary.footer.about);
+  if (isDesktop) {
+    const dropdown = (await page.locator(".site-nav__dropdown").boundingBox())!;
+    const about = (await headerAbout.boundingBox())!;
+    expect(
+      about.x,
+      "the About link must start right of the dropdown",
+    ).toBeGreaterThan(dropdown.x + dropdown.width);
+    expect(
+      Math.abs(about.y + about.height / 2 - (dropdown.y + dropdown.height / 2)),
+      "the About link must share the dropdown's row",
+    ).toBeLessThan(20);
+  } else {
+    await expect(headerAbout).toBeVisible();
+  }
+
+  // Keyboard activation from the header link.
+  await headerAbout.focus();
+  await expect(headerAbout).toBeFocused();
+  await headerAbout.press("Enter");
+  await expect(page).toHaveURL(/\/about\/?$/);
+
+  // The footer link reaches the same page by keyboard too.
+  await page.goto("/contact");
+  const footerAbout = page.locator(".site-footer a[href='/about']");
+  await footerAbout.focus();
+  await expect(footerAbout).toBeFocused();
+  await footerAbout.press("Enter");
+  await expect(page).toHaveURL(/\/about\/?$/);
+
+  // Title and portrait.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    dictionary.footer.about,
+  );
+  const portrait = page.locator("img.content-page__portrait");
+  await expect(portrait).toHaveAttribute(
+    "src",
+    "/assets/stephane-portrait.jpg",
+  );
+  await expect(portrait).toHaveAttribute("width", "526");
+  await expect(portrait).toHaveAttribute("height", "534");
+  await expect(portrait).toHaveJSProperty("naturalWidth", 526);
+  await expect(portrait).toHaveJSProperty("naturalHeight", 534);
+  await expect(portrait).toHaveJSProperty("complete", true);
+  // Square CSS box rendered as a circle.
+  const box = (await portrait.boundingBox())!;
+  expect(Math.abs(box.width - box.height), "box must be square").toBeLessThan(
+    1,
+  );
+  const styles = await portrait.evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return { borderRadius: cs.borderRadius, objectFit: cs.objectFit };
+  });
+  expect(styles.borderRadius).toBe("50%");
+  expect(styles.objectFit).toBe("cover");
+
+  // Centered text container with six left-aligned paragraphs: the
+  // greeting, the segmented intro around the inline brand, then the
+  // remaining four paragraphs.
+  const body = page.locator(".content-page__body");
+  await expect(body.locator("p")).toHaveCount(6);
+  await expect(body.locator("p").nth(0)).toHaveText(
+    dictionary.about.paragraphs[0],
+  );
+  await expect(body.locator("p").nth(5)).toHaveText(
+    dictionary.about.paragraphs[4],
+  );
+  // The intro paragraph composes the localized segments around the inline
+  // brand, with the punctuation attached to the wordmark.
+  await expect(body.locator("p").nth(1)).toHaveText(
+    `${dictionary.about.intro.beforeBrand}celticbytes${dictionary.about.intro.afterBrand}`,
+  );
+  const centers = await page.evaluate(() => {
+    const centerOf = (el: Element) => {
+      const rect = el.getBoundingClientRect();
+      return rect.left + rect.width / 2;
+    };
+    return {
+      container: centerOf(
+        document.querySelector<HTMLElement>(".content-page .container")!,
+      ),
+      body: centerOf(
+        document.querySelector<HTMLElement>(".content-page__body")!,
+      ),
+      button: centerOf(
+        document.querySelector<HTMLElement>(".content-page__button")!,
+      ),
+      paragraphAlign: getComputedStyle(
+        document.querySelector<HTMLElement>(".content-page__body p")!,
+      ).textAlign,
+      promptAlign: getComputedStyle(
+        document.querySelector<HTMLElement>(".content-page__prompt")!,
+      ).textAlign,
+    };
+  });
+  expect(
+    Math.abs(centers.body - centers.container),
+    "the text block must be centered",
+  ).toBeLessThan(2);
+  expect(["left", "start"]).toContain(centers.paragraphAlign);
+  expect(centers.promptAlign).toBe("center");
+
+  // The inline brand inherits the size of its paragraph while keeping the
+  // header's display typeface, weight and accent on "bytes".
+  const brand = await page.evaluate(() => {
+    const inline = document.querySelector<HTMLElement>(
+      ".content-page__body .wordmark--inline",
+    )!;
+    const header = document.querySelector<HTMLElement>(
+      ".site-header .wordmark",
+    )!;
+    return {
+      inlineSize: getComputedStyle(inline).fontSize,
+      paragraphSize: getComputedStyle(inline.closest("p")!).fontSize,
+      inlineFamily: getComputedStyle(inline).fontFamily,
+      headerFamily: getComputedStyle(header).fontFamily,
+      inlineWeight: getComputedStyle(inline).fontWeight,
+      headerWeight: getComputedStyle(header).fontWeight,
+      emColor: getComputedStyle(inline.querySelector<HTMLElement>("em")!).color,
+      headerEmColor: getComputedStyle(header.querySelector<HTMLElement>("em")!)
+        .color,
+    };
+  });
+  expect(
+    brand.inlineSize,
+    "the inline brand must inherit the paragraph size",
+  ).toBe(brand.paragraphSize);
+  expect(brand.inlineFamily).toBe(brand.headerFamily);
+  expect(brand.inlineWeight).toBe(brand.headerWeight);
+  expect(brand.emColor).toBe(brand.headerEmColor);
+
+  // The footer lists its links in the stable order FAQ, About, Contact.
+  const footerLinks = page.locator(".site-footer a.site-footer__link");
+  await expect(footerLinks).toHaveCount(3);
+  await expect(footerLinks.nth(0)).toHaveAttribute("href", "/faq");
+  await expect(footerLinks.nth(1)).toHaveAttribute("href", "/about");
+  await expect(footerLinks.nth(2)).toHaveAttribute("href", "/contact");
+
+  // Closing prompt and the centered CTA journey to /contact.
+  await expect(page.locator(".content-page__prompt")).toHaveText(
+    dictionary.about.contactPrompt,
+  );
+  const cta = page.locator(".content-page__button");
+  await expect(cta).toHaveText(dictionary.footer.contact);
+  await expect(cta).toHaveAttribute("href", "/contact");
+  expect(
+    Math.abs(
+      (await cta.boundingBox())!.x +
+        (await cta.boundingBox())!.width / 2 -
+        centers.container,
+    ),
+    "the CTA must be centered",
+  ).toBeLessThan(2);
+  // The CTA keeps a compact, content-driven width: one rem of padding per
+  // side, an intrinsic size (no stretching) and at least a 44 px target.
+  const ctaGeometry = await page.evaluate(() => {
+    const el = document.querySelector<HTMLElement>(".content-page__button")!;
+    const cs = getComputedStyle(el);
+    const rect = el.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return {
+      width: rect.width,
+      height: rect.height,
+      contentWidth: range.getBoundingClientRect().width,
+      paddingLeft: cs.paddingLeft,
+      paddingRight: cs.paddingRight,
+      display: cs.display,
+    };
+  });
+  expect(ctaGeometry.paddingLeft).toBe("16px");
+  expect(ctaGeometry.paddingRight).toBe("16px");
+  expect(ctaGeometry.display).toBe("inline-flex");
+  expect(
+    ctaGeometry.height,
+    "the CTA must keep its 44 px touch target",
+  ).toBeGreaterThanOrEqual(44);
+  expect(
+    Math.abs(ctaGeometry.width - ctaGeometry.contentWidth - 32),
+    "the CTA width must be its content plus one rem per side",
+  ).toBeLessThan(2);
+  await cta.click();
+  await expect(page).toHaveURL(/\/contact\/?$/);
+
+  // No horizontal overflow on the about page at this viewport.
+  await page.goto("/about");
+  const overflow = await page.evaluate(
+    () =>
+      Math.max(
+        document.documentElement.scrollWidth,
+        document.body.scrollWidth,
+      ) - document.documentElement.clientWidth,
+  );
+  expect(overflow, "horizontal overflow on /about").toBeLessThanOrEqual(0);
+});
+
+test("translates about and contact into Spanish and persists the choice", async ({
+  page,
+}) => {
+  const dictionary = translations["es"];
+  await page.goto("/about");
+  await page.locator(".lang-switcher__btn").click();
+  await page.locator('[data-lang="es"]').click();
+
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  // Main title, nav and footer use the shared markers.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    dictionary.footer.about,
+  );
+  await expect(page.locator(".site-nav a[href='/about']")).toHaveText(
+    dictionary.footer.about,
+  );
+  await expect(page.locator(".site-footer a[href='/about']")).toHaveText(
+    dictionary.footer.about,
+  );
+  // The requested Spanish wording, hardcoded (not an echo of the dictionary).
+  await expect(page.locator(".content-page__body p").first()).toHaveText(
+    "¡Hola a todos!",
+  );
+  await expect(page.locator(".content-page__prompt")).toHaveText(
+    dictionary.about.contactPrompt,
+  );
+  await expect(page.locator(".content-page__button")).toHaveText(
+    dictionary.footer.contact,
+  );
+
+  // CTA journey to /contact keeps the language; the nested LinkedIn SVG
+  // survives the language change.
+  await page.locator(".content-page__button").click();
+  await expect(page).toHaveURL(/\/contact\/?$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    dictionary.footer.contact,
+  );
+  await expect(page.locator(".content-page__lead")).toHaveText(
+    dictionary.contact.lead,
+  );
+  const linkedIn = page.getByRole("link", {
+    name: dictionary.contact.linkedIn,
+  });
+  await expect(linkedIn.locator("svg")).toHaveCount(1);
+  await expect(linkedIn.locator("span").first()).toHaveText(
+    dictionary.contact.linkedIn,
+  );
+
+  // The choice persists on reload and across other routes.
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  await expect(page.locator(".content-page__lead")).toHaveText(
+    dictionary.contact.lead,
+  );
+  await page.goto("/faq");
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  await expect(page.locator(".site-footer a[href='/about']")).toHaveText(
+    dictionary.footer.about,
+  );
+
+  // The inline brand survives the Spanish switch and reload: the localized
+  // segments stay around the wordmark, and the running-text typography
+  // (inherited size, accent) persists.
+  await page.goto("/about");
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  await expect(page.locator(".content-page__body p").nth(1)).toHaveText(
+    `${dictionary.about.intro.beforeBrand}celticbytes${dictionary.about.intro.afterBrand}`,
+  );
+  const spanishBrand = await page.evaluate(() => {
+    const inline = document.querySelector<HTMLElement>(
+      ".content-page__body .wordmark--inline",
+    )!;
+    const em = inline.querySelector<HTMLElement>("em")!;
+    return {
+      inlineSize: getComputedStyle(inline).fontSize,
+      paragraphSize: getComputedStyle(inline.closest("p")!).fontSize,
+      emColor: getComputedStyle(em).color,
+    };
+  });
+  expect(spanishBrand.inlineSize).toBe(spanishBrand.paragraphSize);
+  expect(spanishBrand.emColor).not.toBe("rgba(0, 0, 0, 0)");
+});
+
+test("only about carries the advisory noimageindex and robots scopes the portrait", async ({
+  page,
+}) => {
+  const routes = [
+    "/",
+    "/about",
+    "/contact",
+    "/faq",
+    "/meovies",
+    "/ducktor",
+    "/openai-use",
+    "/system-resources",
+  ];
+  for (const url of routes) {
+    await page.goto(url);
+    const metas = page.locator('meta[name="robots"]');
+    if (url === "/about") {
+      await expect(metas).toHaveCount(1);
+      await expect(metas).toHaveAttribute("content", "noimageindex");
+    } else {
+      await expect(metas).toHaveCount(0);
+    }
+  }
+
+  // robots.txt only discourages crawling of the portrait; the portrait is
+  // still publicly served (advisory hints, no copy prevention).
+  const robots = await page.request.get("/robots.txt");
+  expect(robots.status()).toBe(200);
+  const lines = (await robots.text()).trim().split("\n");
+  expect(lines).toEqual([
+    "User-agent: *",
+    "Disallow: /assets/stephane-portrait.jpg",
+  ]);
+  const portrait = await page.request.get("/assets/stephane-portrait.jpg");
+  expect(portrait.status()).toBe(200);
+});
+
+for (const content of ["short", "empty", "long"]) {
+  test(`footer keeps its size and follows ${content} main content`, async ({
+    page,
+  }) => {
+    await page.goto("/contact");
+    await page.evaluate(() => document.fonts.ready);
+    const originalHeight = await page
+      .locator(".site-footer")
+      .evaluate((footer) => footer.getBoundingClientRect().height);
+
+    await page.locator("main").evaluate((main, variant) => {
+      if (variant === "empty") main.replaceChildren();
+      if (variant === "long") {
+        const block = document.createElement("div");
+        block.style.height = "200vh";
+        main.append(block);
+      }
+    }, content);
+
+    const layout = await page.evaluate(() => {
+      const main = document.querySelector("main")!.getBoundingClientRect();
+      const footer = document
+        .querySelector(".site-footer")!
+        .getBoundingClientRect();
+      return {
+        mainBottom: main.bottom,
+        footerTop: footer.top,
+        footerBottom: footer.bottom,
+        footerHeight: footer.height,
+        viewportHeight: window.innerHeight,
+      };
+    });
+
+    expect(Math.abs(layout.footerHeight - originalHeight)).toBeLessThan(1);
+    expect(layout.footerTop).toBeGreaterThanOrEqual(layout.mainBottom - 1);
+    if (content === "long") {
+      expect(layout.footerTop).toBeGreaterThan(layout.viewportHeight);
+    } else {
+      expect(
+        Math.abs(layout.footerBottom - layout.viewportHeight),
+      ).toBeLessThan(1);
+    }
+  });
+}

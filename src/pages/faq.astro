@@ -1,0 +1,245 @@
+---
+import Base from "../layouts/Base.astro";
+import { i18n } from "../i18n";
+
+// Both the index and the question list are generated from the i18n data, so
+// they stay in sync as questions are added.
+const groups = i18n.faq.groups;
+
+// Anchor ids are derived from the stable group id + item index, never from
+// the translated text, so links keep working when the language changes.
+const anchorId = (group: (typeof groups)[number], index: number): string =>
+  `${group.id}-${index}`;
+---
+
+<Base>
+  <section class="faq" id="top">
+    <div class="container">
+      <h1 class="faq__title" data-i18n="faq.title">
+        {i18n.faq.title}
+      </h1>
+
+      <nav
+        class="faq__toc"
+        aria-label={i18n.faq.toc}
+        data-i18n-aria-label="faq.toc"
+      >
+        <ul class="faq__toc-group-list">
+          {groups.map((group, g) => (
+            <li class="faq__toc-group">
+              <p
+                class="faq__toc-group-title"
+                data-i18n={`faq.groups.${g}.title`}
+              >
+                {group.title}
+              </p>
+              <ul class="faq__toc-links">
+                {group.items.map((item, i) => (
+                  <li>
+                    <a
+                      href={`#${anchorId(group, i)}`}
+                      data-i18n={`faq.groups.${g}.items.${i}.question`}
+                    >
+                      {item.question}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <div class="faq__groups">
+        {groups.map((group, g) => (
+          <div class="faq__group">
+            <h2 class="faq__group-title" data-i18n={`faq.groups.${g}.title`}>
+              {group.title}
+            </h2>
+            {group.items.map((item, i) => (
+              <div class="faq__item" id={anchorId(group, i)}>
+                <h3
+                  class="faq__question"
+                  data-i18n={`faq.groups.${g}.items.${i}.question`}
+                >
+                  {item.question}
+                </h3>
+                <p
+                  class="faq__answer"
+                  data-i18n={`faq.groups.${g}.items.${i}.answer`}
+                >
+                  {item.answer}
+                </p>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+
+      <a href="#top" class="faq__back">
+        <svg
+          viewBox="0 0 12 12"
+          width="12"
+          height="12"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M2.5 7.5 6 4l3.5 3.5" />
+        </svg>
+        <span data-i18n="faq.backToIndex">{i18n.faq.backToIndex}</span>
+      </a>
+    </div>
+  </section>
+</Base>
+
+<script>
+  // The global smooth scroll is pleasant for index jumps, but going back to
+  // the top of a long page should be instant, so override it here.
+  document
+    .querySelector<HTMLAnchorElement>(".faq__back")
+    ?.addEventListener("click", (e) => {
+      e.preventDefault();
+      document.getElementById("top")?.scrollIntoView({ behavior: "auto" });
+    });
+</script>
+
+<style lang="scss">
+  .faq {
+    // Bottom padding keeps the sticky back link clear of the footer at rest.
+    padding-block: 3rem 0.5rem;
+  }
+
+  .faq__title {
+    margin: 0 0 2rem;
+    font-family: var(--font-display);
+    font-size: clamp(2.5rem, 1.5rem + 3.4vw, 4.25rem);
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -0.015em;
+  }
+
+  .faq__toc {
+    margin-bottom: 3rem;
+    padding: 1.25rem 1.5rem;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: 12px;
+  }
+
+  .faq__toc-group-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem 3rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .faq__toc-group-title {
+    margin: 0 0 0.5rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--color-text-muted);
+  }
+
+  .faq__toc-links {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .faq__toc-links a {
+    display: inline-block;
+    padding: 0.125rem 0;
+    color: color-mix(in srgb, var(--color-text) 72%, transparent);
+    font-size: 0.9375rem;
+    text-decoration: none;
+    transition: color 0.15s ease;
+
+    &:hover {
+      color: var(--color-text);
+    }
+  }
+
+  .faq__group {
+    margin-top: 3rem;
+
+    &:first-child {
+      margin-top: 0;
+    }
+  }
+
+  .faq__group-title {
+    margin: 0 0 0.5rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+    font-weight: 600;
+  }
+
+  .faq__item {
+    padding-block: 1.5rem;
+    border-top: 1px solid var(--color-line);
+    scroll-margin-block: 1rem;
+
+    &:last-child {
+      border-bottom: 1px solid var(--color-line);
+    }
+  }
+
+  .faq__question {
+    margin: 0 0 0.5rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+
+  .faq__answer {
+    margin: 0;
+    max-width: 60ch;
+    line-height: 1.65;
+    color: var(--color-text-muted);
+  }
+
+  .faq__back {
+    // Sticky (not fixed): while scrolling, the link rests 1.25rem above the
+    // viewport bottom, but it can never leave its containing block, so as
+    // the footer comes into view it settles in its natural spot at the end
+    // of the content and never covers the footer. No JavaScript needed.
+    position: sticky;
+    bottom: 1.25rem;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: fit-content;
+    margin-inline: auto;
+    padding: 0.625rem 1.125rem;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: 999px;
+    box-shadow: var(--shadow-panel);
+    color: var(--color-text);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition:
+      border-color 0.15s ease,
+      color 0.15s ease;
+
+    &:hover {
+      border-color: color-mix(
+        in srgb,
+        var(--color-accent) 45%,
+        var(--color-line)
+      );
+      color: var(--color-accent);
+    }
+  }
+</style>

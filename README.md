@@ -1,0 +1,140 @@
+# celticbytes - Landing
+
+Static website for [celticbytes](https://celticbytes.com), built with
+[Astro](https://docs.astro.build/en/getting-started/), strict TypeScript and SCSS.
+
+## Setup
+
+Use an active [Node.js LTS release](https://nodejs.org/en/about/previous-releases)
+that satisfies `engines.node` in [package.json](package.json). npm is the only
+package manager used in this repository.
+
+```sh
+npm ci
+npx playwright install chromium
+npm run dev
+```
+
+The development server normally starts at http://localhost:4321; use the URL
+printed in the terminal if that port is occupied. The Astro dev toolbar is not
+part of the published site. See the official
+[npm ci documentation](https://docs.npmjs.com/cli/commands/npm-ci) and
+[Playwright browser installation guide](https://playwright.dev/docs/browsers).
+
+## Commands
+
+Scripts and their implementation are defined in [package.json](package.json).
+
+| Command                | Description                                                   |
+| ---------------------- | ------------------------------------------------------------- |
+| `npm run dev`          | Start the development server                                  |
+| `npm run check`        | Check Astro and TypeScript types                              |
+| `npm run build`        | Check types and create the production site in `dist/`         |
+| `npm run preview`      | Preview an existing production build                          |
+| `npm run lint`         | Run ESLint                                                    |
+| `npm run format`       | Format repository files with Prettier                         |
+| `npm run format:check` | Check formatting without changing files                       |
+| `npm run docs:check`   | Check documented npm commands and local Markdown link targets |
+| `npm run test:e2e`     | Run Chromium regression tests at desktop and mobile sizes     |
+| `npm run verify`       | Run build, lint, format, documentation and browser checks     |
+| `npm run astro`        | Forward arguments to the Astro CLI                            |
+
+For code changes, run `npm run verify` before handing off the work. Browser tests
+start their own production preview server, configured in
+[playwright.config.ts](playwright.config.ts); they do not require a manually
+started server. When running `npm run test:e2e` on its own, run `npm run build`
+first; `npm run verify` already includes that step. See
+[Astro CLI](https://docs.astro.build/en/reference/cli-reference/)
+and [Playwright Test](https://playwright.dev/docs/running-tests).
+
+## Architecture
+
+- [src/pages/](src/pages/) defines routes using Astro's
+  [file-based routing](https://docs.astro.build/en/basics/astro-pages/). Inspect
+  those files for the current set of pages rather than maintaining a second
+  route inventory here.
+- The About page shows the biography and the portrait. The portrait is the
+  original photo with its metadata segments stripped, stored at
+  [public/assets/stephane-portrait.jpg](public/assets/stephane-portrait.jpg)
+  and served publicly at original quality;
+  [public/robots.txt](public/robots.txt) and the page's advisory `noimageindex`
+  meta only hint against crawling/indexing the image, with no copy prevention.
+- The Contact page links to the public LinkedIn profile while the site's own
+  contact functionality is pending.
+- [src/layouts/Base.astro](src/layouts/Base.astro) provides page metadata, fonts,
+  the shared header and footer, and preference initialization.
+  The shared page grid fills at least the viewport height: the main region
+  consumes unused space, while the footer keeps its natural height below the
+  content. Long pages scroll normally; the footer is not fixed over them.
+- [src/components/](src/components/) contains the shared navigation, brand,
+  theme and language controls, and home-page content.
+- [src/components/Carousel.astro](src/components/Carousel.astro) renders each
+  home product carousel as a full-bleed track. The cards always sit centered:
+  while every card fits (or there is only one) the track stays static and its
+  controls are hidden; once two or more cards overflow it glides left at a
+  constant speed on a seamless loop. The glide pauses on hover, on focus, when
+  the user toggles it off, under `prefers-reduced-motion`, and while the page
+  is hidden; the dots and a pause toggle keep manual navigation available.
+- [src/components/Notice.astro](src/components/Notice.astro) renders a static,
+  non-interactive informational notice: a lightly tinted panel with a leading
+  accent rule, an optional decorative icon slot and text-only title and
+  message. The Ducktor page uses it for the two notices above its download
+  section (translation models first, then the alpha note); the alpha notice
+  reuses the shared `ducktor.status` note as its message. The OpenAI Use page
+  uses it for the two notices on one row beneath its intro (description
+  content and logo): compatibility first, then the alpha note to its right.
+  The System Resources page uses it for the three notices on one row
+  beneath its intro (compatibility, then the alpha note, then a note
+  inviting bug reports on GitHub), stacking on narrow screens. The two
+  [Opencode](https://opencode.ai/) plugin
+  pages and their home cards share the official Opencode logo pair in
+  [public/assets/](public/assets/) (one unchanged file per background,
+  switched by the site theme), and their interface screenshots live beside
+  them. Each plugin page's first paragraph links that brand exactly once,
+  and both install sections end with one shared repository CTA rendered by
+  [src/components/PluginProjectLink.astro](src/components/PluginProjectLink.astro).
+- [src/i18n/types.ts](src/i18n/types.ts) defines the translation contract and
+  language union. [src/i18n/index.ts](src/i18n/index.ts) registers the dictionaries,
+  language metadata and default language. These files are the source of truth
+  for supported languages.
+- Templates import `i18n` for the initial dictionary; browser code uses `t()` for
+  the active language. Mark text-only elements with `data-i18n` and accessible
+  labels with `data-i18n-aria-label`. Do not put a text marker around an icon or
+  other nested markup: translation replaces the element's text content.
+- [src/lib/storage.ts](src/lib/storage.ts) namespaces stored preferences;
+  [src/lib/theme.ts](src/lib/theme.ts) manages the theme. Language and theme are
+  restored from localStorage in the browser. Without JavaScript, the site uses
+  its configured initial language and theme.
+- [src/styles/global.scss](src/styles/global.scss) defines the role-based design
+  tokens and theme palettes. Components use those tokens rather than literal
+  color values. Fonts are configured in the shared layout with local fallbacks.
+- [public/flags/](public/flags/) contains self-hosted circular flags from
+  [circle-flags](https://kapowaz.github.io/circle-flags/) (MIT). Other shared
+  images and icons live in [public/assets/](public/assets/).
+
+## Validation and Documentation
+
+[e2e/site.spec.ts](e2e/site.spec.ts) covers language switching and persistence,
+invalid saved language values, FAQ icon preservation, keyboard navigation,
+mobile access to Software with its application links, the home product
+carousels, About navigation, portrait and biography with the inline brand,
+the Ducktor intro and download notices, the OpenAI Use and System Resources
+pages (opening paragraphs with their single brand link, display forms,
+informational notices, screenshots and install sections with the shared
+repository CTA, plus the Opencode logo theme swap on the page and the home
+card), the contact page's LinkedIn channel (the external request is
+intercepted so no availability is claimed) and footer layout with short,
+empty and long content. Extend these tests when changing the corresponding
+behavior.
+[scripts/check-docs.mjs](scripts/check-docs.mjs) checks that all npm scripts are
+documented, cited scripts exist and local Markdown link targets in this README
+and [AGENTS.md](AGENTS.md) exist. It does not verify external URLs or the meaning
+of prose. Review affected descriptions against the implementation as part of
+every change; avoid duplicating versions, language lists, routes and palettes.
+
+The repository is hosted on self-managed Forgejo, which remains the source of
+truth. The push-mirror destination is
+[GitHub](https://github.com/Celtic-Bytes/landing-page). If CI is introduced,
+use Forgejo Actions, not GitHub workflows. Agents do not commit or push; that
+remains the developer's responsibility. Completed tasks hand off with a
+Conventional Commits message; see the [Conventional Commits handoff rule](AGENTS.md#repository-and-commits).

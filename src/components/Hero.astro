@@ -1,0 +1,103 @@
+---
+import { i18n } from "../i18n";
+---
+
+<section class="hero">
+  <div class="container hero__grid">
+    <div class="hero__content">
+      <h1 class="hero__title" data-i18n="hero.title">
+        {i18n.hero.title}
+      </h1>
+      <p class="hero__lead" data-i18n="hero.lead">
+        {i18n.hero.lead}
+      </p>
+    </div>
+    <div class="hero__logo" aria-hidden="true"></div>
+  </div>
+</section>
+
+<style lang="scss">
+  .hero {
+    display: grid;
+    align-content: center;
+    padding-block: 3rem;
+  }
+
+  .hero__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: center;
+    gap: clamp(2rem, 6vw, 4rem);
+  }
+
+  .hero__content {
+    animation: rise 0.6s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+
+  .hero__title {
+    margin: 0 0 1.5rem;
+    max-width: 20ch;
+    font-family: var(--font-display);
+    font-size: clamp(2.5rem, 1.5rem + 3.4vw, 4.25rem);
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -0.015em;
+  }
+
+  .hero__lead {
+    margin: 0;
+    max-width: 46ch;
+    font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem);
+    line-height: 1.65;
+    color: var(--color-text-muted);
+  }
+
+  .hero__logo {
+    // The logo file is a white silhouette; this mask paints only this
+    // instance with the accent color so the header logo keeps its own
+    // white/inverted treatment.
+    width: 100%;
+    max-width: 300px;
+    aspect-ratio: 321 / 302;
+    justify-self: center;
+    background-color: var(--color-accent);
+    -webkit-mask-image: url("/assets/celticbytes-logo.svg");
+    mask-image: url("/assets/celticbytes-logo.svg");
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    animation: rise 0.6s 0.12s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+
+  @media (max-width: 760px) {
+    .hero__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .hero__logo {
+      max-width: 180px;
+      margin-top: 1rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero__content,
+    .hero__logo {
+      animation: none;
+    }
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+</style>

@@ -1,0 +1,388 @@
+import type { Translations } from "./types";
+
+export const fr: Translations = {
+  meta: {
+    title: "celticbytes — Logiciels et applications sur mesure",
+    description:
+      "Nous concevons et développons des solutions logicielles et des applications sur mesure.",
+  },
+  nav: {
+    home: "Accueil de celticbytes",
+    main: "Navigation principale",
+    language: "Langue",
+    software: "Logiciels",
+    meovies: "Meovies",
+    ducktor: "Ducktor",
+  },
+  hero: {
+    title: "Du logiciel gratuit pour le monde.",
+    lead: "Nous concevons et développons des applications gratuites, avec toutes les fonctionnalités déverrouillées, pour que le monde puisse en profiter.",
+  },
+  products: {
+    adsTitle: "Gratuit avec publicités",
+    ossTitle: "Gratuit, open source et sans publicité",
+    free: "Gratuit",
+    withAds: "Avec publicités",
+    openSource: "Open source",
+    forDevelopers: "Pour les développeurs",
+    seeDetails: "Voir les détails",
+    noScreenshot: "Capture d'écran à venir",
+    dotsAria: "Afficher un produit",
+    pauseLabel: "Mettre en pause le défilement automatique",
+    meovies: {
+      tagline:
+        "Organisez votre bibliothèque de films et séries — tout reste sur votre machine.",
+    },
+    ducktor: {
+      tagline:
+        "Traducteur et correcteur orthographique hors ligne propulsé par l'IA locale. Vos mots ne quittent jamais votre ordinateur.",
+    },
+    openaiUse: {
+      tagline:
+        "Plugin pour Opencode qui affiche en temps réel la consommation de votre abonnement OpenAI (ChatGPT).",
+    },
+    systemResources: {
+      tagline:
+        "Plugin pour Opencode qui affiche en temps réel les lectures CPU, RAM, swap et GPU dans le terminal.",
+    },
+  },
+  meovies: {
+    title: "Meovies",
+    description: {
+      lead: "Meovies est un logiciel de bureau ",
+      free: "gratuit",
+      mid: " pour Windows, Linux et Mac qui gère votre bibliothèque de films et de séries. Il recherche sur internet les métadonnées de vos titres puis réorganise votre bibliothèque. ",
+      noTelemetry: "Il n'y a aucune télémétrie",
+      tail: " : votre bibliothèque et ses données restent sur votre machine.",
+    },
+    warning:
+      "En développement — Meovies n'est pas encore prêt pour un usage public.",
+    status:
+      "Meovies est toujours en construction. Quand il sera prêt, les versions pour Windows, Linux et macOS seront disponibles ci-dessous.",
+    downloadTitle: "Télécharger",
+    unavailable: "Pas encore disponible",
+    unavailableText:
+      "Meovies est encore en développement. Les liens de téléchargement pour Windows, Linux et macOS apparaîtront ici dès la première publication.",
+    features: [
+      {
+        title: "Votre bibliothèque, organisée",
+        text: "Meovies analyse les films et séries de votre ordinateur et renomme et réorganise vos fichiers dans une structure cohérente.",
+      },
+      {
+        title: "Des métadonnées depuis internet",
+        text: "Il recherche chez des fournisseurs en ligne les affiches, descriptions et détails de vos titres, pour que chaque entrée de votre bibliothèque soit complète.",
+      },
+      {
+        title: "Films et séries",
+        text: "Gérez les deux dans une même bibliothèque, jusqu'au niveau des saisons et des épisodes.",
+      },
+      {
+        title: "Local et privé",
+        text: "Votre bibliothèque et ses données restent sur votre machine. Internet n'est utilisé que pour consulter les métadonnées et les images de vos titres.",
+      },
+    ],
+  },
+  ducktor: {
+    title: "Ducktor",
+    description: {
+      intro:
+        "Ducktor est une application de bureau multiplateforme qui permet de traduire entre plusieurs langues et de vérifier l'orthographe.",
+      freeLead: "Cette application est ",
+      free: "gratuite",
+      joinerFree: " et ",
+      openSource: "open source",
+      mid: ". La première fois que vous l'installez, vous téléchargerez le modèle d'IA qui vous plaît le plus (ou plusieurs). Ensuite, elle fonctionnera entièrement ",
+      offline: "hors ligne",
+      tail: " (sans besoin d'internet).",
+      featuresLead:
+        "Elle offre également d'autres fonctionnalités, telles que :",
+      examples: [
+        "Vous pouvez lui dicter le texte pour qu'il l'écrive automatiquement.",
+        "Si vous le souhaitez, vous pouvez écouter le texte traduit dans la langue choisie.",
+      ],
+      closing:
+        "Avec le temps, nous continuerons à améliorer cette application et à ajouter de nouvelles fonctionnalités.",
+    },
+    screenshots: [
+      "Ducktor traduisant un texte anglais en espagnol.",
+      "Ducktor vérifiant l'orthographe d'un texte anglais, avec les erreurs et leurs suggestions.",
+    ],
+    screenshotDisclaimer:
+      "Les captures d'écran peuvent être légèrement obsolètes en raison du développement en cours.",
+    features: [
+      {
+        title: "100 % hors ligne",
+        text: "Une connexion internet n'est nécessaire qu'une première fois, pour télécharger les modèles. Ensuite, Ducktor fonctionne sans aucun réseau.",
+      },
+      {
+        title: "La confidentialité d'abord",
+        text: "Aucun compte, aucune télémétrie, aucun historique. Votre texte et votre voix ne quittent jamais votre ordinateur.",
+      },
+      {
+        title: "Traduction par IA locale",
+        text: "Tapez ou dictez votre texte et traduisez-le avec des modèles d'IA locaux. Votre voix est transcrite localement, et vous pouvez écouter le résultat à voix haute avec une voix locale.",
+      },
+      {
+        title: "Correction orthographique hors ligne",
+        text: "Vérifiez l'orthographe de vos textes en anglais, espagnol, français, allemand et italien avec des dictionnaires locaux. Les mots mal orthographiés sont soulignés, avec des suggestions que vous pouvez appliquer d'un clic.",
+      },
+    ],
+    status:
+      "Ducktor est en phase alpha : il a été testé sous Linux. Des versions pour Windows et macOS sont disponibles mais pas encore entièrement testées.",
+    notices: {
+      models: {
+        title: "Modèles de traduction",
+        text: "La qualité des traductions dépendra des modèles que vous téléchargerez. Avec le temps, les options seront mises à jour pour proposer des modèles plus performants et plus précis.",
+      },
+      alpha: {
+        title: "Version alpha",
+      },
+    },
+    downloadTitle: "Télécharger",
+    platforms: [
+      {
+        name: "Linux",
+        packages: [
+          { label: "deb", ariaLabel: "Télécharger deb pour Linux" },
+          { label: "rpm", ariaLabel: "Télécharger rpm pour Linux" },
+          { label: "tar.xz", ariaLabel: "Télécharger tar.xz pour Linux" },
+          {
+            label: "AppImage (portable)",
+            ariaLabel: "Télécharger AppImage (portable) pour Linux",
+          },
+          { label: "flatpak", ariaLabel: "Télécharger flatpak pour Linux" },
+        ],
+      },
+      {
+        name: "Windows",
+        packages: [
+          {
+            label: "zip (portable)",
+            ariaLabel: "Télécharger zip (portable) pour Windows",
+          },
+        ],
+      },
+      {
+        name: "macOS",
+        packages: [
+          { label: "dmg", ariaLabel: "Télécharger dmg pour macOS" },
+          { label: "pkg", ariaLabel: "Télécharger pkg pour macOS" },
+          {
+            label: "zip (portable)",
+            ariaLabel: "Télécharger zip (portable) pour macOS",
+          },
+        ],
+      },
+    ],
+    source: "Voir le code source",
+  },
+  pluginLinks: {
+    opencode: "Opencode",
+    project: "Voir le projet complet sur GitHub",
+  },
+  openaiUse: {
+    title: "OpenAI Use (Opencode plugin)",
+    description: {
+      intro: {
+        name: "OpenAI Use",
+        beforeOpencode: " est un plugin pour ",
+        afterOpencode:
+          " qui affiche en temps réel la consommation de votre abonnement OpenAI (ChatGPT).",
+      },
+      license: {
+        lead: "Ce plugin est ",
+        free: "gratuit",
+        joiner: " et ",
+        openSource: "open source",
+        rest: ".",
+      },
+      modesLead: "Il offre trois façons de visualiser les données :",
+      modes: {
+        fullscreen:
+          "En plein écran : vos données s'affichent avec une barre de progression dans le panneau latéral.",
+        condensed:
+          "En mode réduit : quand le panneau latéral n'est pas visible, vous pouvez voir les données au-dessus du champ où vous écrivez vos prompts. Il affiche le quota ayant le plus faible pourcentage restant, qu'il s'agisse du quota de cinq heures, du quota hebdomadaire ou d'un autre disponible.",
+        command: {
+          before: "En utilisant la commande ",
+          after:
+            " : ouvre une fenêtre modale avec les détails de votre quota OpenAI et un résumé des 30 derniers jours d'utilisation enregistrés par Opencode.",
+        },
+      },
+    },
+    notices: {
+      compatibility: {
+        title: "Compatibilité",
+        text: "Nécessite Opencode 2.2.3 ou supérieur. Les versions antérieures ne sont pas prises en charge.",
+      },
+      alpha: {
+        title: "Version alpha",
+        text: "Ce logiciel est en phase alpha et peut contenir des bogues. Le plugin n'envoie aucune requête aux modèles et ne consomme aucun jeton : pour afficher le quota, il interroge un endpoint OpenAI.",
+      },
+    },
+    screenshots: [
+      "Le plugin dans la barre latérale de la session Opencode.",
+      "Le plugin dans une fenêtre condensée, affichant les données les plus restrictives.",
+      "La commande /openai-use ouvrant les détails du quota et le résumé d'utilisation sur 30 jours.",
+    ],
+    sidebarNote:
+      "La barre latérale affiche la consommation de votre abonnement ChatGPT et les heures de réinitialisation. Cliquez sur l'en-tête pour replier ou déplier le panneau du quota. La langue d'affichage est configurable et détectée automatiquement, avec repli sur l'anglais pour les langues non prises en charge.",
+    screenshotDisclaimer:
+      "Les captures d'écran peuvent être légèrement obsolètes en raison du développement en cours.",
+    features: [
+      {
+        title: "Quota dans votre barre latérale",
+        text: "L'utilisation de votre abonnement ChatGPT et les heures de réinitialisation s'affichent dans la barre latérale de la session, ou en ligne compacte au-dessus du composeur quand la barre latérale est masquée.",
+      },
+      {
+        title: "Quota facultatif",
+        text: "La lecture du quota est désactivée par défaut. Activez l'option codexQuota et connectez-vous avec un compte ChatGPT compatible pour voir votre quota restant ; sans cela, /openai-use affiche toujours le résumé d'utilisation enregistré.",
+      },
+      {
+        title: "Résumé d'utilisation sur 30 jours",
+        text: "/openai-use ouvre les détails du quota et un résumé sur 30 jours des jetons OpenAI et coûts estimés enregistrés par le serveur Opencode connecté. Ces estimations sont distinctes du quota et de la facturation ChatGPT.",
+      },
+      {
+        title: "La confidentialité d'abord",
+        text: "Aucune télémétrie, aucun prompt envoyé à un modèle et aucun fichier ou base de données lu. Les statistiques de session du serveur ne sont consultées que lorsque vous ouvrez les détails, et le panneau de quota n'effectue qu'une seule requête avec votre connexion ChatGPT stockée.",
+      },
+    ],
+    installTitle: "Installation",
+    installLead:
+      "Le plugin n'est pas publié sur npm et n'a aucune étape de compilation : Opencode charge la source TypeScript directement. L'installation recommandée est le paquet Git :",
+  },
+  systemResources: {
+    title: "System Resources (Opencode Plugin)",
+    description: {
+      intro: {
+        name: "System Resources",
+        beforeOpencode: " est un plugin pour ",
+        afterOpencode:
+          " qui affiche en temps réel les lectures CPU, RAM, swap et GPU dans l'interface du terminal. Il est extrêmement utile si vous exécutez des modèles locaux et devez voir en temps réel quelles ressources ils consomment sans quitter Opencode.",
+      },
+      license: {
+        lead: "Ce plugin est ",
+        free: "gratuit",
+        joiner: " et ",
+        openSource: "open source",
+        rest: ".",
+      },
+      displayLead: "Il offre deux façons de visualiser les données :",
+      displays: {
+        sidebar:
+          "Panneau latéral : dans un terminal large, les lectures apparaissent dans la barre latérale de la session sous forme de barres colorées selon la sévérité, avec les pourcentages.",
+        condensed:
+          "Ligne compacte : dans un terminal étroit, un résumé sur une ligne avec les mêmes pourcentages colorés apparaît au-dessus du champ où vous écrivez vos prompts.",
+      },
+    },
+    notices: {
+      compatibility: {
+        title: "Compatibilité",
+        text: "Fonctionne uniquement dans le terminal : il s'affiche dans l'interface de terminal d'Opencode ; l'interface de bureau et les clients web ne sont pas pris en charge. Testé sur Opencode 2.4.3 et 2.4.4.",
+      },
+      alpha: {
+        title: "Version alpha",
+        text: "Ce logiciel est en phase alpha et peut contenir des bogues.",
+      },
+      bugs: {
+        title: "Rapports de bogues",
+        text: "En raison de l'immense variété de configurations matérielles et de systèmes d'exploitation, vous pouvez rencontrer des bogues. Si vous en trouvez un, vous pouvez ouvrir une issue ou une pull request sur GitHub.",
+      },
+    },
+    screenshots: [
+      "Le panneau latéral dans un terminal large : nom du processeur, quantités de RAM et de swap, nom du GPU et barres colorées selon la sévérité avec les pourcentages.",
+      "Le résumé compact sur une ligne au-dessus du composeur dans un terminal étroit, avec des pourcentages colorés selon la sévérité.",
+    ],
+    features: [
+      {
+        title: "Uniquement des mesures réelles",
+        text: "Le plugin n'affiche que des valeurs qu'il a réellement mesurées sur votre système d'exploitation. Si une plateforme ne signale pas un champ — par exemple la swap sur certains systèmes —, ce champ ne s'affiche tout simplement pas : aucun indicateur fictif et aucun nombre inventé.",
+      },
+      {
+        title: "Lit la machine qui exécute Opencode",
+        text: "L'échantillonneur s'exécute dans le processus local d'Opencode. Avec un serveur Opencode distant, les lectures concernent la machine locale qui exécute Opencode, et non l'hôte distant ; le plugin ne demande jamais de métriques système au serveur.",
+      },
+      {
+        title: "Langue d'affichage automatique",
+        text: "Le plugin détecte la langue du système et affiche l'anglais, l'espagnol ou le français ; une option de langue explicite peut remplacer la détection. Les libellés CPU, RAM, SWAP et GPU ainsi que l'unité GiB restent inchangés dans toutes les langues.",
+      },
+      {
+        title: "La confidentialité d'abord",
+        text: "Seuls les compteurs système locaux sont lus : aucune requête réseau, aucune télémétrie, aucun prompt et aucun appel à des modèles. Le plugin n'écrit rien, ne stocke rien et ne nécessite aucun privilège élevé.",
+      },
+    ],
+    installTitle: "Installation",
+    installLead:
+      "Ce plugin n'est pas publié sur npm et n'a aucune étape de compilation : Opencode charge la source TypeScript directement et la transpile à l'exécution. L'installation recommandée est le paquet Git étiqueté :",
+    reloadNote: {
+      before: "Après l'installation, démarrez Opencode ou exécutez ",
+      after: " si Opencode est déjà ouvert.",
+    },
+  },
+  faq: {
+    title: "Questions fréquentes",
+    toc: "Index des questions",
+    backToIndex: "Retour à l'index",
+    groups: [
+      {
+        id: "general",
+        title: "Général",
+        items: [
+          {
+            question: "Collectez-vous ou utilisez-vous mes données ?",
+            answer:
+              "Nous ne collectons ni ne vendons de données personnelles. Sur ce site, nous ne stockons que vos préférences de langue et de thème, sur votre propre appareil.",
+          },
+          {
+            question:
+              "Pourquoi certaines de nos applications contiennent-elles des publicités ?",
+            answer:
+              "Certaines de nos applications sont gratuites, et la publicité permet de couvrir les coûts de développement et de maintenance afin que la version gratuite le reste.",
+          },
+        ],
+      },
+      {
+        id: "meovies",
+        title: "Meovies",
+        items: [
+          {
+            question: "Où sont stockées mes données ?",
+            // TODO: add the macOS data location once known.
+            answer:
+              "Meovies stocke ses données dans le dossier UserData de votre système (Windows) ou dans ~/.config/meovies/ (Linux). Si vous désinstallez l'application manuellement, les fichiers restants dans ces emplacements sont les résidus que vous pouvez supprimer pour un nettoyage complet.",
+          },
+        ],
+      },
+    ],
+  },
+  about: {
+    portraitAlt: "Portrait de Stephane",
+    intro: {
+      beforeBrand: "Je m'appelle Stephane et je suis le créateur de ",
+      afterBrand:
+        ". Je suis développeur et je vis actuellement en Espagne. J'adore les jeux vidéo, les animaux (en particulier les chiens, car je suis presque certain que les chats sont venus dominer la planète) et les séries d'horreur.",
+    },
+    paragraphs: [
+      "Bonjour à tous !",
+      "J'adore programmer et je passe la majeure partie de mon temps à développer des logiciels libres et gratuits. Grâce aux avancées de l'intelligence artificielle, les développeurs ont doublé leur productivité. Dans mon cas, cela m'a donné plus de temps et de capacité pour créer quelques outils que j'espère que vous apprécierez. Avec le temps, j'espère que le catalogue continuera de croître.",
+      "J'adore le logiciel libre et gratuit et je crois que c'est l'avenir. Mon idée avec cette page n'est pas de devenir riche, mais d'offrir un logiciel gratuit aux gens.",
+      "Tout le logiciel que vous trouverez sur cette page est gratuit, sans code malveillant, sans télémétrie et sans restrictions. J'aimerais bien que tout soit en code ouvert, mais développer et maintenir tout ce logiciel exige beaucoup de temps et d'argent (serveurs, abonnements, etc.). C'est pourquoi un programme pourrait inclure de la publicité pour aider à couvrir les coûts, même si ce n'est pas le cas pour l'instant et que je maintiens toute cette infrastructure avec mon argent personnel. Je le fais avec plaisir, car j'aime savoir que quelque chose que j'ai créé a été utile à quelqu'un. Donc, si vous utilisez un programme de cette page qui contient de la publicité, ne vous inquiétez pas : il restera gratuit et je ne collecterai pas vos données. La seule chose qui pourrait exister est la collecte de données par Google ou une autre entreprise de publicité. Personnellement, je n'ai aucun intérêt pour vos données privées ni pour vos photos érotiques secrètes.",
+      "Je vous embrasse fort et j'espère que vous prendrez plaisir à utiliser mes produits autant que j'en ai pris à les créer.",
+    ],
+    contactPrompt: "Pour me contacter, rendez-vous sur la page de contact.",
+  },
+  contact: {
+    lead: "Nous travaillons à la mise en place de cette page.",
+    linkedIn: "Retrouvez-moi sur LinkedIn",
+    opensInNewTab: "S'ouvre dans un nouvel onglet",
+  },
+  footer: {
+    copyright: "© 2026 celticbytes. Tous droits réservés.",
+    about: "À propos de moi",
+    faq: "FAQ",
+    contact: "Contact",
+  },
+  theme: {
+    toggleToLight: "Passer au thème clair",
+    toggleToDark: "Passer au thème sombre",
+  },
+};

@@ -1,0 +1,70 @@
+---
+// Shared primary CTA of the plugin pages: one link per page to the root of
+// the plugin's GitHub repository. The label comes from the central
+// `pluginLinks.project` dictionary section, so switching language
+// re-renders it without per-page copy.
+import { i18n } from "../i18n";
+
+interface Props {
+  /** Absolute URL of the plugin repository root. */
+  href: string;
+}
+
+const { href } = Astro.props;
+---
+
+<a
+  class="plugin-project-link"
+  href={href}
+  target="_blank"
+  rel="noopener noreferrer"
+>
+  <img
+    class="plugin-project-link__mark"
+    src="/assets/github-mark.svg"
+    alt=""
+    width="16"
+    height="16"
+    loading="eager"
+  />
+  <span data-i18n="pluginLinks.project">{i18n.pluginLinks.project}</span>
+</a>
+
+<style lang="scss">
+  // Pill button matching the site's accent style. Both themes paint the
+  // accent background with the same dark on-accent ink, so the black mark
+  // needs no inversion and stays unchanged in both themes.
+  .plugin-project-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    // The parent install section is a grid: keep the pill at its content
+    // width instead of stretching it across the whole row.
+    justify-self: start;
+    max-width: 100%;
+    padding: 0.8125rem 1.875rem;
+    border-radius: 999px;
+    background-color: var(--color-accent);
+    color: var(--color-on-accent);
+    font-weight: 600;
+    text-decoration: none;
+    transition:
+      background-color 0.15s ease,
+      transform 0.15s ease;
+
+    &:hover {
+      background-color: var(--color-accent-bright);
+    }
+
+    &:active {
+      transform: translateY(1px);
+    }
+
+    // The label may wrap at narrow widths; the mark stays put beside it.
+    &__mark {
+      flex: none;
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+  }
+</style>

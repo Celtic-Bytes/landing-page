@@ -1,0 +1,564 @@
+---
+import Base from "../layouts/Base.astro";
+import Notice from "../components/Notice.astro";
+import PluginProjectLink from "../components/PluginProjectLink.astro";
+import { i18n } from "../i18n";
+
+// The three interface screenshots, in the same order as
+// i18n.openaiUse.screenshots (session sidebar, condensed window,
+// /openai-use usage window). Copied from the plugin repository.
+const screenshots = [
+  { src: "/assets/openai-use-sidepanel.png", width: 372, height: 149 },
+  { src: "/assets/openai-use-condensed.png", width: 773, height: 172 },
+  { src: "/assets/openai-use-usage-window.png", width: 754, height: 593 },
+];
+
+// Recommended install command, kept in sync with the plugin README.
+const installCommand =
+  "opencode plugin add 'github:Celtic-Bytes/gpt-use-plugin#v0.3.0'";
+---
+
+<Base>
+  <section class="openai-use">
+    <div class="container openai-use__grid">
+      <div class="openai-use__content">
+        <h1 class="openai-use__title" data-i18n="openaiUse.title">
+          {i18n.openaiUse.title}
+        </h1>
+        <div class="openai-use__description">
+          <p>
+            <strong data-i18n="openaiUse.description.intro.name">
+              {i18n.openaiUse.description.intro.name}
+            </strong>
+            <span data-i18n="openaiUse.description.intro.beforeOpencode">
+              {i18n.openaiUse.description.intro.beforeOpencode}
+            </span>
+            <!-- The one brand link of the page: text-only leaf so the
+                 language switch replaces its text safely. -->
+            <a href="https://opencode.ai/" data-i18n="pluginLinks.opencode">
+              {i18n.pluginLinks.opencode}
+            </a>
+            <span data-i18n="openaiUse.description.intro.afterOpencode">
+              {i18n.openaiUse.description.intro.afterOpencode}
+            </span>
+          </p>
+          <p>
+            <span data-i18n="openaiUse.description.license.lead">
+              {i18n.openaiUse.description.license.lead}
+            </span>
+            <strong data-i18n="openaiUse.description.license.free">
+              {i18n.openaiUse.description.license.free}
+            </strong>
+            <span data-i18n="openaiUse.description.license.joiner">
+              {i18n.openaiUse.description.license.joiner}
+            </span>
+            <strong data-i18n="openaiUse.description.license.openSource">
+              {i18n.openaiUse.description.license.openSource}
+            </strong>
+            <span data-i18n="openaiUse.description.license.rest">
+              {i18n.openaiUse.description.license.rest}
+            </span>
+          </p>
+          <p data-i18n="openaiUse.description.modesLead">
+            {i18n.openaiUse.description.modesLead}
+          </p>
+          <ul>
+            <li data-i18n="openaiUse.description.modes.fullscreen">
+              {i18n.openaiUse.description.modes.fullscreen}
+            </li>
+            <li data-i18n="openaiUse.description.modes.condensed">
+              {i18n.openaiUse.description.modes.condensed}
+            </li>
+            <li>
+              <span data-i18n="openaiUse.description.modes.command.before">
+                {i18n.openaiUse.description.modes.command.before}
+              </span>
+              <code>/openai-use</code>
+              <span data-i18n="openaiUse.description.modes.command.after">
+                {i18n.openaiUse.description.modes.command.after}
+              </span>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <div class="openai-use__logo" aria-hidden="true">
+        <!-- Official Opencode logo, unchanged: one file per background.
+             The light-ink file serves the dark theme, the dark-ink file
+             the light theme. -->
+        <img
+          class="openai-use__logo-img"
+          src="/assets/opencode-logo-transparent-dark.svg"
+          alt=""
+          width="240"
+          height="300"
+          loading="eager"
+        />
+        <img
+          class="openai-use__logo-img openai-use__logo-img--light"
+          src="/assets/opencode-logo-transparent-light.svg"
+          alt=""
+          width="240"
+          height="300"
+          loading="eager"
+        />
+      </div>
+      <!-- The two informational notices replace the old status note:
+           compatibility first, then the alpha note. They share one row
+           beneath the whole intro (description content and logo), spanning
+           both grid columns at every viewport width. -->
+      <div class="openai-use__notices">
+        <Notice
+          title={i18n.openaiUse.notices.compatibility.title}
+          message={i18n.openaiUse.notices.compatibility.text}
+          titleKey="openaiUse.notices.compatibility.title"
+          messageKey="openaiUse.notices.compatibility.text"
+        >
+          <span slot="icon">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <rect width="20" height="14" x="2" y="3" rx="2" />
+              <line x1="8" x2="16" y1="21" y2="21" />
+              <line x1="12" x2="12" y1="17" y2="21" />
+            </svg>
+          </span>
+        </Notice>
+        <Notice
+          title={i18n.openaiUse.notices.alpha.title}
+          message={i18n.openaiUse.notices.alpha.text}
+          titleKey="openaiUse.notices.alpha.title"
+          messageKey="openaiUse.notices.alpha.text"
+        >
+          <span slot="icon">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" />
+              <path d="M6.453 15h11.094" />
+              <path d="M8.5 2h7" />
+            </svg>
+          </span>
+        </Notice>
+      </div>
+    </div>
+    <div class="container openai-use__screenshots">
+      <figure class="openai-use__screenshot">
+        <img
+          src={screenshots[0].src}
+          alt=""
+          width={screenshots[0].width}
+          height={screenshots[0].height}
+          loading="lazy"
+        />
+      </figure>
+      <div class="openai-use__screenshot-notes">
+        <p
+          class="openai-use__screenshot-side"
+          data-i18n="openaiUse.screenshots.0"
+        >
+          {i18n.openaiUse.screenshots[0]}
+        </p>
+        <p
+          class="openai-use__screenshot-side"
+          data-i18n="openaiUse.sidebarNote"
+        >
+          {i18n.openaiUse.sidebarNote}
+        </p>
+      </div>
+      <div class="openai-use__screenshot-row">
+        <figure class="openai-use__screenshot openai-use__screenshot--right">
+          <img
+            src={screenshots[1].src}
+            alt=""
+            width={screenshots[1].width}
+            height={screenshots[1].height}
+            loading="lazy"
+          />
+        </figure>
+        <p
+          class="openai-use__screenshot-side openai-use__screenshot-side--left"
+          data-i18n="openaiUse.screenshots.1"
+        >
+          {i18n.openaiUse.screenshots[1]}
+        </p>
+      </div>
+      <figure class="openai-use__screenshot">
+        <img
+          src={screenshots[2].src}
+          alt=""
+          width={screenshots[2].width}
+          height={screenshots[2].height}
+          loading="lazy"
+        />
+      </figure>
+      <p
+        class="openai-use__screenshot-side"
+        data-i18n="openaiUse.screenshots.2"
+      >
+        {i18n.openaiUse.screenshots[2]}
+      </p>
+      <p
+        class="openai-use__screenshot-note"
+        data-i18n="openaiUse.screenshotDisclaimer"
+      >
+        {i18n.openaiUse.screenshotDisclaimer}
+      </p>
+    </div>
+    <div class="container">
+      <ul class="openai-use__features">
+        {i18n.openaiUse.features.map((feature, index) => (
+          <li class="openai-use__feature">
+            <h2
+              class="openai-use__feature-title"
+              data-i18n={`openaiUse.features.${index}.title`}
+            >
+              {feature.title}
+            </h2>
+            <p
+              class="openai-use__feature-text"
+              data-i18n={`openaiUse.features.${index}.text`}
+            >
+              {feature.text}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </div>
+    <div class="container openai-use__install">
+      <h2 class="openai-use__install-title" data-i18n="openaiUse.installTitle">
+        {i18n.openaiUse.installTitle}
+      </h2>
+      <p class="openai-use__install-lead" data-i18n="openaiUse.installLead">
+        {i18n.openaiUse.installLead}
+      </p>
+      <pre class="openai-use__code"><code>{installCommand}</code></pre>
+      <PluginProjectLink href="https://github.com/Celtic-Bytes/gpt-use-plugin" />
+    </div>
+  </section>
+</Base>
+
+<style lang="scss">
+  .openai-use {
+    display: grid;
+    align-content: center;
+    gap: 3rem;
+    padding-block: 3rem;
+  }
+
+  .openai-use__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: center;
+    gap: clamp(2rem, 6vw, 4rem);
+  }
+
+  .openai-use__content {
+    animation: openai-use-rise 0.6s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+
+  .openai-use__title {
+    margin: 0 0 1.5rem;
+    max-width: 24ch;
+    font-family: var(--font-display);
+    font-size: clamp(2.5rem, 1.5rem + 3.4vw, 4.25rem);
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -0.015em;
+  }
+
+  // Wrapper around the opening paragraphs and the list of display modes.
+  .openai-use__description {
+    display: grid;
+    gap: 1rem;
+    max-width: 52ch;
+    font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem);
+    line-height: 1.65;
+    color: var(--color-text-muted);
+
+    p {
+      margin: 0;
+    }
+
+    ul {
+      display: grid;
+      gap: 0.375rem;
+      margin: 0;
+      padding-left: 1.25rem;
+      list-style: disc;
+    }
+
+    // The inline command keeps the same monospace stack as the install
+    // code block, scaled to the surrounding text.
+    code {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 0.9375rem;
+    }
+
+    // Emphasize the product name, "free" and "open source" with the
+    // project's strong weight and the main text color (the same as the
+    // title). The token switches automatically with the theme, while the
+    // rest of the block keeps its muted color.
+    strong {
+      font-weight: 600;
+      color: var(--color-text);
+    }
+
+    // The brand link of the first paragraph keeps the surrounding muted
+    // color with an explicit underline; the global focus-visible outline
+    // still applies.
+    a {
+      color: inherit;
+      text-decoration: underline;
+    }
+  }
+
+  // The two informational notices share one row beneath the whole intro
+  // (description content and logo), spanning both grid columns at every
+  // viewport width. Each notice keeps a fluid half and long text wraps
+  // inside it instead of forcing the group into a single column; the row
+  // spacing is the grid's own gap.
+  .openai-use__notices {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(1rem, 2vw, 1.5rem);
+    overflow-wrap: anywhere;
+  }
+
+  // Official Opencode logo: fixed 4:5 proportions, one unchanged file per
+  // background, switched by the site theme (no recoloring or filters).
+  .openai-use__logo {
+    max-width: 200px;
+    justify-self: center;
+    animation: openai-use-rise 0.6s 0.12s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+
+    img {
+      width: 100%;
+      height: auto;
+    }
+  }
+
+  // Each variant owns its own display so the two rules never compete with
+  // the shared img rule above (which would win on specificity). The
+  // light-ink file serves the dark theme, the dark-ink file the light one.
+  .openai-use__logo-img {
+    display: block;
+  }
+
+  .openai-use__logo-img--light {
+    display: none;
+  }
+
+  :global(:root[data-theme="light"]) .openai-use__logo-img {
+    display: none;
+  }
+
+  :global(:root[data-theme="light"]) .openai-use__logo-img--light {
+    display: block;
+  }
+
+  // The screenshots alternate with their description texts: the sidebar
+  // figure on the left with its caption and side note on the right, the
+  // condensed figure on the right with its text on the left, the usage
+  // figure on the left with its text on the right. The condensed row
+  // spans both columns and splits itself 7fr/18fr so its figure renders
+  // 1.44x wider than the other figures. Each image fills its column; on
+  // narrow screens everything stacks in DOM order (see the media query
+  // below).
+  .openai-use__screenshots {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 2rem;
+  }
+
+  // The notes column stacks the sidebar caption above its extra note and
+  // centers beside the first figure.
+  .openai-use__screenshot-notes {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .openai-use__screenshot-side {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--color-text-muted);
+  }
+
+  .openai-use__screenshot {
+    margin: 0;
+    border: 1px solid var(--color-line);
+    border-radius: 12px;
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-panel);
+    overflow: hidden;
+
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+  }
+
+  // The condensed row spans both outer columns and gives its figure
+  // 72% of the row (7fr of 25fr, i.e. 1.44x the other figures'
+  // symmetric half-column). The image keeps its aspect ratio
+  // (height: auto) and its text wraps into the narrower column left
+  // beside it.
+  .openai-use__screenshot-row {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 18fr);
+    align-items: center;
+    gap: 2rem;
+  }
+
+  // Inside the condensed row the figure keeps the right column and its
+  // text the left one, keeping the document order figure-then-text.
+  .openai-use__screenshot--right {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .openai-use__screenshot-side--left {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  // The disclaimer closes the section: it spans both columns, centered.
+  .openai-use__screenshot-note {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    text-align: center;
+    color: var(--color-text-muted);
+  }
+
+  .openai-use__features {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .openai-use__feature {
+    padding: 1.25rem 1.5rem;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: 10px;
+  }
+
+  .openai-use__feature-title {
+    margin: 0 0 0.5rem;
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .openai-use__feature-text {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--color-text-muted);
+  }
+
+  .openai-use__install {
+    display: grid;
+    align-content: start;
+    gap: 1.25rem;
+  }
+
+  .openai-use__install-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 1.35rem + 1.4vw, 2.25rem);
+    font-weight: 600;
+    line-height: 1.15;
+  }
+
+  .openai-use__install-lead {
+    margin: 0;
+    max-width: 62ch;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--color-text-muted);
+  }
+
+  .openai-use__code {
+    margin: 0;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--color-line);
+    border-radius: 10px;
+    background-color: var(--color-surface);
+    overflow-x: auto;
+
+    code {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 0.875rem;
+      line-height: 1.6;
+      color: var(--color-text);
+    }
+  }
+
+  @media (max-width: 760px) {
+    .openai-use__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    // The screenshots and their texts stack in DOM order (figure, text,
+    // figure, text) instead of alternating across two columns.
+    .openai-use__screenshots,
+    .openai-use__screenshot-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .openai-use__screenshot--right,
+    .openai-use__screenshot-side--left {
+      grid-column: auto;
+      grid-row: auto;
+    }
+
+    .openai-use__logo {
+      max-width: 160px;
+      margin-top: 1rem;
+    }
+
+    .openai-use__features {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .openai-use__content,
+    .openai-use__logo {
+      animation: none;
+    }
+  }
+
+  @keyframes openai-use-rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+</style>

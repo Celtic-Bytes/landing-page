@@ -1,0 +1,563 @@
+---
+import Base from "../layouts/Base.astro";
+import Notice from "../components/Notice.astro";
+import PluginProjectLink from "../components/PluginProjectLink.astro";
+import { i18n } from "../i18n";
+
+// The two interface screenshots, in the same order as
+// i18n.systemResources.screenshots (sidebar panel, then compact line).
+// Copied from the plugin repository.
+const screenshots = [
+  { src: "/assets/system-resources-sidepanel.png", width: 476, height: 322 },
+  { src: "/assets/system-resources-condensed.png", width: 748, height: 178 },
+];
+
+// Release identity: the install command and the repository CTA derive from
+// these constants, so a version bump only touches `releaseTag` (the E2E
+// pins the user-visible version on purpose). Opencode V2 installs the
+// tagged Git package directly from the `github:` specifier (verified with
+// Opencode v2.4.5).
+const releaseTag = "v0.1.0";
+const repository = "Celtic-Bytes/system-resources-plugin";
+
+const repositoryUrl = `https://github.com/${repository}`;
+const installCommand = `opencode plugin add 'github:${repository}#${releaseTag}'`;
+---
+
+<Base>
+  <section class="system-resources">
+    <div class="container system-resources__grid">
+      <div class="system-resources__content">
+        <h1 class="system-resources__title" data-i18n="systemResources.title">
+          {i18n.systemResources.title}
+        </h1>
+        <div class="system-resources__description">
+          <p>
+            <strong data-i18n="systemResources.description.intro.name">
+              {i18n.systemResources.description.intro.name}
+            </strong>
+            <span data-i18n="systemResources.description.intro.beforeOpencode">
+              {i18n.systemResources.description.intro.beforeOpencode}
+            </span>
+            <!-- The one brand link of the page: text-only leaf so the
+                 language switch replaces its text safely. -->
+            <a href="https://opencode.ai/" data-i18n="pluginLinks.opencode">
+              {i18n.pluginLinks.opencode}
+            </a>
+            <span data-i18n="systemResources.description.intro.afterOpencode">
+              {i18n.systemResources.description.intro.afterOpencode}
+            </span>
+          </p>
+          <p>
+            <span data-i18n="systemResources.description.license.lead">
+              {i18n.systemResources.description.license.lead}
+            </span>
+            <strong data-i18n="systemResources.description.license.free">
+              {i18n.systemResources.description.license.free}
+            </strong>
+            <span data-i18n="systemResources.description.license.joiner">
+              {i18n.systemResources.description.license.joiner}
+            </span>
+            <strong data-i18n="systemResources.description.license.openSource">
+              {i18n.systemResources.description.license.openSource}
+            </strong>
+            <span data-i18n="systemResources.description.license.rest">
+              {i18n.systemResources.description.license.rest}
+            </span>
+          </p>
+          <p data-i18n="systemResources.description.displayLead">
+            {i18n.systemResources.description.displayLead}
+          </p>
+          <ul>
+            <li data-i18n="systemResources.description.displays.sidebar">
+              {i18n.systemResources.description.displays.sidebar}
+            </li>
+            <li data-i18n="systemResources.description.displays.condensed">
+              {i18n.systemResources.description.displays.condensed}
+            </li>
+          </ul>
+        </div>
+      </div>
+      <div class="system-resources__logo" aria-hidden="true">
+        <img
+          class="system-resources__logo-img"
+          src="/assets/opencode-logo-transparent-dark.svg"
+          alt=""
+          width="240"
+          height="300"
+          loading="eager"
+        />
+        <img
+          class="system-resources__logo-img system-resources__logo-img--light"
+          src="/assets/opencode-logo-transparent-light.svg"
+          alt=""
+          width="240"
+          height="300"
+          loading="eager"
+        />
+      </div>
+      <!-- The three informational notices (compatibility, alpha, bug
+           reports) share one row beneath the whole intro (description
+           content and logo), spanning both grid columns. -->
+      <div class="system-resources__notices">
+        <Notice
+          title={i18n.systemResources.notices.compatibility.title}
+          message={i18n.systemResources.notices.compatibility.text}
+          titleKey="systemResources.notices.compatibility.title"
+          messageKey="systemResources.notices.compatibility.text"
+        >
+          <span slot="icon">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <rect width="20" height="14" x="2" y="3" rx="2" />
+              <line x1="8" x2="16" y1="21" y2="21" />
+              <line x1="12" x2="12" y1="17" y2="21" />
+            </svg>
+          </span>
+        </Notice>
+        <Notice
+          title={i18n.systemResources.notices.alpha.title}
+          message={i18n.systemResources.notices.alpha.text}
+          titleKey="systemResources.notices.alpha.title"
+          messageKey="systemResources.notices.alpha.text"
+        >
+          <span slot="icon">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" />
+              <path d="M6.453 15h11.094" />
+              <path d="M8.5 2h7" />
+            </svg>
+          </span>
+        </Notice>
+        <Notice
+          title={i18n.systemResources.notices.bugs.title}
+          message={i18n.systemResources.notices.bugs.text}
+          titleKey="systemResources.notices.bugs.title"
+          messageKey="systemResources.notices.bugs.text"
+        >
+          <span slot="icon">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="m8 2 1.88 1.88" />
+              <path d="M14.12 3.88 16 2" />
+              <path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1" />
+              <path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6" />
+              <path d="M12 20v-9" />
+              <path d="M6.53 9C4.6 8.8 3 7.1 3 5" />
+              <path d="M6 13H2" />
+              <path d="M3 21c0-2.1 1.7-3.9 3.8-4" />
+              <path d="M20.97 5c0 2.1-1.6 3.8-3.5 4" />
+              <path d="M22 13h-4" />
+              <path d="M17.2 17c2.1.1 3.8 1.9 3.8 4" />
+            </svg>
+          </span>
+        </Notice>
+      </div>
+    </div>
+    <div class="container system-resources__screenshots">
+      <figure class="system-resources__screenshot">
+        <img
+          src={screenshots[0].src}
+          alt=""
+          width={screenshots[0].width}
+          height={screenshots[0].height}
+          loading="lazy"
+        />
+      </figure>
+      <p
+        class="system-resources__screenshot-side"
+        data-i18n="systemResources.screenshots.0"
+      >
+        {i18n.systemResources.screenshots[0]}
+      </p>
+      <div class="system-resources__screenshot-row">
+        <figure class="system-resources__screenshot system-resources__screenshot--right">
+          <img
+            src={screenshots[1].src}
+            alt=""
+            width={screenshots[1].width}
+            height={screenshots[1].height}
+            loading="lazy"
+          />
+        </figure>
+        <p
+          class="system-resources__screenshot-side system-resources__screenshot-side--left"
+          data-i18n="systemResources.screenshots.1"
+        >
+          {i18n.systemResources.screenshots[1]}
+        </p>
+      </div>
+    </div>
+    <div class="container">
+      <ul class="system-resources__features">
+        {i18n.systemResources.features.map((feature, index) => (
+          <li class="system-resources__feature">
+            <h2
+              class="system-resources__feature-title"
+              data-i18n={`systemResources.features.${index}.title`}
+            >
+              {feature.title}
+            </h2>
+            <p
+              class="system-resources__feature-text"
+              data-i18n={`systemResources.features.${index}.text`}
+            >
+              {feature.text}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </div>
+    <div class="container system-resources__install">
+      <h2
+        class="system-resources__install-title"
+        data-i18n="systemResources.installTitle"
+      >
+        {i18n.systemResources.installTitle}
+      </h2>
+      <p
+        class="system-resources__install-lead"
+        data-i18n="systemResources.installLead"
+      >
+        {i18n.systemResources.installLead}
+      </p>
+      <pre class="system-resources__code"><code>{installCommand}</code></pre>
+      <p class="system-resources__reload-note">
+        <span data-i18n="systemResources.reloadNote.before">
+          {i18n.systemResources.reloadNote.before}
+        </span>
+        <code>/reload</code>
+        <span data-i18n="systemResources.reloadNote.after">
+          {i18n.systemResources.reloadNote.after}
+        </span>
+      </p>
+      <PluginProjectLink href={repositoryUrl} />
+    </div>
+  </section>
+</Base>
+
+<style lang="scss">
+  .system-resources {
+    display: grid;
+    align-content: center;
+    gap: 3rem;
+    padding-block: 3rem;
+  }
+
+  .system-resources__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: center;
+    gap: clamp(2rem, 6vw, 4rem);
+  }
+
+  .system-resources__content {
+    animation: system-resources-rise 0.6s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+
+  .system-resources__title {
+    margin: 0 0 1.5rem;
+    max-width: 24ch;
+    font-family: var(--font-display);
+    font-size: clamp(2.5rem, 1.5rem + 3.4vw, 4.25rem);
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -0.015em;
+  }
+
+  .system-resources__description {
+    display: grid;
+    gap: 1rem;
+    max-width: 52ch;
+    font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem);
+    line-height: 1.65;
+    color: var(--color-text-muted);
+
+    p {
+      margin: 0;
+    }
+
+    ul {
+      display: grid;
+      gap: 0.375rem;
+      margin: 0;
+      padding-left: 1.25rem;
+      list-style: disc;
+    }
+
+    // Emphasized words: strong weight and the main text color instead of
+    // the muted block color; the token switches with the theme.
+    strong {
+      font-weight: 600;
+      color: var(--color-text);
+    }
+
+    // The brand link of the first paragraph keeps the surrounding muted
+    // color with an explicit underline; the global focus-visible outline
+    // still applies.
+    a {
+      color: inherit;
+      text-decoration: underline;
+    }
+  }
+
+  // The three informational notices share one row beneath the whole
+  // intro, each keeping a fluid third; long text wraps inside its column
+  // instead of forcing the group into a single column. On narrow screens
+  // they stack (see the media query below).
+  .system-resources__notices {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1rem, 2vw, 1.5rem);
+    overflow-wrap: anywhere;
+  }
+
+  // Official Opencode logo: fixed 4:5 proportions, one unchanged file per
+  // background, switched by the site theme (no recoloring or filters).
+  .system-resources__logo {
+    max-width: 200px;
+    justify-self: center;
+    animation: system-resources-rise 0.6s 0.12s
+      cubic-bezier(0.22, 0.61, 0.36, 1) both;
+
+    img {
+      width: 100%;
+      height: auto;
+    }
+  }
+
+  // Each variant owns its own display so the rules below never compete with
+  // the shared img rule above (which would win on specificity).
+  .system-resources__logo-img {
+    display: block;
+  }
+
+  .system-resources__logo-img--light {
+    display: none;
+  }
+
+  :global(:root[data-theme="light"]) .system-resources__logo-img {
+    display: none;
+  }
+
+  :global(:root[data-theme="light"]) .system-resources__logo-img--light {
+    display: block;
+  }
+
+  // The two screenshots alternate with their description text: the
+  // sidebar figure on the left with its text on the right, the condensed
+  // figure on the right with its text on the left. The sidebar row is a
+  // symmetric two-column grid; the condensed row spans both columns and
+  // splits itself 7fr/18fr so its figure renders 1.44x wider than the
+  // sidebar one. Each image fills its column; on narrow screens
+  // everything stacks in DOM order (see the media query below).
+  .system-resources__screenshots {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 2rem;
+  }
+
+  .system-resources__screenshot {
+    margin: 0;
+    border: 1px solid var(--color-line);
+    border-radius: 12px;
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-panel);
+    overflow: hidden;
+
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+  }
+
+  .system-resources__screenshot-side {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--color-text-muted);
+  }
+
+  // The condensed row spans both outer columns and gives its figure
+  // 72% of the row (7fr of 25fr, i.e. 1.44x the sidebar figure's
+  // symmetric half-column) while the sidebar row keeps its proportions.
+  // The image keeps its aspect ratio (height: auto) and the side text
+  // wraps into the narrower column left beside it.
+  .system-resources__screenshot-row {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 18fr);
+    align-items: center;
+    gap: 2rem;
+  }
+
+  // Inside the condensed row the figure keeps the right column and its
+  // text the left one, keeping the document order figure-then-text.
+  .system-resources__screenshot--right {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .system-resources__screenshot-side--left {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .system-resources__features {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .system-resources__feature {
+    padding: 1.25rem 1.5rem;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: 10px;
+  }
+
+  .system-resources__feature-title {
+    margin: 0 0 0.5rem;
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .system-resources__feature-text {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--color-text-muted);
+  }
+
+  .system-resources__install {
+    display: grid;
+    align-content: start;
+    gap: 1.25rem;
+  }
+
+  .system-resources__install-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 1.35rem + 1.4vw, 2.25rem);
+    font-weight: 600;
+    line-height: 1.15;
+  }
+
+  .system-resources__install-lead {
+    margin: 0;
+    max-width: 62ch;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--color-text-muted);
+  }
+
+  // The install command stays on one line and scrolls horizontally on
+  // narrow screens instead of breaking the page layout.
+  .system-resources__code {
+    margin: 0;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--color-line);
+    border-radius: 10px;
+    background-color: var(--color-surface);
+    overflow-x: auto;
+
+    code {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 0.875rem;
+      line-height: 1.6;
+      color: var(--color-text);
+    }
+  }
+
+  .system-resources__reload-note {
+    margin: -0.25rem 0 0;
+    max-width: 62ch;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--color-text-muted);
+
+    code {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 0.875rem;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .system-resources__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .system-resources__logo {
+      max-width: 160px;
+      margin-top: 1rem;
+    }
+
+    // The notices stack instead of sharing one row.
+    .system-resources__notices {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    // The screenshots and their texts stack in DOM order (figure, text,
+    // figure, text) instead of alternating across two columns.
+    .system-resources__screenshots,
+    .system-resources__screenshot-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .system-resources__screenshot--right,
+    .system-resources__screenshot-side--left {
+      grid-column: auto;
+      grid-row: auto;
+    }
+
+    .system-resources__features {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .system-resources__content,
+    .system-resources__logo {
+      animation: none;
+    }
+  }
+
+  @keyframes system-resources-rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+</style>
