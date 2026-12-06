@@ -2,9 +2,24 @@ import type { Translations } from "./types";
 
 export const en: Translations = {
   meta: {
-    title: "celticbytes — Custom software and applications",
+    title: "celticbytes — Free apps and open-source tools",
     description:
-      "We design and develop custom software and application solutions.",
+      "Explore free desktop apps such as Meovies and Ducktor, plus open-source Opencode plugins.",
+    pageDescriptions: {
+      about:
+        "Stephane, the programmer behind celticbytes, creates free and open-source software and shares it with the world.",
+      contact:
+        "Get in touch with Stephane, the creator of celticbytes, through his public LinkedIn profile.",
+      faq: "Answers about celticbytes: privacy and data collection, why some apps include ads, and where Meovies stores your data.",
+      meovies:
+        "Meovies organizes your movie and series library on your own machine. Free desktop software, currently in development.",
+      ducktor:
+        "Ducktor translates and checks spelling with local AI. Free and open source; works offline once you download a model.",
+      openaiUse:
+        "OpenAI Use is a free, open-source Opencode plugin with a 30-day usage summary and optional ChatGPT quota tracking.",
+      systemResources:
+        "System Resources is a free, open-source Opencode plugin showing live CPU, RAM, swap and GPU readings in the terminal.",
+    },
   },
   nav: {
     home: "celticbytes home",

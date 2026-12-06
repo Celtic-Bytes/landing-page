@@ -135,9 +135,21 @@ for (const language of supportedLanguages) {
       formatLanguageLabel(language.label, dictionary.nav.language),
     );
     await expect(page.locator(".faq__back svg")).toHaveCount(1);
+    // The meta description switches to the FAQ's own localized summary,
+    // not to the generic site description.
+    const descriptionMeta = page.locator('meta[name="description"]');
+    await expect(descriptionMeta).toHaveAttribute(
+      "content",
+      dictionary.meta.pageDescriptions.faq,
+    );
 
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("lang", language.code);
+    // The persisted choice restores the same page-specific description.
+    await expect(descriptionMeta).toHaveAttribute(
+      "content",
+      dictionary.meta.pageDescriptions.faq,
+    );
     await expect(page.locator(".faq__back span")).toHaveText(
       dictionary.faq.backToIndex,
     );
@@ -292,6 +304,11 @@ test("detects browser language when no choice is stored", async ({ page }) => {
   );
   // The nested FAQ icon survives the automatic switch.
   await expect(page.locator(".faq__back svg")).toHaveCount(1);
+  // Automatic detection also applies the FAQ's own localized summary.
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    dictionary.meta.pageDescriptions.faq,
+  );
   // Automatic detection never persists; only an explicit choice does.
   expect(
     await page.evaluate(() => localStorage.getItem("celticbytes.lang")),
@@ -647,41 +664,119 @@ test("every route carries its own localized page title", async ({
   page,
   request,
 }) => {
-  // Static English titles: the home keeps the site meta title, every other
-  // route renders "Page | celticbytes".
-  const english: Array<[string, string]> = [
-    ["/", en.meta.title],
-    ["/about", formatPageTitle(en.footer.about)],
-    ["/contact", formatPageTitle(en.footer.contact)],
-    ["/faq", formatPageTitle(en.faq.title)],
-    ["/meovies", formatPageTitle(en.meovies.title)],
-    ["/ducktor", formatPageTitle(en.ducktor.title)],
-    ["/openai-use", formatPageTitle(en.openaiUse.title)],
-    ["/system-resources", formatPageTitle(en.systemResources.title)],
+  // Static English titles and descriptions: the home keeps the site meta
+  // title and description, every other route renders "Page | celticbytes"
+  // with its own page-specific summary.
+  const english: Array<[string, string, string]> = [
+    ["/", en.meta.title, en.meta.description],
+    [
+      "/about",
+      formatPageTitle(en.footer.about),
+      en.meta.pageDescriptions.about,
+    ],
+    [
+      "/contact",
+      formatPageTitle(en.footer.contact),
+      en.meta.pageDescriptions.contact,
+    ],
+    ["/faq", formatPageTitle(en.faq.title), en.meta.pageDescriptions.faq],
+    [
+      "/meovies",
+      formatPageTitle(en.meovies.title),
+      en.meta.pageDescriptions.meovies,
+    ],
+    [
+      "/ducktor",
+      formatPageTitle(en.ducktor.title),
+      en.meta.pageDescriptions.ducktor,
+    ],
+    [
+      "/openai-use",
+      formatPageTitle(en.openaiUse.title),
+      en.meta.pageDescriptions.openaiUse,
+    ],
+    [
+      "/system-resources",
+      formatPageTitle(en.systemResources.title),
+      en.meta.pageDescriptions.systemResources,
+    ],
   ];
-  for (const [url, title] of english) {
-    // The raw HTML already carries the initial title before any JavaScript
-    // runs: the static render resolves the title key from the initial
-    // dictionary, never from the mutable runtime language.
+
+  // Every route must describe itself: all expected descriptions are
+  // nonempty and pairwise distinct, so no two pages share one summary.
+  const descriptions = english.map(([, , description]) => description);
+  for (const description of descriptions) {
+    expect(
+      description.trim().length,
+      "a route description must not be empty",
+    ).toBeGreaterThan(0);
+  }
+  expect(
+    new Set(descriptions).size,
+    "every route needs its own distinct description",
+  ).toBe(descriptions.length);
+
+  for (const [url, title, description] of english) {
+    // The raw HTML already carries the initial title and the page-specific
+    // description before any JavaScript runs: the static render resolves
+    // them from the initial dictionary, never from the mutable runtime
+    // language. The browser's DOMParser decodes the entities of the fetched
+    // text without executing the response's scripts.
     const html = await (await request.get(url)).text();
-    const initial = html.match(/<title[^>]*>([^<]*)<\/title>/);
-    expect(initial?.[1], `initial <title> of ${url}`).toBe(title);
+    const parsed = await page.evaluate((raw) => {
+      const doc = new DOMParser().parseFromString(raw, "text/html");
+      return {
+        titles: Array.from(doc.querySelectorAll("title")).map(
+          (title) => title.textContent ?? "",
+        ),
+        descriptions: Array.from(
+          doc.querySelectorAll('meta[name="description"]'),
+        ).map((meta) => meta.getAttribute("content")),
+      };
+    }, html);
+    expect(parsed.titles, `exactly one initial <title> on ${url}`).toEqual([
+      title,
+    ]);
+    expect(
+      parsed.descriptions,
+      `exactly one initial description on ${url}`,
+    ).toEqual([description]);
+    // The live page keeps the same initial English metadata.
     await page.goto(url);
     await expect(page).toHaveTitle(title);
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+      "content",
+      description,
+    );
   }
 
-  // A manual choice localizes the title, the home keeps its meta title, and
-  // the choice survives other routes and reloads.
+  // A manual choice localizes the title and the description, the home keeps
+  // its meta title and description, and the choice survives other routes
+  // and reloads.
+  const descriptionMeta = page.locator('meta[name="description"]');
   await page.goto("/faq");
   await page.locator(".lang-switcher__btn").click();
   await page.locator('[data-lang="es"]').click();
   await expect(page).toHaveTitle(formatPageTitle(es.faq.title));
+  await expect(descriptionMeta).toHaveAttribute(
+    "content",
+    es.meta.pageDescriptions.faq,
+  );
   await page.goto("/");
   await expect(page).toHaveTitle(es.meta.title);
+  await expect(descriptionMeta).toHaveAttribute("content", es.meta.description);
   await page.goto("/about");
   await expect(page).toHaveTitle(formatPageTitle(es.footer.about));
+  await expect(descriptionMeta).toHaveAttribute(
+    "content",
+    es.meta.pageDescriptions.about,
+  );
   await page.reload();
   await expect(page).toHaveTitle(formatPageTitle(es.footer.about));
+  await expect(descriptionMeta).toHaveAttribute(
+    "content",
+    es.meta.pageDescriptions.about,
+  );
 });
 
 test("the narrow header stacks the brand above the nav without reordering focus", async ({
@@ -3469,17 +3564,77 @@ test("only about carries the advisory noimageindex and robots scopes the portrai
     }
   }
 
-  // robots.txt only discourages crawling of the portrait; the portrait is
-  // still publicly served (advisory hints, no copy prevention).
+  // robots.txt only discourages crawling of the portrait and declares the
+  // generated sitemap; the portrait is still publicly served (advisory
+  // hints, no copy prevention). The blank line and the Sitemap declaration
+  // sit below the two original lines, which stay intact.
   const robots = await page.request.get("/robots.txt");
   expect(robots.status()).toBe(200);
   const lines = (await robots.text()).trim().split("\n");
   expect(lines).toEqual([
     "User-agent: *",
     "Disallow: /assets/stephane-portrait.jpg",
+    "",
+    "Sitemap: https://celticbytes.com/sitemap-index.xml",
   ]);
   const portrait = await page.request.get("/assets/stephane-portrait.jpg");
   expect(portrait.status()).toBe(200);
+
+  // The generated sitemap lists every route exactly once as an absolute
+  // URL in the internal link form (no trailing slash; the root keeps it),
+  // with no portrait or extra URL. The browser's DOMParser parses the XML
+  // without running any script; a parse failure surfaces as a parsererror
+  // element instead of the sitemap root.
+  const sitemaps = await page.evaluate(async () => {
+    const load = async (path: string) => {
+      const response = await fetch(path);
+      const doc = new DOMParser().parseFromString(
+        await response.text(),
+        "application/xml",
+      );
+      return {
+        status: response.status,
+        contentType: response.headers.get("content-type") ?? "",
+        parseError: doc.getElementsByTagName("parsererror").length > 0,
+        root: doc.documentElement.localName,
+        rootNamespace: doc.documentElement.namespaceURI,
+        locs: Array.from(doc.getElementsByTagNameNS("*", "loc")).map(
+          (loc) => loc.textContent ?? "",
+        ),
+      };
+    };
+    return {
+      index: await load("/sitemap-index.xml"),
+      map: await load("/sitemap-0.xml"),
+    };
+  });
+
+  for (const [name, sitemap] of Object.entries(sitemaps)) {
+    expect(sitemap.status, `${name} status`).toBe(200);
+    // Servers may append parameters such as charset to the XML media type;
+    // only the base type identifies the payload.
+    const mediaType = sitemap.contentType.split(";")[0].trim();
+    expect(["text/xml", "application/xml"], `${name} content type`).toContain(
+      mediaType,
+    );
+    expect(sitemap.parseError, `${name} parses as XML`).toBe(false);
+    expect(sitemap.rootNamespace, `${name} namespace`).toBe(
+      "http://www.sitemaps.org/schemas/sitemap/0.9",
+    );
+  }
+  expect(sitemaps.index.root).toBe("sitemapindex");
+  expect(sitemaps.map.root).toBe("urlset");
+  expect(sitemaps.index.locs).toEqual([
+    "https://celticbytes.com/sitemap-0.xml",
+  ]);
+  // The same routes list drives the expectation: each absolute URL appears
+  // exactly once, so the sorted comparison also rejects duplicates and any
+  // extra entry.
+  const expectedLocs = routes
+    .map((route) => `https://celticbytes.com${route}`)
+    .sort();
+  expect(sitemaps.map.locs).toHaveLength(expectedLocs.length);
+  expect(sitemaps.map.locs.slice().sort()).toEqual(expectedLocs);
 });
 
 for (const content of ["short", "empty", "long"]) {

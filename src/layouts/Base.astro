@@ -3,6 +3,7 @@ import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import "../styles/global.scss";
 import { i18n, DEFAULT_LANGUAGE, initialPageTitle } from "../i18n";
+import type { PageDescriptionKey } from "../i18n/types";
 
 interface Props {
   /** Static browser title, used as-is when no `titleKey` is given. */
@@ -13,10 +14,23 @@ interface Props {
    * language switches; the home page omits it and keeps the site meta title.
    */
   titleKey?: string;
-  description?: string;
+  /**
+   * Key of the page's own summary in `i18n.meta.pageDescriptions`. When
+   * present the meta description renders that page-specific text and
+   * follows language switches; the home page omits it and keeps the site
+   * meta description.
+   */
+  descriptionKey?: PageDescriptionKey;
 }
 
-const { title, titleKey, description = i18n.meta.description } = Astro.props;
+const { title, titleKey, descriptionKey } = Astro.props;
+
+// The initial (default-language) meta description resolves against the
+// initial dictionary, mirroring the title logic below: a page-specific
+// summary when the route declares a key, the site description otherwise.
+const description = descriptionKey
+  ? i18n.meta.pageDescriptions[descriptionKey]
+  : i18n.meta.description;
 
 // The frontmatter renders the initial (default-language) title through the
 // i18n service's initial-title helper: it resolves against the initial
@@ -33,7 +47,11 @@ const titleText = titleKey
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title data-i18n-page-title={titleKey}>{titleText}</title>
-    <meta name="description" content={description} />
+    <meta
+      name="description"
+      content={description}
+      data-i18n-page-description={descriptionKey}
+    />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

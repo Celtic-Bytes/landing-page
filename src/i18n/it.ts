@@ -2,9 +2,24 @@ import type { Translations } from "./types";
 
 export const it: Translations = {
   meta: {
-    title: "celticbytes — Software e applicazioni su misura",
+    title: "celticbytes — App gratuite e strumenti open source",
     description:
-      "Progettiamo e sviluppiamo soluzioni software e applicazioni su misura.",
+      "Scopri applicazioni desktop gratuite come Meovies e Ducktor, oltre a plugin per Opencode open source.",
+    pageDescriptions: {
+      about:
+        "Stephane, il programmatore dietro celticbytes, crea software libero e open source e lo condivide con il mondo.",
+      contact:
+        "Contatta Stephane, il creatore di celticbytes, tramite il suo profilo LinkedIn pubblico.",
+      faq: "Risposte su celticbytes: privacy e raccolta dati, perché alcune applicazioni includono annunci pubblicitari e dove Meovies salva i tuoi dati.",
+      meovies:
+        "Meovies organizza la tua biblioteca di film e serie sul tuo computer. Applicazione desktop gratuita, ancora in sviluppo.",
+      ducktor:
+        "Ducktor traduce e corregge l'ortografia con IA locale. Gratuita e open source; funziona offline una volta scaricato un modello.",
+      openaiUse:
+        "OpenAI Use è un plugin gratuito e open source per Opencode con un riepilogo d'uso di 30 giorni e tracciamento opzionale della quota ChatGPT.",
+      systemResources:
+        "System Resources è un plugin gratuito e open source per Opencode che mostra letture live di CPU, RAM, swap e GPU nel terminale.",
+    },
   },
   nav: {
     home: "Pagina iniziale di celticbytes",

@@ -4,8 +4,25 @@ export type Language = "en" | "es" | "fr" | "it" | "de";
 
 export interface Translations {
   meta: {
+    /** Site title, kept as the home page's browser title. */
     title: string;
+    /** Site description, kept as the home page's meta description. */
     description: string;
+    /**
+     * One concise, distinct meta description per non-home page, keyed by
+     * page. Routes declare their key through Base.astro's `descriptionKey`
+     * prop; the home page keeps `description`. Every claim must stay
+     * traceable to the page's own content.
+     */
+    pageDescriptions: {
+      about: string;
+      contact: string;
+      faq: string;
+      meovies: string;
+      ducktor: string;
+      openaiUse: string;
+      systemResources: string;
+    };
   };
   nav: {
     home: string;
@@ -372,3 +389,6 @@ export interface Translations {
     toggleToDark: string;
   };
 }
+
+/** Keys of `meta.pageDescriptions`: one per non-home route. */
+export type PageDescriptionKey = keyof Translations["meta"]["pageDescriptions"];

@@ -143,9 +143,25 @@ export function applyLanguage(language: Language): void {
     ? resolve(pageKey, translations[language])
     : undefined;
   document.title = pageTitle ? formatPageTitle(pageTitle) : meta.title;
-  document
-    .querySelector('meta[name="description"]')
-    ?.setAttribute("content", meta.description);
+
+  // The meta description follows the page like the title: a route that
+  // declares a page-description key re-renders its localized page-specific
+  // summary, and pages without a key (home) keep the localized site
+  // description. A missing key falls back to the site description instead
+  // of wiping it with a generic one.
+  const descriptionMeta = document.querySelector<HTMLMetaElement>(
+    'meta[name="description"]',
+  );
+  if (descriptionMeta) {
+    const descriptionKey = descriptionMeta.dataset.i18nPageDescription;
+    const pageDescription = descriptionKey
+      ? resolve(descriptionKey, meta.pageDescriptions)
+      : undefined;
+    descriptionMeta.setAttribute(
+      "content",
+      pageDescription ?? meta.description,
+    );
+  }
 
   window.dispatchEvent(
     new CustomEvent(I18N_CHANGE_EVENT, { detail: { language } }),

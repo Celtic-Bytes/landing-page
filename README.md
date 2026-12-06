@@ -6,7 +6,8 @@ Static website for [celticbytes](https://celticbytes.com), built with
 ## Setup
 
 Use an active [Node.js LTS release](https://nodejs.org/en/about/previous-releases)
-that satisfies `engines.node` in [package.json](package.json). npm is the only
+that satisfies `engines.node`, and an npm version that satisfies
+`engines.npm`, both defined in [package.json](package.json). npm is the only
 package manager used in this repository.
 
 ```sh
@@ -59,14 +60,29 @@ and [Playwright Test](https://playwright.dev/docs/running-tests).
   and served publicly at original quality;
   [public/robots.txt](public/robots.txt) and the page's advisory `noimageindex`
   meta only hint against crawling/indexing the image, with no copy prevention.
+- Every build generates the sitemap through the official
+  [@astrojs/sitemap integration](https://docs.astro.build/en/guides/integrations-guide/sitemap/),
+  configured in [astro.config.mjs](astro.config.mjs) with the production
+  `site` URL: `dist/` receives `sitemap-index.xml` plus one URL map listing
+  every route once as an absolute URL, without a trailing slash except for
+  the root. Builds alone update the sitemap, and
+  [public/robots.txt](public/robots.txt) declares
+  `Sitemap: https://celticbytes.com/sitemap-index.xml` for crawler
+  discovery. After deploying, confirm the host serves the generated XML and
+  each route's own content.
 - The Contact page links to the public LinkedIn profile while the site's own
   contact functionality is pending.
 - [src/layouts/Base.astro](src/layouts/Base.astro) provides page metadata, fonts,
   the shared header and footer, and preference initialization. It renders the
-  shared skip link as the first tab stop, targeting the main region, and the
-  browser title: non-home routes pass a `titleKey` and render
-  "Page | celticbytes", re-rendered on language switch; the home page keeps
-  the localized site title.
+  shared skip link as the first tab stop, targeting the main region, the
+  browser title and the meta description: non-home routes pass a `titleKey`
+  and a typed `descriptionKey` and render "Page | celticbytes" together with
+  the page's own summary from `meta.pageDescriptions`, both re-rendered on
+  language switch; the home page keeps the localized site title and
+  description. The initial HTML always carries the configured initial
+  language's metadata; switching language updates title and description
+  client-side on the same URL. Translated content has no separate crawlable
+  language URLs, so there are no language alternates to declare.
   The shared page grid fills at least the viewport height: the main region
   consumes unused space, while the footer keeps its natural height below the
   content. Long pages scroll normally; the footer is not fixed over them.
@@ -131,9 +147,10 @@ and [Playwright Test](https://playwright.dev/docs/running-tests).
 
 [e2e/site.spec.ts](e2e/site.spec.ts) covers language switching and persistence,
 browser language detection with its English fallback, invalid saved language
-values, the shared skip link, unique localized page titles and the narrow
-header's focus order, FAQ icon preservation and its hash navigation focusing
-the target headings, keyboard navigation,
+values, the shared skip link, unique localized page titles and per-page
+descriptions, the advisory `noimageindex`, the robots scope and the generated
+sitemap, the narrow header's focus order, FAQ icon preservation and its hash
+navigation focusing the target headings, keyboard navigation,
 mobile access to Software with its application links, the home product
 carousels with their dots and pause toggle and keyboard focus snapping a
 clipped card into view, About navigation, portrait and biography with the

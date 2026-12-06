@@ -1,2 +1,4 @@
 User-agent: *
 Disallow: /assets/stephane-portrait.jpg
+
+Sitemap: https://celticbytes.com/sitemap-index.xml
