@@ -35,6 +35,10 @@ import { i18n } from "../i18n";
     }
 
     &__link {
+      // 24 px minimum target (WCAG 2.5.8) while the links stay inline.
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
       color: color-mix(in srgb, var(--color-text) 72%, transparent);
       font-size: 0.9375rem;
       text-decoration: none;

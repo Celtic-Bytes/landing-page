@@ -2,15 +2,29 @@
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import "../styles/global.scss";
-import { i18n, DEFAULT_LANGUAGE } from "../i18n";
+import { i18n, DEFAULT_LANGUAGE, initialPageTitle } from "../i18n";
 
 interface Props {
+  /** Static browser title, used as-is when no `titleKey` is given. */
   title?: string;
+  /**
+   * Dictionary key of the localized page title (e.g. "footer.about"). When
+   * present the browser title renders as "Page | celticbytes" and follows
+   * language switches; the home page omits it and keeps the site meta title.
+   */
+  titleKey?: string;
   description?: string;
 }
 
-const { title = i18n.meta.title, description = i18n.meta.description } =
-  Astro.props;
+const { title, titleKey, description = i18n.meta.description } = Astro.props;
+
+// The frontmatter renders the initial (default-language) title through the
+// i18n service's initial-title helper: it resolves against the initial
+// dictionary (`i18n`) rather than `t()`, which reads the mutable runtime
+// language and is for browser-side code only.
+const titleText = titleKey
+  ? initialPageTitle(titleKey)
+  : (title ?? i18n.meta.title);
 ---
 
 <!doctype html>
@@ -18,7 +32,7 @@ const { title = i18n.meta.title, description = i18n.meta.description } =
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
+    <title data-i18n-page-title={titleKey}>{titleText}</title>
     <meta name="description" content={description} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -31,8 +45,15 @@ const { title = i18n.meta.title, description = i18n.meta.description } =
     <slot name="head" />
   </head>
   <body>
+    <!-- Bypass blocks (WCAG 2.4.1): first focusable element, visually hidden
+         until focused, then shown above the content. -->
+    <a class="skip-link" href="#main-content" data-i18n="skip.target">
+      {i18n.skip.target}
+    </a>
     <Header />
-    <main>
+    <!-- tabindex="-1" lets the skip link move focus here and keeps the next
+         Tab press inside the content instead of back in the header. -->
+    <main id="main-content" tabindex="-1">
       <slot />
     </main>
     <Footer />

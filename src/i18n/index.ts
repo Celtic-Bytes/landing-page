@@ -13,7 +13,7 @@ export interface LanguageMeta {
   code: Language;
   /** Short code shown in the switcher (e.g. "EN"). */
   label: string;
-  /** Native name, used as the accessible name of the switcher button. */
+  /** Native name, shown as the text of the switcher's listbox options. */
   nativeName: string;
   /** Path to the circular SVG flag (circle-flags, MIT), served from /flags/. */
   flagPath: string;
@@ -69,6 +69,37 @@ export function t(path: string): string {
   return resolve(path, translations[current]) ?? path;
 }
 
+/**
+ * Browser title of a non-home route: the localized page title followed by the
+ * invariant brand. Kept pure so the static render (Base.astro) and the live
+ * language switch (applyLanguage) produce the exact same string.
+ */
+export function formatPageTitle(pageTitle: string): string {
+  return `${pageTitle} | celticbytes`;
+}
+
+/**
+ * Browser title for the static (pre-JavaScript) render of a route that
+ * declares a page title key. Resolves against the initial dictionary only —
+ * the frontmatter must never read the mutable current-language state (that is
+ * what `t()` is for, at runtime) — so the served HTML already carries the
+ * default-language title before any script runs. Missing keys fall back to
+ * the site meta title, mirroring the live switch.
+ */
+export function initialPageTitle(pageTitleKey: string): string {
+  const title = resolve(pageTitleKey, i18n);
+  return title ? formatPageTitle(title) : i18n.meta.title;
+}
+
+/**
+ * Accessible name of the language switcher trigger. The visible language code
+ * comes first so the name contains the on-screen label (WCAG 2.5.3), followed
+ * by the translated purpose, e.g. "EN — Language" or "ES — Idioma".
+ */
+export function formatLanguageLabel(code: string, purpose: string): string {
+  return `${code} — ${purpose}`;
+}
+
 /** Re-render every `[data-i18n]` element plus page metadata for the given language. */
 export function applyLanguage(language: Language): void {
   if (!isSupportedLanguage(language)) return;
@@ -92,8 +123,26 @@ export function applyLanguage(language: Language): void {
     if (value !== undefined) el.setAttribute("aria-label", value);
   }
 
+  // Localized alt text of images (e.g. the About portrait). Only elements
+  // carrying the marker are touched, so decorative empty alts stay as they are.
+  for (const el of document.querySelectorAll<HTMLImageElement>(
+    "[data-i18n-alt]",
+  )) {
+    const key = el.dataset.i18nAlt;
+    if (!key) continue;
+    const value = resolve(key, translations[language]);
+    if (value !== undefined) el.alt = value;
+  }
+
   const meta = translations[language].meta;
-  document.title = meta.title;
+  // Routes that declare a page title key re-render "Page | celticbytes";
+  // every other page (home) keeps the localized site meta title.
+  const pageKey = document.querySelector<HTMLElement>("[data-i18n-page-title]")
+    ?.dataset.i18nPageTitle;
+  const pageTitle = pageKey
+    ? resolve(pageKey, translations[language])
+    : undefined;
+  document.title = pageTitle ? formatPageTitle(pageTitle) : meta.title;
   document
     .querySelector('meta[name="description"]')
     ?.setAttribute("content", meta.description);

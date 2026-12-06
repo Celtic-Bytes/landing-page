@@ -3,7 +3,7 @@ import Base from "../layouts/Base.astro";
 import { i18n } from "../i18n";
 ---
 
-<Base>
+<Base titleKey="meovies.title">
   <section class="meovies">
     <div class="container">
       <p class="meovies__warning" role="status">
@@ -301,14 +301,14 @@ import { i18n } from "../i18n";
     }
   }
 
+  // Entrance motion: translate only. No opacity stops — text fading in
+  // passes through low-contrast phases (WCAG 1.4.3).
   @keyframes meovies-rise {
     from {
-      opacity: 0;
       transform: translateY(14px);
     }
 
     to {
-      opacity: 1;
       transform: none;
     }
   }

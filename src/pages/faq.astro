@@ -12,10 +12,13 @@ const anchorId = (group: (typeof groups)[number], index: number): string =>
   `${group.id}-${index}`;
 ---
 
-<Base>
-  <section class="faq" id="top">
+<Base titleKey="faq.title">
+  <section class="faq">
     <div class="container">
-      <h1 class="faq__title" data-i18n="faq.title">
+      <!-- The #top anchor sits on the heading itself (tabindex -1) so the
+           native "Back to index" navigation scrolls here and focuses the
+           heading, and the next Tab continues at the first TOC link. -->
+      <h1 class="faq__title" id="top" tabindex="-1" data-i18n="faq.title">
         {i18n.faq.title}
       </h1>
 
@@ -57,9 +60,14 @@ const anchorId = (group: (typeof groups)[number], index: number): string =>
               {group.title}
             </h2>
             {group.items.map((item, i) => (
-              <div class="faq__item" id={anchorId(group, i)}>
+              <div class="faq__item">
+                {/* The question id sits on the heading (tabindex -1) so the
+                    native hash navigation focuses it; the hash values are
+                    unchanged. */}
                 <h3
                   class="faq__question"
+                  id={anchorId(group, i)}
+                  tabindex="-1"
                   data-i18n={`faq.groups.${g}.items.${i}.question`}
                 >
                   {item.question}
@@ -95,17 +103,6 @@ const anchorId = (group: (typeof groups)[number], index: number): string =>
     </div>
   </section>
 </Base>
-
-<script>
-  // The global smooth scroll is pleasant for index jumps, but going back to
-  // the top of a long page should be instant, so override it here.
-  document
-    .querySelector<HTMLAnchorElement>(".faq__back")
-    ?.addEventListener("click", (e) => {
-      e.preventDefault();
-      document.getElementById("top")?.scrollIntoView({ behavior: "auto" });
-    });
-</script>
 
 <style lang="scss">
   .faq {
@@ -187,7 +184,6 @@ const anchorId = (group: (typeof groups)[number], index: number): string =>
   .faq__item {
     padding-block: 1.5rem;
     border-top: 1px solid var(--color-line);
-    scroll-margin-block: 1rem;
 
     &:last-child {
       border-bottom: 1px solid var(--color-line);
@@ -198,6 +194,9 @@ const anchorId = (group: (typeof groups)[number], index: number): string =>
     margin: 0 0 0.5rem;
     font-size: 1.125rem;
     font-weight: 600;
+    // The question heading is the hash target of its TOC link: keep the
+    // same breathing room from the viewport edge as the old wrapper anchor.
+    scroll-margin-block: 1rem;
   }
 
   .faq__answer {
@@ -239,7 +238,8 @@ const anchorId = (group: (typeof groups)[number], index: number): string =>
         var(--color-accent) 45%,
         var(--color-line)
       );
-      color: var(--color-accent);
+      // Accent ink instead of the plain accent: readable on the light theme.
+      color: var(--color-accent-ink);
     }
   }
 </style>

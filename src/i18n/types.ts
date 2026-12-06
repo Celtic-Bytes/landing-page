@@ -15,6 +15,11 @@ export interface Translations {
     meovies: string;
     ducktor: string;
   };
+  /** Bypass blocks (WCAG 2.4.1): the link that skips past the header. */
+  skip: {
+    /** Visible text of the "skip to main content" link. */
+    target: string;
+  };
   hero: {
     title: string;
     lead: string;

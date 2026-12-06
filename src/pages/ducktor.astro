@@ -44,7 +44,7 @@ const platforms = i18n.ducktor.platforms.map((platform) => ({
 }));
 ---
 
-<Base>
+<Base titleKey="ducktor.title">
   <section class="ducktor">
     <div class="container ducktor__grid">
       <div class="ducktor__content">
@@ -541,14 +541,14 @@ const platforms = i18n.ducktor.platforms.map((platform) => ({
     }
   }
 
+  // Entrance motion: translate only. No opacity stops — text fading in
+  // passes through low-contrast phases (WCAG 1.4.3).
   @keyframes ducktor-rise {
     from {
-      opacity: 0;
       transform: translateY(14px);
     }
 
     to {
-      opacity: 1;
       transform: none;
     }
   }

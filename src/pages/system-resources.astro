@@ -24,7 +24,7 @@ const repositoryUrl = `https://github.com/${repository}`;
 const installCommand = `opencode plugin add 'github:${repository}#${releaseTag}'`;
 ---
 
-<Base>
+<Base titleKey="systemResources.title">
   <section class="system-resources">
     <div class="container system-resources__grid">
       <div class="system-resources__content">
@@ -478,15 +478,17 @@ const installCommand = `opencode plugin add 'github:${repository}#${releaseTag}'
     color: var(--color-text-muted);
   }
 
-  // The install command stays on one line and scrolls horizontally on
-  // narrow screens instead of breaking the page layout.
+  // The install command wraps on narrow screens instead of scrolling inside
+  // its box (WCAG 1.4.10 / 2.1.1); the DOM text stays exact, selectable and
+  // copyable — only the visual line breaking changes.
   .system-resources__code {
     margin: 0;
     padding: 1rem 1.25rem;
     border: 1px solid var(--color-line);
     border-radius: 10px;
     background-color: var(--color-surface);
-    overflow-x: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 
     code {
       font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -549,14 +551,14 @@ const installCommand = `opencode plugin add 'github:${repository}#${releaseTag}'
     }
   }
 
+  // Entrance motion: translate only. No opacity stops — text fading in
+  // passes through low-contrast phases (WCAG 1.4.3).
   @keyframes system-resources-rise {
     from {
-      opacity: 0;
       transform: translateY(14px);
     }
 
     to {
-      opacity: 1;
       transform: none;
     }
   }

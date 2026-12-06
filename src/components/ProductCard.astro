@@ -14,7 +14,12 @@ export interface ProductBadge {
 
 interface Props {
   href: string;
-  /** App name — a proper noun, not translated; also the accessible name. */
+  /**
+   * App name — a proper noun, not translated. It is the visible card
+   * heading, the first part of the link's content-derived accessible name,
+   * and the stable short label of the carousel dot (via
+   * `data-carousel-label`).
+   */
   name: string;
   tagline: string;
   /** Translation key of the tagline, applied on language switch. */
@@ -59,7 +64,11 @@ const {
 } = Astro.props;
 ---
 
-<a class="product-card" href={href} aria-label={name}>
+<!-- No aria-label: the accessible name is derived from the visible text
+     (name, tagline, badges, CTA) so it always includes what is on screen
+     (WCAG 2.5.3). data-carousel-label keeps the short proper-noun name for
+     the carousel dots. -->
+<a class="product-card" href={href} data-carousel-label={name}>
   <span
     class:list={[
       "product-card__logo",
@@ -139,7 +148,6 @@ const {
 <style lang="scss">
   // Three columns: logo | name + tagline + badges + CTA | screenshot.
   .product-card {
-    position: relative;
     display: grid;
     grid-template-columns: 120px minmax(0, 1fr) 240px;
     align-items: stretch;
@@ -154,33 +162,16 @@ const {
     transition: border-color 0.15s ease;
 
     // Hover: the card stays put so the carousel viewport's clipping can
-    // never crop its edge. A faint light sheen fades in from the top, the
-    // border takes a subtle accent tint and the CTA arrow nudges forward.
-    &::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      background: linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--color-text) 6%, transparent),
-        transparent 45%
-      );
-      opacity: 0;
-      transition: opacity 0.25s ease;
-      pointer-events: none;
-    }
-
+    // never crop its edge. No overlay sheen: a card-wide pseudo-element
+    // sits over the text and makes its contrast unverifiable by audit
+    // tools. The border tint and the CTA arrow nudge carry the feedback,
+    // and they never touch the text colors.
     &:hover {
       border-color: color-mix(
         in srgb,
         var(--color-accent) 35%,
         var(--color-line)
       );
-    }
-
-    &:hover::after {
-      opacity: 1;
     }
 
     &__logo {
@@ -245,7 +236,10 @@ const {
       display: inline-flex;
       align-items: center;
       gap: 0.35rem;
-      color: var(--color-accent);
+      // Accent ink instead of the plain accent: the small CTA text stays
+      // readable on both themes (the plain accent is too light on the
+      // light theme).
+      color: var(--color-accent-ink);
       font-size: 0.9rem;
       font-weight: 600;
     }
@@ -292,8 +286,18 @@ const {
     &__shot-label {
       font-size: 0.75rem;
       letter-spacing: 0.02em;
-      opacity: 0.8;
+      // No extra opacity: the muted color on the placeholder background
+      // already carries the label; dimming it would drop it below 4.5:1.
     }
+  }
+
+  // The carousel viewport clips its edges exactly at the card box, so an
+  // outset focus ring would be cut off: draw the ring just inside the card
+  // instead (WCAG 2.4.7 / 2.4.11). Specificity beats the global
+  // :focus-visible rule (2px accent ink, 3px outset).
+  .product-card:focus-visible {
+    outline: 2px solid var(--color-accent-ink);
+    outline-offset: -4px;
   }
 
   .badge {
@@ -386,7 +390,6 @@ const {
 
   @media (prefers-reduced-motion: reduce) {
     .product-card,
-    .product-card::after,
     .product-card__arrow {
       transition: none;
     }

@@ -14,6 +14,9 @@ export const de: Translations = {
     meovies: "Meovies",
     ducktor: "Ducktor",
   },
+  skip: {
+    target: "Zum Hauptinhalt springen",
+  },
   hero: {
     title: "Kostenlose Software für die Welt.",
     lead: "Wir entwerfen und entwickeln kostenlose Anwendungen mit allen Funktionen freigeschaltet, damit die Welt sie genießen kann.",

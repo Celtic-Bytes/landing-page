@@ -3,8 +3,14 @@
 // Custom accessible listbox (a native <select> cannot show images in its
 // options): a toggle button with the current flag + code, and a menu with one
 // option per language, each showing its circular SVG flag to the left of the
-// native name.
-import { i18n, supportedLanguages, DEFAULT_LANGUAGE } from "../i18n";
+// native name. The button's accessible name starts with the visible code and
+// is followed by the translated purpose (WCAG 2.5.3), e.g. "EN — Language".
+import {
+  i18n,
+  supportedLanguages,
+  DEFAULT_LANGUAGE,
+  formatLanguageLabel,
+} from "../i18n";
 
 const currentMeta =
   supportedLanguages.find((l) => l.code === DEFAULT_LANGUAGE) ??
@@ -17,8 +23,8 @@ const currentMeta =
     class="lang-switcher__btn"
     aria-haspopup="listbox"
     aria-expanded="false"
-    aria-label={i18n.nav.language}
-    data-i18n-aria-label="nav.language"
+    aria-label={formatLanguageLabel(currentMeta.label, i18n.nav.language)}
+    aria-controls="lang-switcher-menu"
   >
     <img
       class="lang-switcher__flag"
@@ -47,6 +53,7 @@ const currentMeta =
 
   <ul
     class="lang-switcher__menu"
+    id="lang-switcher-menu"
     role="listbox"
     aria-label={i18n.nav.language}
     data-i18n-aria-label="nav.language"
@@ -58,6 +65,7 @@ const currentMeta =
         role="option"
         aria-selected={lang.code === DEFAULT_LANGUAGE ? "true" : "false"}
         tabindex="-1"
+        lang={lang.code}
         data-lang={lang.code}
       >
         <img
@@ -182,10 +190,12 @@ const currentMeta =
 <script>
   import {
     I18N_CHANGE_EVENT,
+    formatLanguageLabel,
     getCurrentLanguage,
     isSupportedLanguage,
     setLanguage,
     supportedLanguages,
+    t,
   } from "../i18n";
 
   const root = document.querySelector<HTMLDivElement>(".lang-switcher");
@@ -210,9 +220,15 @@ const currentMeta =
       const meta = supportedLanguages.find(
         (l) => l.code === getCurrentLanguage(),
       );
-      if (!meta || !flagImg || !codeEl) return;
+      if (!meta || !flagImg || !codeEl || !btn) return;
       flagImg.src = meta.flagPath;
       codeEl.textContent = meta.label;
+      // Keep the accessible name in sync: visible code first, then the
+      // purpose in the current language (WCAG 2.5.3).
+      btn.setAttribute(
+        "aria-label",
+        formatLanguageLabel(meta.label, t("nav.language")),
+      );
       for (const o of options) {
         o.setAttribute("aria-selected", String(o.dataset.lang === meta.code));
       }

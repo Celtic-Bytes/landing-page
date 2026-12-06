@@ -62,7 +62,11 @@ and [Playwright Test](https://playwright.dev/docs/running-tests).
 - The Contact page links to the public LinkedIn profile while the site's own
   contact functionality is pending.
 - [src/layouts/Base.astro](src/layouts/Base.astro) provides page metadata, fonts,
-  the shared header and footer, and preference initialization.
+  the shared header and footer, and preference initialization. It renders the
+  shared skip link as the first tab stop, targeting the main region, and the
+  browser title: non-home routes pass a `titleKey` and render
+  "Page | celticbytes", re-rendered on language switch; the home page keeps
+  the localized site title.
   The shared page grid fills at least the viewport height: the main region
   consumes unused space, while the footer keeps its natural height below the
   content. Long pages scroll normally; the footer is not fixed over them.
@@ -75,6 +79,9 @@ and [Playwright Test](https://playwright.dev/docs/running-tests).
   constant speed on a seamless loop. The glide pauses on hover, on focus, when
   the user toggles it off, under `prefers-reduced-motion`, and while the page
   is hidden; the dots and a pause toggle keep manual navigation available.
+  Keyboard focus on a card the viewport edge clips snaps that card fully into
+  view (pointer focus never moves the track); each dot carries its card's
+  short product name from `data-carousel-label`.
 - [src/components/Notice.astro](src/components/Notice.astro) renders a static,
   non-interactive informational notice: a lightly tinted panel with a leading
   accent rule, an optional decorative icon slot and text-only title and
@@ -98,9 +105,10 @@ and [Playwright Test](https://playwright.dev/docs/running-tests).
   language metadata and default language. These files are the source of truth
   for supported languages.
 - Templates import `i18n` for the initial dictionary; browser code uses `t()` for
-  the active language. Mark text-only elements with `data-i18n` and accessible
-  labels with `data-i18n-aria-label`. Do not put a text marker around an icon or
-  other nested markup: translation replaces the element's text content.
+  the active language. Mark text-only elements with `data-i18n`, accessible
+  labels with `data-i18n-aria-label` and image alt text with `data-i18n-alt`.
+  Do not put a text marker around an icon or other nested markup: translation
+  replaces the element's text content.
 - [src/lib/storage.ts](src/lib/storage.ts) namespaces stored preferences;
   [src/lib/theme.ts](src/lib/theme.ts) manages the theme. Language and theme are
   restored from localStorage in the browser. With no valid stored language
@@ -123,13 +131,17 @@ and [Playwright Test](https://playwright.dev/docs/running-tests).
 
 [e2e/site.spec.ts](e2e/site.spec.ts) covers language switching and persistence,
 browser language detection with its English fallback, invalid saved language
-values, FAQ icon preservation, keyboard navigation,
+values, the shared skip link, unique localized page titles and the narrow
+header's focus order, FAQ icon preservation and its hash navigation focusing
+the target headings, keyboard navigation,
 mobile access to Software with its application links, the home product
-carousels, About navigation, portrait and biography with the inline brand,
-the Ducktor intro and download notices, the OpenAI Use and System Resources
-pages (opening paragraphs with their single brand link, display forms,
-informational notices, screenshots and install sections with the shared
-repository CTA, plus the Opencode logo theme swap on the page and the home
+carousels with their dots and pause toggle and keyboard focus snapping a
+clipped card into view, About navigation, portrait and biography with the
+inline brand, the Ducktor intro and download notices, the OpenAI Use and
+System Resources pages (opening paragraphs with their single brand link,
+display forms, informational notices, screenshots and install sections with
+the shared repository CTA — its command wrapping instead of scrolling on
+narrow screens — plus the Opencode logo theme swap on the page and the home
 card), the contact page's LinkedIn channel (the external request is
 intercepted so no availability is claimed) and footer layout with short,
 empty and long content. Extend these tests when changing the corresponding

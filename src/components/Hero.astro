@@ -90,13 +90,13 @@ import { i18n } from "../i18n";
     }
   }
 
+  // Entrance motion: translate only. No opacity stops — text fading in
+  // passes through low-contrast phases (WCAG 1.4.3).
   @keyframes rise {
     from {
-      opacity: 0;
       transform: translateY(14px);
     }
     to {
-      opacity: 1;
       transform: none;
     }
   }

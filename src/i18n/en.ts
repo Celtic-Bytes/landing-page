@@ -14,6 +14,9 @@ export const en: Translations = {
     meovies: "Meovies",
     ducktor: "Ducktor",
   },
+  skip: {
+    target: "Skip to main content",
+  },
   hero: {
     title: "Free software for the world.",
     lead: "We design and develop free applications with every feature unlocked so the world can enjoy them.",

@@ -1,11 +1,17 @@
 import { expect, test, type Page } from "@playwright/test";
-import { DEFAULT_LANGUAGE, supportedLanguages } from "../src/i18n";
+import {
+  DEFAULT_LANGUAGE,
+  formatLanguageLabel,
+  formatPageTitle,
+  supportedLanguages,
+} from "../src/i18n";
 import { de } from "../src/i18n/de";
 import { en } from "../src/i18n/en";
 import { es } from "../src/i18n/es";
 import { fr } from "../src/i18n/fr";
 import { it } from "../src/i18n/it";
 import type { Language, Translations } from "../src/i18n/types";
+import type { ProductId } from "../src/lib/products";
 
 const translations: Record<Language, Translations> = { en, es, fr, it, de };
 
@@ -32,6 +38,80 @@ async function expectPluginPageChrome(page: Page, descriptionSelector: string) {
   await expect(main).not.toContainText("OpenCode");
 }
 
+/** Escape literal text for use inside a RegExp. */
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Product card links inside the content. The cards carry no aria-label:
+ * their accessible name is derived from the visible text in document
+ * order, so it starts with the product name and can be required to
+ * include further visible strings (tagline, CTA). The aria-hidden clones
+ * stay out of the a11y tree, so exactly one link matches per product.
+ * Scoped to main so navigation links can never collide with product names.
+ */
+function productCardLink(page: Page, name: string, includes: string[] = []) {
+  const lookaheads = includes
+    .map((text) => `(?=.*${escapeRegExp(text)})`)
+    .join("");
+  return page.locator("main").getByRole("link", {
+    name: new RegExp(`^${escapeRegExp(name)}${lookaheads}`),
+  });
+}
+
+/**
+ * Contrast helpers over computed CSS colors ("rgb(r, g, b)" /
+ * "rgba(r, g, b, a)"): they turn the actually rendered colors into WCAG
+ * ratios, so assertions check real pixels rather than the tokens a rule
+ * happens to reference.
+ */
+function parseComputedColor(
+  color: string,
+): [red: number, green: number, blue: number, alpha: number] | null {
+  const match = color.match(
+    /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/,
+  );
+  if (!match) return null;
+  return [
+    Number(match[1]),
+    Number(match[2]),
+    Number(match[3]),
+    match[4] === undefined ? 1 : Number(match[4]),
+  ];
+}
+
+function relativeLuminance([red, green, blue]: [
+  number,
+  number,
+  number,
+  number,
+]): number {
+  const channel = (value: number) => {
+    const s = value / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  return (
+    0.2126 * channel(red) + 0.7152 * channel(green) + 0.0722 * channel(blue)
+  );
+}
+
+/** WCAG 2.x contrast ratio (1–21) between two computed colors. */
+function contrastRatio(foreground: string, background: string): number {
+  const fg = parseComputedColor(foreground);
+  const bg = parseComputedColor(background);
+  if (!fg || !bg) {
+    throw new Error(
+      `cannot parse colors for contrast: "${foreground}" / "${background}"`,
+    );
+  }
+  const [lighter, darker] =
+    relativeLuminance(fg) > relativeLuminance(bg) ? [fg, bg] : [bg, fg];
+  return (
+    (relativeLuminance(lighter) + 0.05) / (relativeLuminance(darker) + 0.05)
+  );
+}
+
 for (const language of supportedLanguages) {
   test(`translates FAQ into ${language.code} and restores it on reload`, async ({
     page,
@@ -49,9 +129,10 @@ for (const language of supportedLanguages) {
       "aria-label",
       dictionary.faq.toc,
     );
+    // The trigger keeps the visible code first in its accessible name.
     await expect(page.locator(".lang-switcher__btn")).toHaveAttribute(
       "aria-label",
-      dictionary.nav.language,
+      formatLanguageLabel(language.label, dictionary.nav.language),
     );
     await expect(page.locator(".faq__back svg")).toHaveCount(1);
 
@@ -63,6 +144,72 @@ for (const language of supportedLanguages) {
     await expect(page.locator(".faq__back svg")).toHaveCount(1);
   });
 }
+
+test("FAQ index and back links use native hash navigation and focus their targets", async ({
+  page,
+}) => {
+  // Instant scrolling keeps the assertions deterministic; the global rule
+  // already respects reduced motion.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/faq");
+  const dictionary = translations[DEFAULT_LANGUAGE];
+
+  // Every question id sits on its heading: the TOC targets are H3 elements
+  // (tabindex -1: focusable by the browser, no extra tab stop) and the
+  // #top anchor is the page heading. The hash values are unchanged.
+  const structure = await page.evaluate(() => {
+    const links = Array.from(
+      document.querySelectorAll<HTMLAnchorElement>(".faq__toc a"),
+    );
+    return {
+      topTag: document.getElementById("top")?.tagName,
+      questions: links.map((link) => {
+        const target = document.querySelector(link.hash);
+        return {
+          hash: link.hash,
+          tag: target?.tagName,
+          tabindex: target?.getAttribute("tabindex"),
+        };
+      }),
+    };
+  });
+  expect(structure.topTag).toBe("H1");
+  expect(structure.questions.length).toBeGreaterThan(0);
+  for (const question of structure.questions) {
+    expect(question.tag, `target of ${question.hash}`).toBe("H3");
+    expect(question.tabindex, `target of ${question.hash}`).toBe("-1");
+  }
+
+  const firstLink = page.locator(".faq__toc a").first();
+  const firstHash = (await firstLink.getAttribute("href"))!;
+  const firstHeading = page.locator(`h3${firstHash}`);
+  await expect(firstHeading).toHaveText((await firstLink.textContent())!);
+
+  // Keyboard activation performs the native navigation: the URL gains the
+  // fragment and the browser focuses the target heading.
+  await firstLink.focus();
+  await firstLink.press("Enter");
+  await expect(page).toHaveURL(
+    (url) =>
+      url.hash === firstHash && url.pathname.replace(/\/$/, "") === "/faq",
+  );
+  await expect(firstHeading).toBeFocused();
+
+  // The back link navigates natively to #top as well: the URL points at it
+  // and the page heading receives focus.
+  const back = page.locator(".faq__back");
+  await back.focus();
+  await back.press("Enter");
+  await expect(page).toHaveURL(/#top$/);
+  const topHeading = page.locator("h1#top");
+  await expect(topHeading).toBeFocused();
+  await expect(topHeading).toHaveText(dictionary.faq.title);
+
+  // The focused heading is not a tab stop: the next Tab continues at the
+  // first TOC link instead of restarting at the top of the document.
+  await page.keyboard.press("Tab");
+  await expect(firstLink).toBeFocused();
+});
 
 for (const stored of ["constructor", "toString", "__proto__", "xx"]) {
   test(`ignores invalid persisted language ${stored}`, async ({ page }) => {
@@ -133,9 +280,10 @@ test("detects browser language when no choice is stored", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     dictionary.faq.title,
   );
+  // Browser detection formats the trigger name the same way: code first.
   await expect(page.locator(".lang-switcher__btn")).toHaveAttribute(
     "aria-label",
-    dictionary.nav.language,
+    formatLanguageLabel("ES", dictionary.nav.language),
   );
   await expect(page.locator(".lang-switcher__code")).toHaveText("ES");
   await expect(page.locator('[data-lang="es"]')).toHaveAttribute(
@@ -282,7 +430,32 @@ test("Software navigation is accessible and supports keyboard dismissal", async 
   await expect(meovies).toBeFocused();
   await meovies.press("End");
   await expect(systemResources).toBeFocused();
-  // Escape from the new entry dismisses the menu and restores focus.
+
+  // Sequential Tab walks the links in order without closing the menu,
+  // Shift+Tab walks back, and Tab past the last entry leaves the menu and
+  // dismisses it (the old per-link Tab handler closed it prematurely).
+  await systemResources.press("Home");
+  await expect(meovies).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(ducktor).toBeFocused();
+  await expect(menu).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(openaiUse).toBeFocused();
+  await expect(menu).toBeVisible();
+  await page.keyboard.press("Shift+Tab");
+  await expect(ducktor).toBeFocused();
+  await expect(menu).toBeVisible();
+  await page.keyboard.press("End");
+  await expect(systemResources).toBeFocused();
+  // Tab past the last entry moves to the next nav link and dismisses it.
+  await page.keyboard.press("Tab");
+  await expect(page.locator(".site-nav > a[href='/about']")).toBeFocused();
+  await expect(menu).toBeHidden();
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+
+  // Escape from an entry dismisses the menu and restores focus.
+  await button.click();
+  await expect(menu).toBeVisible();
   await systemResources.press("Escape");
   await expect(menu).toBeHidden();
   await expect(button).toHaveAttribute("aria-expanded", "false");
@@ -433,6 +606,116 @@ test("Software navigation is accessible and supports keyboard dismissal", async 
   );
 });
 
+test("the skip link is the first tab stop and moves focus past the header", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const skip = page.locator(".skip-link");
+  await expect(skip).toHaveText(translations[DEFAULT_LANGUAGE].skip.target);
+
+  // At rest the link sits above the viewport edge; the first Tab reveals it.
+  const resting = (await skip.boundingBox())!;
+  expect(
+    resting.y + resting.height,
+    "the skip link must stay out of sight at rest",
+  ).toBeLessThanOrEqual(0);
+  await page.keyboard.press("Tab");
+  await expect(skip).toBeFocused();
+  const shown = (await skip.boundingBox())!;
+  expect(
+    shown.y,
+    "the focused skip link must be on screen",
+  ).toBeGreaterThanOrEqual(0);
+  expect(shown.height).toBeGreaterThan(0);
+
+  // Enter moves focus to the main region, and the next Tab continues inside
+  // the content instead of back in the header.
+  await page.keyboard.press("Enter");
+  await expect(page.locator("main")).toBeFocused();
+  await page.keyboard.press("Tab");
+  const insideMain = await page.evaluate(
+    () =>
+      document.querySelector("main")!.contains(document.activeElement) &&
+      !document.querySelector("header")!.contains(document.activeElement),
+  );
+  expect(insideMain, "Tab after the skip link must stay past the header").toBe(
+    true,
+  );
+});
+
+test("every route carries its own localized page title", async ({
+  page,
+  request,
+}) => {
+  // Static English titles: the home keeps the site meta title, every other
+  // route renders "Page | celticbytes".
+  const english: Array<[string, string]> = [
+    ["/", en.meta.title],
+    ["/about", formatPageTitle(en.footer.about)],
+    ["/contact", formatPageTitle(en.footer.contact)],
+    ["/faq", formatPageTitle(en.faq.title)],
+    ["/meovies", formatPageTitle(en.meovies.title)],
+    ["/ducktor", formatPageTitle(en.ducktor.title)],
+    ["/openai-use", formatPageTitle(en.openaiUse.title)],
+    ["/system-resources", formatPageTitle(en.systemResources.title)],
+  ];
+  for (const [url, title] of english) {
+    // The raw HTML already carries the initial title before any JavaScript
+    // runs: the static render resolves the title key from the initial
+    // dictionary, never from the mutable runtime language.
+    const html = await (await request.get(url)).text();
+    const initial = html.match(/<title[^>]*>([^<]*)<\/title>/);
+    expect(initial?.[1], `initial <title> of ${url}`).toBe(title);
+    await page.goto(url);
+    await expect(page).toHaveTitle(title);
+  }
+
+  // A manual choice localizes the title, the home keeps its meta title, and
+  // the choice survives other routes and reloads.
+  await page.goto("/faq");
+  await page.locator(".lang-switcher__btn").click();
+  await page.locator('[data-lang="es"]').click();
+  await expect(page).toHaveTitle(formatPageTitle(es.faq.title));
+  await page.goto("/");
+  await expect(page).toHaveTitle(es.meta.title);
+  await page.goto("/about");
+  await expect(page).toHaveTitle(formatPageTitle(es.footer.about));
+  await page.reload();
+  await expect(page).toHaveTitle(formatPageTitle(es.footer.about));
+});
+
+test("the narrow header stacks the brand above the nav without reordering focus", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const brand = (await page.locator(".site-header__brand").boundingBox())!;
+  const nav = (await page.locator(".site-nav").boundingBox())!;
+  const actions = (await page.locator(".site-header__actions").boundingBox())!;
+  const isNarrow = (page.viewportSize()?.width ?? 0) <= 640;
+
+  if (isNarrow) {
+    // The brand owns the full first row and the nav follows below it, so the
+    // tab order (brand → nav → actions) matches the visual order.
+    expect(nav.y, "the nav must sit below the brand").toBeGreaterThanOrEqual(
+      brand.y + brand.height - 1,
+    );
+    // The actions never float on the brand row above the nav (the old CSS
+    // order jumped focus upward); they share the nav row on the right or
+    // wrap to a row of their own below it.
+    expect(
+      actions.y,
+      "the actions must not sit on the brand row above the nav",
+    ).toBeGreaterThanOrEqual(brand.y + brand.height - 1);
+    if (actions.y < nav.y + nav.height) {
+      expect(actions.x).toBeGreaterThan(nav.x + nav.width);
+    }
+  } else {
+    // Desktop keeps brand, nav and actions on a single row.
+    expect(Math.abs(actions.y - nav.y)).toBeLessThan(nav.height);
+    expect(actions.x).toBeGreaterThan(nav.x + nav.width);
+  }
+});
+
 test("Ducktor notices sit above the download heading in both themes", async ({
   page,
 }) => {
@@ -567,6 +850,33 @@ test.describe("language selector over a conflicting browser language", () => {
     await button.press("ArrowDown");
     // The menu opens with the detected option focused.
     await expect(page.locator('[data-lang="es"]')).toBeFocused();
+    // The listbox keeps its translated label, the selection state and the
+    // native language of each option; the trigger name carries the visible
+    // code first and the translated purpose after it (WCAG 2.5.3).
+    await expect(menu).toHaveAttribute(
+      "aria-label",
+      translations["es"].nav.language,
+    );
+    await expect(page.locator('[data-lang="es"]')).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(page.locator('[data-lang="en"]')).toHaveAttribute(
+      "aria-selected",
+      "false",
+    );
+    await expect(page.locator('[data-lang="es"]')).toHaveAttribute(
+      "lang",
+      "es",
+    );
+    await expect(page.locator('[data-lang="en"]')).toHaveAttribute(
+      "lang",
+      "en",
+    );
+    await expect(button).toHaveAttribute(
+      "aria-label",
+      formatLanguageLabel("ES", translations["es"].nav.language),
+    );
     await page.keyboard.press("End");
     const lastLanguage = supportedLanguages[supportedLanguages.length - 1];
     await expect(
@@ -610,29 +920,40 @@ test("home shows the product carousels with the app cards", async ({
     }),
   ).toBeVisible();
 
-  const meovies = page.getByRole("link", { name: /Meovies/ });
+  // The card links carry no aria-label: their accessible names are derived
+  // from the visible text, so each query is anchored on the product name
+  // and requires the visible tagline and CTA inside the same name (WCAG
+  // 2.5.3). The aria-hidden clones stay out of the a11y tree, so exactly
+  // one link matches per product.
+  const cardIncludes = (id: ProductId) => [
+    dictionary.products[id].tagline,
+    dictionary.products.seeDetails,
+  ];
+  const meovies = productCardLink(page, "Meovies", cardIncludes("meovies"));
   await expect(meovies).toHaveCount(1);
   await expect(meovies).toHaveAttribute("href", "/meovies");
-  const ducktor = page.getByRole("link", { name: /Ducktor/ });
+  const ducktor = productCardLink(page, "Ducktor", cardIncludes("ducktor"));
   await expect(ducktor).toHaveCount(1);
   await expect(ducktor).toHaveAttribute("href", "/ducktor");
-  // The product name is a proper noun: the exact same string in every
-  // language, used as the card's accessible name and its carousel dot.
-  const openaiUse = page.getByRole("link", {
-    name: "OpenAI Use (Opencode plugin)",
-    exact: true,
-  });
+  // The plugin product names are proper nouns: the exact same string in
+  // every language, and the carousel dots keep them as their labels.
+  const openaiUse = productCardLink(
+    page,
+    "OpenAI Use (Opencode plugin)",
+    cardIncludes("openaiUse"),
+  );
   await expect(openaiUse).toHaveCount(1);
   await expect(openaiUse).toHaveAttribute("href", "/openai-use");
   await expect(openaiUse.locator(".product-card__tagline")).toHaveText(
     dictionary.products.openaiUse.tagline,
   );
   // The System Resources card sits right after the OpenAI Use one in the
-  // same carousel; its accessible name is the full page title.
-  const systemResources = page.getByRole("link", {
-    name: "System Resources (Opencode Plugin)",
-    exact: true,
-  });
+  // same carousel; its name starts with the full page title.
+  const systemResources = productCardLink(
+    page,
+    "System Resources (Opencode Plugin)",
+    cardIncludes("systemResources"),
+  );
   await expect(systemResources).toHaveCount(1);
   await expect(systemResources).toHaveAttribute("href", "/system-resources");
   await expect(systemResources.locator(".product-card__tagline")).toHaveText(
@@ -1148,15 +1469,167 @@ test("carousel dots and the pause toggle respond to the keyboard", async ({
   page,
 }) => {
   await useCarouselViewport(page);
-  await page.clock.install();
-  await page.goto("/");
-  await page.clock.runFor(500);
 
   const oss = page.locator(".carousel").nth(1);
   const pause = oss.locator(".carousel__pause");
+  const dotsGroup = oss.locator(".carousel__dots");
+
+  // Non-text contrast of the controls in both real themes (WCAG 1.4.11),
+  // measured from the actual computed colors: the active indicator and the
+  // inactive ring against the page background, and the pause outline at
+  // rest and on hover. The pressed state keeps its dark label on the
+  // accent fill, checked as text contrast below.
+  //
+  // The toggle is driven by the keyboard (the pattern the rest of this test
+  // uses) and every measurement waits out the 0.15 s color transitions:
+  // computed styles during a transition are interpolated values. Pressing
+  // the toggle also freezes the glide, so the dot states stay still while
+  // they are measured.
+  await page.goto("/");
+  for (const theme of ["light", "dark"] as const) {
+    await page.evaluate(
+      (stored) => window.localStorage.setItem("celticbytes.theme", stored),
+      theme,
+    );
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    // The dots are created by the carousel script after load.
+    await expect(dotsGroup.locator(".carousel__dot--active")).toBeVisible();
+
+    // Pressed first: it freezes the glide and gives the dark-label-on-fill
+    // pair to check (WCAG 1.4.3).
+    await pause.focus();
+    await pause.press("Enter");
+    await expect(pause).toHaveAttribute("aria-pressed", "true");
+    await page.waitForTimeout(250);
+    const pressed = await pause.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return { color: style.color, background: style.backgroundColor };
+    });
+    expect(
+      contrastRatio(pressed.color, pressed.background),
+      `pressed pause label on its fill in the ${theme} theme`,
+    ).toBeGreaterThanOrEqual(4.5);
+
+    // Dots: the track is frozen, so the indicator states are settled.
+    const measured = await page.evaluate(() => {
+      const root = document.querySelectorAll(".carousel")[1];
+      const active = root?.querySelector<HTMLElement>(".carousel__dot--active");
+      const inactive = root?.querySelector<HTMLElement>(
+        ".carousel__dot:not(.carousel__dot--active)",
+      );
+      if (!active || !inactive) return null;
+      // First opaque ancestor background: the dots and the toggle sit on
+      // the page background.
+      const backgroundOf = (el: Element): string => {
+        for (let node: Element | null = el; node; node = node.parentElement) {
+          const bg = getComputedStyle(node).backgroundColor;
+          const alpha = bg.match(/rgba?\(\d+,\s*\d+,\s*\d+,\s*([\d.]+)\)/);
+          if (!alpha || Number(alpha[1]) > 0) return bg;
+        }
+        return "rgb(255, 255, 255)";
+      };
+      const indicator = (el: Element) => getComputedStyle(el, "::after");
+      return {
+        activeFill: indicator(active).backgroundColor,
+        activeRing: indicator(active).borderTopColor,
+        inactiveRing: indicator(inactive).borderTopColor,
+        background: backgroundOf(active),
+      };
+    });
+    expect(measured, `carousel dots of the ${theme} theme`).not.toBeNull();
+    const m = measured!;
+    for (const [label, color] of [
+      ["active dot fill", m.activeFill],
+      ["active dot ring", m.activeRing],
+      ["inactive dot ring", m.inactiveRing],
+    ] as const) {
+      expect(
+        parseComputedColor(color)?.[3],
+        `${label} must be a solid color in the ${theme} theme`,
+      ).toBe(1);
+      expect(
+        contrastRatio(color, m.background),
+        `${label} contrast against the background in the ${theme} theme`,
+      ).toBeGreaterThanOrEqual(3);
+    }
+
+    // Release: the outline at rest stays above the same threshold.
+    await pause.press("Enter");
+    await expect(pause).toHaveAttribute("aria-pressed", "false");
+    await page.waitForTimeout(250);
+    const restBorder = await pause.evaluate(
+      (el) => getComputedStyle(el).borderTopColor,
+    );
+    expect(
+      contrastRatio(restBorder, m.background),
+      `pause outline at rest in the ${theme} theme`,
+    ).toBeGreaterThanOrEqual(3);
+
+    // Hover keeps the outline above the threshold too.
+    await pause.hover();
+    await page.waitForTimeout(250);
+    const hoverBorder = await pause.evaluate(
+      (el) => getComputedStyle(el).borderTopColor,
+    );
+    expect(
+      contrastRatio(hoverBorder, m.background),
+      `pause outline on hover in the ${theme} theme`,
+    ).toBeGreaterThanOrEqual(3);
+    await page.mouse.move(5, 5);
+  }
+
+  await page.clock.install();
+  await page.goto("/");
+  await page.clock.runFor(500);
   await expect(pause).toBeVisible();
   const blur = () =>
     page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+
+  // The toggle starts unpressed (its state is announced from the start)
+  // and keeps a 24 px minimum target (WCAG 2.5.8).
+  await expect(pause).toHaveAttribute("aria-pressed", "false");
+  const pauseBox = (await pause.boundingBox())!;
+  expect(pauseBox.width).toBeGreaterThanOrEqual(24);
+  expect(pauseBox.height).toBeGreaterThanOrEqual(24);
+
+  // The dots are created by the script without a scope attribute, so the
+  // component styles must still reach them: a real 24x24 target with a
+  // centered indicator — a ring when inactive, a larger filled disc for
+  // the current card. Stock browser buttons would fail these checks.
+  const activeDot = dotsGroup.locator(".carousel__dot").first();
+  const inactiveDot = dotsGroup.locator(".carousel__dot").nth(1);
+  for (const dot of [activeDot, inactiveDot]) {
+    const box = (await dot.boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(24);
+    expect(box.height).toBeGreaterThanOrEqual(24);
+  }
+  const dotStyles = await Promise.all(
+    [activeDot, inactiveDot].map((dot) =>
+      dot.evaluate((el) => {
+        const style = getComputedStyle(el);
+        const indicator = getComputedStyle(el, "::after");
+        return {
+          borderRadius: style.borderRadius,
+          backgroundColor: style.backgroundColor,
+          borderStyle: style.borderTopStyle,
+          indicatorContent: indicator.content,
+          indicatorWidth: parseFloat(indicator.width),
+        };
+      }),
+    ),
+  );
+  for (const style of dotStyles) {
+    expect(style.borderRadius).toContain("50%");
+    expect(style.backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    expect(style.borderStyle).toBe("none");
+    expect(style.indicatorContent).toBe('""');
+  }
+  // The current dot's indicator is larger than the inactive one: the
+  // state reads from size, not color alone (WCAG 1.4.1).
+  expect(dotStyles[0].indicatorWidth).toBeGreaterThan(
+    dotStyles[1].indicatorWidth,
+  );
 
   // Dots: focus + Enter selects the card and marks the dot current.
   const secondDot = oss
@@ -1191,6 +1664,71 @@ test("carousel dots and the pause toggle respond to the keyboard", async ({
   await page.clock.runFor(2000);
   const r1 = await sampleTrack(page, 1);
   expectPace(r0.x - r1.x, r1.t - r0.t, "resumed after the toggle");
+});
+
+test("tabbing onto a partly clipped card snaps it fully into view with an inset focus ring", async ({
+  page,
+}) => {
+  // A frozen track keeps the geometry exact: the lower carousel overflows at
+  // 1200 px (three cards of 630 px + 20 px gaps), so at phase 0 the first
+  // card (Ducktor) sits centered and the second (OpenAI Use) hangs over the
+  // right edge.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.goto("/");
+
+  // Wait for the carousel script to have laid the track out (transform set)
+  // and for the precondition: the OpenAI Use original straddles the right
+  // viewport edge. Plain waitForFunction — no virtual clock is installed.
+  await page.waitForFunction(() => {
+    const root = document.querySelectorAll(".carousel")[1];
+    const track = root?.querySelector<HTMLElement>(".carousel__track");
+    const viewport = root?.querySelector<HTMLElement>(".carousel__viewport");
+    if (!track || !viewport || !track.style.transform) return false;
+    const card = track.querySelector<HTMLElement>(
+      'a.product-card:not([aria-hidden])[href="/openai-use"]',
+    );
+    if (!card) return false;
+    const cardRect = card.getBoundingClientRect();
+    const vpRect = viewport.getBoundingClientRect();
+    return cardRect.left < vpRect.right && cardRect.right > vpRect.right;
+  });
+
+  // The clones share the same href, so the original selector must exclude
+  // them; only originals are tabbable anyway.
+  const ducktor = page.locator(
+    'main a.product-card:not([aria-hidden])[href="/ducktor"]',
+  );
+  const openaiUse = page.locator(
+    'main a.product-card:not([aria-hidden])[href="/openai-use"]',
+  );
+  await ducktor.focus();
+  // Keyboard focus on the partly clipped card snaps the track so the card
+  // sits fully inside the viewport (WCAG 2.4.7 / 2.4.11).
+  await page.keyboard.press("Tab");
+  await expect(openaiUse).toBeFocused();
+
+  const state = await openaiUse.evaluate((el) => {
+    const viewport = el.closest<HTMLElement>(".carousel__viewport")!;
+    const cardRect = el.getBoundingClientRect();
+    const vpRect = viewport.getBoundingClientRect();
+    const style = getComputedStyle(el);
+    return {
+      left: cardRect.left - vpRect.left,
+      right: cardRect.right - vpRect.left,
+      vpW: vpRect.width,
+      outlineStyle: style.outlineStyle,
+      outlineWidth: parseFloat(style.outlineWidth),
+      outlineOffset: parseFloat(style.outlineOffset),
+    };
+  });
+  expect(state.left).toBeGreaterThanOrEqual(-1);
+  expect(state.right).toBeLessThanOrEqual(state.vpW + 1);
+  // The viewport clips exactly at the card box, so the ring is drawn just
+  // inside the card instead of around it.
+  expect(state.outlineStyle).toBe("solid");
+  expect(state.outlineWidth).toBeGreaterThanOrEqual(2);
+  expect(state.outlineOffset).toBeLessThan(0);
 });
 
 test("an explicit pause survives hover, focus and a reflow", async ({
@@ -1446,10 +1984,7 @@ test("openai-use page is reached from the home card and shows its content", asyn
   // Reach the card through the carousel with the keyboard: focusing its dot
   // also pauses the auto-advance, then Enter selects it.
   const oss = page.locator(".carousel").nth(1);
-  const card = page.getByRole("link", {
-    name: "OpenAI Use (Opencode plugin)",
-    exact: true,
-  });
+  const card = productCardLink(page, "OpenAI Use (Opencode plugin)");
   const dotsGroup = oss.locator(".carousel__dots");
   if (await dotsGroup.isVisible()) {
     const dot = dotsGroup.locator(
@@ -1976,24 +2511,18 @@ for (const language of supportedLanguages) {
       dictionary.products.forDevelopers,
     ]);
     await expect(
-      page
-        .getByRole("link", {
-          name: "OpenAI Use (Opencode plugin)",
-          exact: true,
-        })
-        .locator(".product-card__tagline"),
+      productCardLink(page, "OpenAI Use (Opencode plugin)").locator(
+        ".product-card__tagline",
+      ),
     ).toHaveText(dictionary.products.openaiUse.tagline);
 
     // The requested Spanish card wording, hardcoded (not an echo of the
     // dictionary).
     if (language.code === "es") {
       await expect(
-        page
-          .getByRole("link", {
-            name: "OpenAI Use (Opencode plugin)",
-            exact: true,
-          })
-          .locator(".product-card__tagline"),
+        productCardLink(page, "OpenAI Use (Opencode plugin)").locator(
+          ".product-card__tagline",
+        ),
       ).toHaveText(
         "Plugin para Opencode que muestra el consumo en tiempo real de tu suscripción de OpenAI (ChatGPT).",
       );
@@ -2064,9 +2593,10 @@ test("theme toggle swaps the Opencode logo on the page and the home card", async
 
   // The preference persists and the home card shows its light logo file.
   await page.goto("/");
-  const cardLogo = page
-    .getByRole("link", { name: "OpenAI Use (Opencode plugin)" })
-    .locator(".product-card__logo");
+  const cardLogo = productCardLink(
+    page,
+    "OpenAI Use (Opencode plugin)",
+  ).locator(".product-card__logo");
   await expect(
     cardLogo.locator(
       "img.product-card__logo-img:not(.product-card__logo-img--alt)",
@@ -2082,9 +2612,7 @@ test("reaches the OpenAI Use page from the home card without horizontal overflow
 }) => {
   await page.goto("/");
   const oss = page.locator(".carousel").nth(1);
-  const card = page.getByRole("link", {
-    name: "OpenAI Use (Opencode plugin)",
-  });
+  const card = productCardLink(page, "OpenAI Use (Opencode plugin)");
   const dotsGroup = oss.locator(".carousel__dots");
   if (await dotsGroup.isVisible()) {
     await dotsGroup
@@ -2108,6 +2636,56 @@ test("reaches the OpenAI Use page from the home card without horizontal overflow
   }
 });
 
+test("plugin install commands wrap instead of scrolling at 320 px", async ({
+  page,
+}) => {
+  // Narrowest realistic phone: the install command must wrap inside its box
+  // instead of becoming a horizontally scrollable region (WCAG 1.4.10 /
+  // 2.1.1), and the page must not scroll horizontally.
+  await page.setViewportSize({ width: 320, height: 800 });
+  const commands = [
+    {
+      url: "/openai-use",
+      selector: ".openai-use__code",
+      text: "opencode plugin add 'github:Celtic-Bytes/gpt-use-plugin#v0.3.0'",
+    },
+    {
+      url: "/system-resources",
+      selector: ".system-resources__code",
+      text: "opencode plugin add 'github:Celtic-Bytes/system-resources-plugin#v0.1.0'",
+    },
+  ];
+  for (const { url, selector, text } of commands) {
+    await page.goto(url);
+    const pre = page.locator(`main ${selector}`);
+    await expect(pre).toHaveCount(1);
+    const state = await pre.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {
+        text: el.textContent,
+        whiteSpace: style.whiteSpace,
+        scrollWidth: el.scrollWidth,
+        clientWidth: el.clientWidth,
+        pageOverflow:
+          Math.max(
+            document.documentElement.scrollWidth,
+            document.body.scrollWidth,
+          ) - document.documentElement.clientWidth,
+      };
+    });
+    // The DOM text stays exact: wrapping is visual only.
+    expect(state.text).toBe(text);
+    expect(state.whiteSpace).toBe("pre-wrap");
+    // No horizontal scrolling inside the box...
+    expect(state.scrollWidth).toBeLessThanOrEqual(state.clientWidth + 1);
+    // ...and none on the page either.
+    expect(
+      state.pageOverflow,
+      `horizontal overflow on ${url}`,
+    ).toBeLessThanOrEqual(0);
+  }
+});
+
 test("reaches the System Resources page from the home card and shows its content", async ({
   page,
 }) => {
@@ -2117,10 +2695,7 @@ test("reaches the System Resources page from the home card and shows its content
   // the auto-advance, then Enter on the card opens the page.
   await page.goto("/");
   const oss = page.locator(".carousel").nth(1);
-  const card = page.getByRole("link", {
-    name: "System Resources (Opencode Plugin)",
-    exact: true,
-  });
+  const card = productCardLink(page, "System Resources (Opencode Plugin)");
   const dotsGroup = oss.locator(".carousel__dots");
   if (await dotsGroup.isVisible()) {
     const dot = dotsGroup.locator(
@@ -2381,12 +2956,10 @@ test("theme toggle swaps the Opencode logo on the System Resources page and the 
 
   // The preference persists and the home card shows its light logo file.
   await page.goto("/");
-  const cardLogo = page
-    .getByRole("link", {
-      name: "System Resources (Opencode Plugin)",
-      exact: true,
-    })
-    .locator(".product-card__logo");
+  const cardLogo = productCardLink(
+    page,
+    "System Resources (Opencode Plugin)",
+  ).locator(".product-card__logo");
   await expect(
     cardLogo.locator(
       "img.product-card__logo-img:not(.product-card__logo-img--alt)",
@@ -2452,12 +3025,9 @@ test("translates the System Resources page and its home card into Spanish", asyn
 
   await page.goto("/");
   await expect(
-    page
-      .getByRole("link", {
-        name: "System Resources (Opencode Plugin)",
-        exact: true,
-      })
-      .locator(".product-card__tagline"),
+    productCardLink(page, "System Resources (Opencode Plugin)").locator(
+      ".product-card__tagline",
+    ),
   ).toHaveText(dictionary.products.systemResources.tagline);
 });
 
@@ -2795,6 +3365,11 @@ test("translates about and contact into Spanish and persists the choice", async 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     dictionary.footer.about,
   );
+  // The portrait alt is localized too, not left at the static English one.
+  await expect(page.locator("img.content-page__portrait")).toHaveAttribute(
+    "alt",
+    dictionary.about.portraitAlt,
+  );
   await expect(page.locator(".site-nav a[href='/about']")).toHaveText(
     dictionary.footer.about,
   );
@@ -2847,6 +3422,11 @@ test("translates about and contact into Spanish and persists the choice", async 
   // (inherited size, accent) persists.
   await page.goto("/about");
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  // The localized portrait alt survives the persisted choice on a fresh load.
+  await expect(page.locator("img.content-page__portrait")).toHaveAttribute(
+    "alt",
+    dictionary.about.portraitAlt,
+  );
   await expect(page.locator(".content-page__body p").nth(1)).toHaveText(
     `${dictionary.about.intro.beforeBrand}celticbytes${dictionary.about.intro.afterBrand}`,
   );

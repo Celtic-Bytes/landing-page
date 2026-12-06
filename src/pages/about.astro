@@ -4,7 +4,7 @@ import Wordmark from "../components/Wordmark.astro";
 import { i18n } from "../i18n";
 ---
 
-<Base>
+<Base titleKey="footer.about">
   <!-- Discourage indexing of the embedded portrait, not of the page itself. -->
   <meta slot="head" name="robots" content="noimageindex" />
   <section class="content-page">
@@ -16,6 +16,7 @@ import { i18n } from "../i18n";
         class="content-page__portrait"
         src="/assets/stephane-portrait.jpg"
         alt={i18n.about.portraitAlt}
+        data-i18n-alt="about.portraitAlt"
         width="526"
         height="534"
         draggable="false"

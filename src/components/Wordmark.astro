@@ -33,7 +33,9 @@ const { href = "/", inline = false } = Astro.props;
 
     em {
       font-style: normal;
-      color: var(--color-accent);
+      // The accent ink keeps the brand readable on both themes (the plain
+      // accent falls below 4.5:1 on the light background).
+      color: var(--color-accent-ink);
     }
 
     // Running-text mode: the brand follows the size of the surrounding

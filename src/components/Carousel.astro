@@ -40,6 +40,7 @@ const { label, labelKey, pauseLabel, pauseLabelKey } = Astro.props;
     <button
       type="button"
       class="carousel__pause"
+      aria-pressed="false"
       data-i18n={pauseLabelKey}
       hidden
     >
@@ -55,6 +56,12 @@ const { label, labelKey, pauseLabel, pauseLabelKey } = Astro.props;
   const SPEED_PX_PER_S = 24;
   /** A frame delta larger than this is clamped so a long stall never causes a catch-up leap. */
   const MAX_FRAME_MS = 100;
+  /**
+   * A focused card counts as inside the viewport when it stays within this
+   * many px of both viewport edges; anything else (even a partly clipped
+   * card) is snapped fully into view (WCAG 2.4.7 / 2.4.11).
+   */
+  const VIEWPORT_EDGE_TOLERANCE_PX = 2;
 
   interface CarouselParts {
     root: HTMLElement;
@@ -168,14 +175,17 @@ const { label, labelKey, pauseLabel, pauseLabelKey } = Astro.props;
     let lastNow: number | null = null;
     let activeDot = -1;
 
-    // One dot per original card, labeled with the card's accessible name.
+    // One dot per original card, labeled with a short, stable product name:
+    // the dedicated data attribute set by the card component, falling back
+    // to its accessible label or the start of its text for generic slots.
     const dotButtons: HTMLButtonElement[] = cards.map((card) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "carousel__dot";
       btn.setAttribute(
         "aria-label",
-        card.getAttribute("aria-label") ??
+        card.getAttribute("data-carousel-label") ??
+          card.getAttribute("aria-label") ??
           (card.textContent ?? "").trim().slice(0, 40),
       );
       dots.append(btn);
@@ -278,18 +288,25 @@ const { label, labelKey, pauseLabel, pauseLabelKey } = Astro.props;
     root.addEventListener("focusin", (event) => {
       focused = true;
       stopLoop();
-      // Keyboard focus on a clipped original: bring that original into view.
-      // Pointer focus (a visible card click) must never move the track.
+      // Keyboard focus on an original the viewport edge cuts off — even
+      // only partly — brings that original fully into view (WCAG 2.4.7 /
+      // 2.4.11). Pointer focus (a visible card click) must never move the
+      // track, and a static (non-overflowing) carousel never snaps.
       const card = (event.target as HTMLElement).closest<HTMLElement>(
         ".product-card",
       );
-      if (card && cards.includes(card) && card.matches(":focus-visible")) {
+      if (
+        card &&
+        cards.includes(card) &&
+        m?.moving &&
+        card.matches(":focus-visible")
+      ) {
         const cardRect = card.getBoundingClientRect();
         const vpRect = viewport.getBoundingClientRect();
         const clipped =
-          cardRect.right <= vpRect.left + 1 ||
-          cardRect.left >= vpRect.right - 1;
-        if (clipped && m) setPhase(cards.indexOf(card) * m.unit);
+          cardRect.left < vpRect.left - VIEWPORT_EDGE_TOLERANCE_PX ||
+          cardRect.right > vpRect.right + VIEWPORT_EDGE_TOLERANCE_PX;
+        if (clipped) setPhase(cards.indexOf(card) * m.unit);
       }
     });
     root.addEventListener("focusout", (event) => {
@@ -388,21 +405,9 @@ const { label, labelKey, pauseLabel, pauseLabelKey } = Astro.props;
       // cards would widen the whole section and overflow the page instead
       // of scrolling inside the viewport.
       contain: inline-size;
-      // Soft edges so cards entering/leaving the full-bleed strip fade out.
-      -webkit-mask-image: linear-gradient(
-        90deg,
-        transparent,
-        #000 56px,
-        #000 calc(100% - 56px),
-        transparent
-      );
-      mask-image: linear-gradient(
-        90deg,
-        transparent,
-        #000 56px,
-        #000 calc(100% - 56px),
-        transparent
-      );
+      // No edge fade mask: fading the strip edges dims the cards and the
+      // focus ring and leaves their contrast unverifiable, so the strip
+      // keeps a hard, fully opaque edge.
     }
 
     &__track {
@@ -417,23 +422,25 @@ const { label, labelKey, pauseLabel, pauseLabelKey } = Astro.props;
       align-items: center;
     }
 
-    &__dots {
-      flex: 1;
-      display: flex;
-      justify-content: center;
-      gap: 10px;
-      margin-top: 1.25rem;
-
-      &[hidden] {
-        display: none;
-      }
-    }
-
     &__pause {
       margin-top: 1.25rem;
       margin-left: auto;
+      // 24 px minimum hit area (WCAG 2.5.8) for the small toggle.
+      display: inline-flex;
+      // An author `display` rule outranks the UA `[hidden]` rule, so the
+      // hidden attribute needs this guard again (the toggle is hidden while
+      // the track cannot glide, e.g. under reduced motion).
+      &[hidden] {
+        display: none;
+      }
+      align-items: center;
+      justify-content: center;
+      min-height: 24px;
       padding: 0.2rem 0.7rem;
-      border: 1px solid var(--color-line);
+      // The outline must stay identifiable on the page background (WCAG
+      // 1.4.11, 3:1): the faint hairline token is not enough, the muted
+      // text token is.
+      border: 1px solid var(--color-text-muted);
       border-radius: 999px;
       background-color: transparent;
       color: var(--color-text-muted);
@@ -448,13 +455,11 @@ const { label, labelKey, pauseLabel, pauseLabelKey } = Astro.props;
         color 0.15s ease,
         background-color 0.15s ease;
 
+      // Hover keeps the outline above the 3:1 threshold too: a translucent
+      // tint of the muted token would dilute it below it on white.
       &:hover {
         color: var(--color-text);
-        border-color: color-mix(
-          in srgb,
-          var(--color-text-muted) 60%,
-          transparent
-        );
+        border-color: var(--color-text);
       }
 
       &[aria-pressed="true"] {
@@ -464,33 +469,73 @@ const { label, labelKey, pauseLabel, pauseLabelKey } = Astro.props;
       }
     }
 
-    &__dot {
-      width: 9px;
-      height: 9px;
-      padding: 0;
-      border: none;
-      border-radius: 50%;
-      background-color: color-mix(
-        in srgb,
-        var(--color-text-muted) 35%,
-        transparent
-      );
-      cursor: pointer;
-      transition:
-        background-color 0.15s ease,
-        transform 0.15s ease;
+    &__dots {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 1.25rem;
 
-      &:hover {
-        background-color: color-mix(
-          in srgb,
-          var(--color-text-muted) 60%,
-          transparent
-        );
+      &[hidden] {
+        display: none;
       }
 
-      &--active {
-        background-color: var(--color-accent);
-        transform: scale(1.2);
+      // The dots are created by the script below, so they carry no Astro
+      // scope attribute: a plain `&__dot` rule would never match them.
+      // Target them through this static ancestor and :global() instead,
+      // which keeps the styles inside the component.
+      :global(.carousel__dot) {
+        // A real 24x24 px target (WCAG 2.5.8) with a small high-contrast
+        // indicator centered in it: a thin ring when inactive, a larger
+        // filled disc for the current card — the state reads from shape and
+        // size, not from color alone (WCAG 1.4.1).
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        border: none;
+        border-radius: 50%;
+        background-color: transparent;
+        cursor: pointer;
+
+        &::after {
+          content: "";
+          width: 9px;
+          height: 9px;
+          border: 2px solid var(--color-text-muted);
+          border-radius: 50%;
+          background-color: transparent;
+          transition:
+            width 0.15s ease,
+            height 0.15s ease,
+            background-color 0.15s ease,
+            border-color 0.15s ease;
+        }
+
+        &:hover::after {
+          border-color: var(--color-text);
+        }
+      }
+
+      // The current card's dot: a larger filled disc (the script toggles
+      // this class together with aria-current). The accent ink, not the
+      // plain accent: the indicator must keep 3:1 against the page
+      // background in both themes (WCAG 1.4.11) — the plain accent is
+      // only 2.2:1 on white.
+      :global(.carousel__dot--active)::after {
+        width: 13px;
+        height: 13px;
+        border-color: var(--color-accent-ink);
+        background-color: var(--color-accent-ink);
+      }
+
+      // The dot's size/foreground change is instantaneous under reduced
+      // motion: the transition there is decorative animation (WCAG 2.3.3).
+      @media (prefers-reduced-motion: reduce) {
+        :global(.carousel__dot)::after {
+          transition: none;
+        }
       }
     }
   }
