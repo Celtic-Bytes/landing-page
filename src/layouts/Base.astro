@@ -40,7 +40,9 @@ const { title = i18n.meta.title, description = i18n.meta.description } =
       import { initI18n } from "../i18n";
       import { initTheme } from "../lib/theme";
 
-      // Restore the persisted theme and language (if any) on page load.
+      // Restore the persisted theme and language on page load. A valid stored
+      // choice wins; otherwise the browser language is detected, falling back
+      // to the default language.
       initTheme();
       initI18n();
     </script>

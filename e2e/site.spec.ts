@@ -85,6 +85,150 @@ for (const stored of ["constructor", "toString", "__proto__", "xx"]) {
   });
 }
 
+// Browser language preferences simulated before the page scripts run, so the
+// detection tests drive the browser input with explicit, ordered values
+// regardless of the host machine's locale.
+type BrowserPreferences = {
+  /** Replacement for navigator.languages; omitted means "unavailable". */
+  languages?: string[];
+  /** Replacement for navigator.language. */
+  language?: string;
+  /** Makes reading the preferences throw instead of returning a value. */
+  throwOnRead?: boolean;
+};
+
+async function applyBrowserPreferences(
+  page: Page,
+  preferences: BrowserPreferences,
+): Promise<void> {
+  await page.addInitScript((config: BrowserPreferences) => {
+    const define = (name: string, value: unknown): void => {
+      Object.defineProperty(navigator, name, {
+        get: () => {
+          if (config.throwOnRead) {
+            throw new Error("browser preferences unavailable");
+          }
+          return value;
+        },
+        configurable: true,
+      });
+    };
+    define("languages", config.languages);
+    define("language", config.language);
+  }, preferences);
+}
+
+test("detects browser language when no choice is stored", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  // Ordered browser preferences: the first is unsupported and the next is a
+  // supported regional tag with mixed case, so the second one must win.
+  await applyBrowserPreferences(page, {
+    languages: ["pt-BR", "ES-mx", "fr-CA"],
+  });
+  await page.goto("/faq");
+
+  const dictionary = translations["es"];
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    dictionary.faq.title,
+  );
+  await expect(page.locator(".lang-switcher__btn")).toHaveAttribute(
+    "aria-label",
+    dictionary.nav.language,
+  );
+  await expect(page.locator(".lang-switcher__code")).toHaveText("ES");
+  await expect(page.locator('[data-lang="es"]')).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  // The nested FAQ icon survives the automatic switch.
+  await expect(page.locator(".faq__back svg")).toHaveCount(1);
+  // Automatic detection never persists; only an explicit choice does.
+  expect(
+    await page.evaluate(() => localStorage.getItem("celticbytes.lang")),
+  ).toBeNull();
+  expect(errors).toEqual([]);
+});
+
+test("falls back to browser detection when the stored language is invalid", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("celticbytes.lang", "xx");
+  });
+  await applyBrowserPreferences(page, { languages: ["es-MX"] });
+  await page.goto("/faq");
+  const dictionary = translations["es"];
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    dictionary.faq.title,
+  );
+});
+
+// Proportional fallback coverage: each case simulates the browser language
+// preferences and expects the resulting language without page errors. The
+// English cases intentionally keep the untouched static default HTML; opening
+// the selector afterwards proves the scripts ran and it remains functional.
+const browserLanguageFallbacks: Array<{
+  name: string;
+  preferences: BrowserPreferences;
+  expected: Language;
+}> = [
+  {
+    name: "falls back to navigator.language when the preference list is empty",
+    preferences: { languages: [], language: "fr-CA" },
+    expected: "fr",
+  },
+  {
+    name: "falls back to navigator.language when the preference list is unavailable",
+    preferences: { language: "de-DE" },
+    expected: "de",
+  },
+  {
+    name: "skips malformed entries and detects a later supported language",
+    preferences: {
+      languages: ["not a locale", "", "de-DE"],
+      language: "de-DE",
+    },
+    expected: "de",
+  },
+  {
+    name: "stays English when every browser preference is unsupported",
+    preferences: { languages: ["pt-BR", "xx-YY"], language: "pt-BR" },
+    expected: DEFAULT_LANGUAGE,
+  },
+  {
+    name: "stays English when every browser preference is malformed",
+    preferences: { languages: ["not a locale", ""], language: "not a locale" },
+    expected: DEFAULT_LANGUAGE,
+  },
+  {
+    name: "stays English without errors when browser preferences cannot be read",
+    preferences: { throwOnRead: true },
+    expected: DEFAULT_LANGUAGE,
+  },
+];
+
+for (const fallback of browserLanguageFallbacks) {
+  test(`${fallback.name}`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await applyBrowserPreferences(page, fallback.preferences);
+    await page.goto("/faq");
+    await expect(page.locator("html")).toHaveAttribute(
+      "lang",
+      fallback.expected,
+    );
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      translations[fallback.expected].faq.title,
+    );
+    await page.locator(".lang-switcher__btn").click();
+    await expect(page.locator(".lang-switcher__menu")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}
+
 test("Software navigation is accessible and supports keyboard dismissal", async ({
   page,
 }) => {
@@ -407,31 +551,47 @@ test("Ducktor notices sit above the download heading in both themes", async ({
   ).toBe(true);
 });
 
-test("language selector supports keyboard selection and dismissal", async ({
-  page,
-}) => {
-  await page.goto("/");
-  const button = page.locator(".lang-switcher__btn");
-  const menu = page.locator(".lang-switcher__menu");
-  await button.focus();
-  await button.press("ArrowDown");
-  await page.keyboard.press("End");
-  const lastLanguage = supportedLanguages[supportedLanguages.length - 1];
-  await expect(
-    page.locator(`[data-lang="${lastLanguage.code}"]`),
-  ).toBeFocused();
-  await page.keyboard.press("Home");
-  await page.keyboard.press("Enter");
-  await expect(menu).toBeHidden();
-  await expect(button).toBeFocused();
-  await expect(page.locator("html")).toHaveAttribute(
-    "lang",
-    supportedLanguages[0].code,
-  );
-  await button.press("Enter");
-  await page.keyboard.press("Escape");
-  await expect(menu).toBeHidden();
-  await expect(button).toBeFocused();
+test.describe("language selector over a conflicting browser language", () => {
+  // The browser prefers Spain Spanish (es-ES) while nothing is stored:
+  // detection must apply the site's es dictionary and open the menu on the
+  // detected option, and an explicit English selection must win over the
+  // browser locale on the next load.
+  test.use({ locale: "es-ES" });
+
+  test("supports keyboard selection and dismissal", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    const button = page.locator(".lang-switcher__btn");
+    const menu = page.locator(".lang-switcher__menu");
+    await button.focus();
+    await button.press("ArrowDown");
+    // The menu opens with the detected option focused.
+    await expect(page.locator('[data-lang="es"]')).toBeFocused();
+    await page.keyboard.press("End");
+    const lastLanguage = supportedLanguages[supportedLanguages.length - 1];
+    await expect(
+      page.locator(`[data-lang="${lastLanguage.code}"]`),
+    ).toBeFocused();
+    await page.keyboard.press("Home");
+    await page.keyboard.press("Enter");
+    await expect(menu).toBeHidden();
+    await expect(button).toBeFocused();
+    await expect(page.locator("html")).toHaveAttribute(
+      "lang",
+      supportedLanguages[0].code,
+    );
+    // The explicit English choice persists and survives a reload even though
+    // the browser still prefers Spanish.
+    expect(
+      await page.evaluate(() => localStorage.getItem("celticbytes.lang")),
+    ).toBe("en");
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await button.press("Enter");
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await expect(button).toBeFocused();
+  });
 });
 
 test("home shows the product carousels with the app cards", async ({

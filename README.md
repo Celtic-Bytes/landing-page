@@ -103,8 +103,15 @@ and [Playwright Test](https://playwright.dev/docs/running-tests).
   other nested markup: translation replaces the element's text content.
 - [src/lib/storage.ts](src/lib/storage.ts) namespaces stored preferences;
   [src/lib/theme.ts](src/lib/theme.ts) manages the theme. Language and theme are
-  restored from localStorage in the browser. Without JavaScript, the site uses
-  its configured initial language and theme.
+  restored from localStorage in the browser. With no valid stored language
+  choice, the browser's preferences select the first supported language: the
+  ordered `navigator.languages` list is consulted first, and `navigator.language`
+  is used when that list is unavailable or empty. Preferences are matched by
+  base language, so different regional Spanish preferences use the site's
+  existing Spain Spanish translation, and unsupported or unreadable preferences
+  fall back to the default English. Automatic detection is never persisted;
+  only an explicit choice is. Without JavaScript, the site uses its configured
+  initial language and theme.
 - [src/styles/global.scss](src/styles/global.scss) defines the role-based design
   tokens and theme palettes. Components use those tokens rather than literal
   color values. Fonts are configured in the shared layout with local fallbacks.
@@ -115,7 +122,8 @@ and [Playwright Test](https://playwright.dev/docs/running-tests).
 ## Validation and Documentation
 
 [e2e/site.spec.ts](e2e/site.spec.ts) covers language switching and persistence,
-invalid saved language values, FAQ icon preservation, keyboard navigation,
+browser language detection with its English fallback, invalid saved language
+values, FAQ icon preservation, keyboard navigation,
 mobile access to Software with its application links, the home product
 carousels, About navigation, portrait and biography with the inline brand,
 the Ducktor intro and download notices, the OpenAI Use and System Resources

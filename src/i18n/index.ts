@@ -109,10 +109,55 @@ export function setLanguage(language: Language): void {
   setStoredValue(STORAGE_KEY, language);
 }
 
-/** Entry point: restore the persisted language (if any) on page load. */
+/**
+ * Best-effort detection of the browser's language preference, following the
+ * WHATWG HTML order: the `navigator.languages` list first, then
+ * `navigator.language` when the list is empty or unavailable. Returns the
+ * first supported language, or null when nothing supported is found or the
+ * preferences cannot be read. Only called at runtime from initI18n (never at
+ * module import time) so non-browser importers stay unaffected.
+ */
+function detectBrowserLanguage(): Language | null {
+  try {
+    const preferred = navigator.languages;
+    const candidates =
+      Array.isArray(preferred) && preferred.length > 0
+        ? preferred
+        : [navigator.language];
+    for (const candidate of candidates) {
+      if (typeof candidate !== "string" || candidate === "") continue;
+      let base: string | undefined;
+      try {
+        // Intl.Locale parses the tag and exposes its case-normalized base
+        // language; malformed entries throw and are skipped without
+        // preventing a later candidate from matching.
+        base = new Intl.Locale(candidate).language;
+      } catch {
+        // Malformed BCP 47 tag: keep checking the remaining candidates.
+      }
+      if (base !== undefined && isSupportedLanguage(base)) return base;
+    }
+  } catch {
+    // Reading browser preferences failed (locked-down environment): fall
+    // back to the default language instead of breaking initialization.
+  }
+  return null;
+}
+
+/**
+ * Entry point: restore the persisted language when a valid choice is stored,
+ * otherwise detect the browser language. Detection never writes to storage —
+ * only an explicit setLanguage() choice persists — and leaves the static
+ * default untouched when the detected language is the default one.
+ */
 export function initI18n(): void {
   const stored = getStoredValue(STORAGE_KEY);
   if (stored && isSupportedLanguage(stored)) {
     applyLanguage(stored);
+    return;
+  }
+  const detected = detectBrowserLanguage();
+  if (detected && detected !== DEFAULT_LANGUAGE) {
+    applyLanguage(detected);
   }
 }

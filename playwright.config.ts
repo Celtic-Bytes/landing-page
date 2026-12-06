@@ -5,6 +5,9 @@ export default defineConfig({
   use: {
     baseURL: "http://127.0.0.1:4322",
     browserName: "chromium",
+    // Deterministic English browser preference: without a stored choice the
+    // site detects the browser language, and most tests assert English.
+    locale: "en-US",
     trace: "retain-on-failure",
   },
   projects: [
