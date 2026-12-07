@@ -4128,7 +4128,7 @@ test("cb-skills page is reached from the home card and shows its content", async
   // The agents lead: three short paragraphs (workflow, local-execution
   // example, pair requirement) in the panel styling, each a single
   // text-only leaf, plus the invariant claims they carry: the pair names
-  // in the Opencode V2 context, the ChatGPT/Qwen example and the
+  // attributed to this project, the ChatGPT/Qwen example and the
   // both-agents requirement.
   const agentLeads = agentsPanel.locator(".cb-skills__panel-lead");
   await expect(agentLeads).toHaveCount(3);
@@ -4143,7 +4143,7 @@ test("cb-skills page is reached from the home card and shows its content", async
   );
   await expect(agentLeads.nth(0)).toContainText("coordinator");
   await expect(agentLeads.nth(0)).toContainText("local-worker");
-  await expect(agentLeads.nth(0)).toContainText("Opencode V2");
+  await expect(agentLeads.nth(0)).toContainText("included in this project");
   await expect(agentLeads.nth(1)).toContainText("ChatGPT");
   await expect(agentLeads.nth(1)).toContainText("Qwen");
   await expect(agentLeads.nth(2)).toContainText("both agents");
@@ -4238,8 +4238,8 @@ test("translates the cb-skills page into Spanish and keeps the invariant identif
   ).toHaveText(dictionary.cbSkills.skills[0].description);
 
   // The three agents-lead paragraphs follow the switch too, keeping the
-  // invariant identifiers (OpenCode V2, coordinator, local-worker,
-  // ChatGPT, Qwen) and the both-agents requirement.
+  // invariant identifiers (this-project attribution, coordinator,
+  // local-worker, ChatGPT, Qwen) and the both-agents requirement.
   const agentLeads = page
     .locator(".cb-skills__panel")
     .nth(1)
@@ -4248,7 +4248,7 @@ test("translates the cb-skills page into Spanish and keeps the invariant identif
   await expect(agentLeads.nth(0)).toHaveText(
     dictionary.cbSkills.agentsLead.workflow,
   );
-  await expect(agentLeads.nth(0)).toContainText("OpenCode V2");
+  await expect(agentLeads.nth(0)).toContainText("este proyecto");
   await expect(agentLeads.nth(0)).toContainText("coordinator");
   await expect(agentLeads.nth(0)).toContainText("local-worker");
   await expect(agentLeads.nth(1)).toHaveText(
@@ -4321,6 +4321,7 @@ test("cb-skills masked mark follows the theme on the page and the home card", as
     }, selector);
 
   const pageMask = ".cb-skills__mark-mask";
+  const pageShell = ".cb-skills__mark";
   const cardMask = ".product-card:not([aria-hidden]) .product-card__logo-mask";
 
   // Dark theme by default (no stored preference, no data-theme attribute).
@@ -4328,14 +4329,28 @@ test("cb-skills masked mark follows the theme on the page and the home card", as
   await expect(page.locator("html")).not.toHaveAttribute("data-theme");
   const darkInk = await inkColor();
   const darkPage = await markState(pageMask);
+  const darkShell = await markState(pageShell);
   expect(darkPage.mask).toContain("/assets/brain-circuit.svg");
   expect(darkPage.color).toBe(darkInk);
   // Sub-pixel layout noise: compare within a tiny tolerance (the suite's
   // geometry convention), still tight enough to catch a real size change.
-  // The enlarged page mark reaches its 288 px cap in both configured
-  // viewports (1280 px desktop and 390 px mobile).
-  expect(darkPage.width).toBeCloseTo(288, 2);
-  expect(darkPage.height).toBeCloseTo(288, 2);
+  // The drawing fills its shell: the mask measures exactly the shell's
+  // square box, so there is no dead margin inside the responsive square.
+  // The shell itself keeps the explicit 300 px cap on desktop and shrinks
+  // below it with the column on narrow screens.
+  expect(darkShell.width).toBeCloseTo(darkShell.height, 2);
+  expect(darkPage.width).toBeCloseTo(darkShell.width, 2);
+  expect(darkPage.height).toBeCloseTo(darkShell.height, 2);
+  if ((page.viewportSize()?.width ?? 0) > 640) {
+    // Desktop: the shell reaches its cap.
+    expect(darkShell.width).toBeCloseTo(300, 2);
+    expect(darkShell.height).toBeCloseTo(300, 2);
+  } else {
+    // Mobile: the shell is responsive and never exceeds the cap; at this
+    // width the column may still be wider than the cap, so the shell can
+    // measure exactly the cap.
+    expect(darkShell.width).toBeLessThanOrEqual(300);
+  }
 
   // The home card mask paints the same token with the same URL, at its own
   // unchanged 72 px size (independent of the enlarged page mark).
@@ -4367,12 +4382,17 @@ test("cb-skills masked mark follows the theme on the page and the home card", as
   const reloaded = await markState(pageMask);
   expect(reloaded.color).toBe(lightInk);
 
-  // The enlarged mark stays fully contained at the narrowest realistic
-  // phone width: the square shrinks with its column — no clipping, no
-  // horizontal page overflow — instead of overflowing the viewport.
+  // The mark stays fully contained at the narrowest realistic phone
+  // width: the square shrinks with its column — no clipping, no
+  // horizontal page overflow — instead of overflowing the viewport. The
+  // drawing still fills the shrunk shell exactly: at this width the art
+  // already takes the full available slot.
   await page.setViewportSize({ width: 320, height: 800 });
   const narrow = await markState(pageMask);
+  const narrowShell = await markState(pageShell);
   expect(narrow.width).toBeCloseTo(narrow.height, 2);
+  expect(narrow.width).toBeCloseTo(narrowShell.width, 2);
+  expect(narrow.height).toBeCloseTo(narrowShell.height, 2);
   const containment = await page.evaluate(() => {
     const mark = document.querySelector<HTMLElement>(".cb-skills__mark")!;
     const mask = document.querySelector<HTMLElement>(".cb-skills__mark-mask")!;
@@ -4399,8 +4419,8 @@ test("cb-skills masked mark follows the theme on the page and the home card", as
   expect(containment.markRight).toBeLessThanOrEqual(containment.viewportWidth);
   expect(
     containment.maskWidth,
-    "the mask must stay inside the mark box",
-  ).toBeLessThanOrEqual(containment.markWidth + 1);
+    "the mask must fill the mark box exactly at 320 px",
+  ).toBeCloseTo(containment.markWidth, 2);
 });
 
 test("theme toggle swaps the Opencode logo on the System Resources page and the home card", async ({

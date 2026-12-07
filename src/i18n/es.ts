@@ -390,7 +390,7 @@ export const es: Translations = {
     agentsTitle: "Agentes",
     agentsLead: {
       workflow:
-        "En OpenCode V2, los agentes coordinator y local-worker trabajan juntos: el primero usa un modelo potente para diseñar el plan de ejecución; el segundo lo implementa con un modelo más económico o incluso local.",
+        "Los agentes coordinator y local-worker incluidos en este proyecto trabajan juntos. El primero usa un modelo potente que se encarga de diseñar un plan y el segundo lo implementa con un modelo más económico o incluso local.",
       example:
         "Por ejemplo, puedes usar ChatGPT para preparar el plan y Qwen en local para ejecutarlo. Así aprovechas un modelo potente para planificar sin gastar la cuota de ChatGPT en los tokens de implementación, lo que puede ayudarte a que dure más.",
       pair: "Para que funcione, instala ambos agentes: se necesitan mutuamente.",

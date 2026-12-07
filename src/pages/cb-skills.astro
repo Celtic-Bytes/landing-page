@@ -268,7 +268,7 @@ const agentIds = ["coordinator", "local-worker"] as const;
     display: grid;
     place-items: center;
     justify-self: center;
-    width: min(100%, 360px);
+    width: min(100%, 300px);
     aspect-ratio: 1;
     border-radius: 18px;
     background: radial-gradient(
@@ -280,8 +280,10 @@ const agentIds = ["coordinator", "local-worker"] as const;
   }
 
   .cb-skills__mark-mask {
-    // 288px cap (the enlarged mark); shrinks with the container below it.
-    width: min(100%, 288px);
+    // The drawing fills the whole shell: no dead margin inside the
+    // responsive square (the shell above keeps its own cap, centering
+    // and gradient).
+    width: 100%;
     aspect-ratio: 1;
     background-color: var(--color-accent-ink);
     -webkit-mask-image: url("/assets/brain-circuit.svg");
