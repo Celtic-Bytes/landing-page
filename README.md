@@ -72,6 +72,19 @@ and [Playwright Test](https://playwright.dev/docs/running-tests).
   each route's own content.
 - The Contact page links to the public LinkedIn profile while the site's own
   contact functionality is pending.
+- The [cb-skills](src/pages/cb-skills.astro) page documents two kinds of
+  content: portable Agent Skills — client-agnostic folders built around a
+  `SKILL.md` file, installed with the `npx skills add` commands the page
+  shows verbatim (the page documents them; it never executes them) — and two
+  coordinated Opencode V2 agent profiles that work only as a pair, documented
+  as Markdown files to copy by hand, with a caution to check the destination
+  before overwriting anything. Its home carousel card opts out of the
+  screenshot placeholder and paints the vendored
+  [Brain Circuit icon by Lucide](https://lucide.dev/icons/brain-circuit)
+  (ISC) as a masked accent silhouette; the file lives at
+  [public/assets/brain-circuit.svg](public/assets/brain-circuit.svg) with
+  its license notice inside. The README CTA uses its own localized label
+  (`cbSkills.readmeLabel`) instead of the shared project label.
 - [src/layouts/Base.astro](src/layouts/Base.astro) provides page metadata, fonts,
   the shared header and footer, and preference initialization. It renders the
   shared skip link as the first tab stop, targeting the main region, the
@@ -127,7 +140,9 @@ and [Playwright Test](https://playwright.dev/docs/running-tests).
   switched by the site theme), and their interface screenshots live beside
   them. Each plugin page's first paragraph links that brand exactly once,
   and both install sections end with one shared repository CTA rendered by
-  [src/components/PluginProjectLink.astro](src/components/PluginProjectLink.astro).
+  [src/components/PluginProjectLink.astro](src/components/PluginProjectLink.astro),
+  which accepts an optional localized label override (the cb-skills page
+  uses it for its README link).
 - [src/i18n/types.ts](src/i18n/types.ts) defines the translation contract and
   language union. [src/i18n/index.ts](src/i18n/index.ts) registers the dictionaries,
   language metadata and default language. These files are the source of truth
@@ -172,10 +187,16 @@ System Resources pages (opening paragraphs with their single brand link,
 display forms, informational notices, screenshots and install sections with
 the shared repository CTA — its command wrapping instead of scrolling on
 narrow screens — plus the Opencode logo theme swap on the page and the home
-card), the contact page's LinkedIn channel (the external request is
-intercepted so no availability is claimed) and footer layout with short,
-empty and long content. Extend these tests when changing the corresponding
-behavior.
+card), the cb-skills page (reached from its home carousel card with the
+keyboard, the verbatim skill and agent id lists in their stable order with a
+representative localized description each, the verbatim install commands —
+also checked for wrapping instead of scrolling on narrow screens — the
+agents note identifiers with the overwrite caution, the localized README
+CTA, the masked Lucide mark following the theme on the page and the home
+card, and its Spanish translation pass), the contact page's LinkedIn channel
+(the external request is intercepted so no availability is claimed) and
+footer layout with short, empty and long content. Extend these tests when
+changing the corresponding behavior.
 [scripts/check-docs.mjs](scripts/check-docs.mjs) checks that all npm scripts are
 documented, cited scripts exist and local Markdown link targets in this README
 and [AGENTS.md](AGENTS.md) exist. It does not verify external URLs or the meaning

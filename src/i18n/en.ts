@@ -19,6 +19,8 @@ export const en: Translations = {
         "OpenAI Use is a free, open-source Opencode plugin with a 30-day usage summary and optional ChatGPT quota tracking.",
       systemResources:
         "System Resources is a free, open-source Opencode plugin showing live CPU, RAM, swap and GPU readings in the terminal.",
+      cbSkills:
+        "cb-skills is a free, MIT-licensed package of portable Agent Skills for Opencode, VS Code/Copilot and other compatible clients, plus two Opencode V2 agents.",
     },
   },
   nav: {
@@ -62,6 +64,10 @@ export const en: Translations = {
     systemResources: {
       tagline:
         "Opencode plugin that shows live CPU, RAM, swap and GPU readings in the terminal.",
+    },
+    cbSkills: {
+      tagline:
+        "Portable Agent Skills for Opencode and other compatible clients, plus two coordinated agents.",
     },
   },
   meovies: {
@@ -333,6 +339,82 @@ export const en: Translations = {
       before: "After installing, start Opencode, or run ",
       after: " if Opencode is already running.",
     },
+  },
+  cbSkills: {
+    title: "cb-skills",
+    description: {
+      intro: {
+        before:
+          "cb-skills is a package of portable Agent Skills. Each skill is a folder with a ",
+        after:
+          " that works with any client that supports the format — Opencode, VS Code/Copilot and other compatible clients.",
+      },
+      license: "This project is free software, released under the MIT license.",
+    },
+    skillsTitle: "Skills",
+    skillsLead:
+      "Each skill gives your agent a ready-made workflow. The package includes:",
+    skills: [
+      {
+        description:
+          "Solve programming tasks iteratively with a plan–implement–verify loop.",
+      },
+      {
+        description:
+          "Audit and improve the SEO of a site, component or project, grounded in Google Search Central and Core Web Vitals.",
+      },
+      {
+        description:
+          "Audit and improve accessibility against WCAG 2.2, using Lighthouse and axe-core.",
+      },
+      {
+        description:
+          "Teach any topic from reliable sources as a short, didactic lesson, with a rule for saving it to Markdown.",
+      },
+      {
+        description:
+          "Write a pull request title and body from the changes on the current branch.",
+      },
+      {
+        description:
+          "Build a throwaway clickable prototype of an app's screens: plain HTML/CSS/JS, no build step.",
+      },
+      {
+        description:
+          "Use a more capable model to write a step-by-step Markdown plan that a less capable model can execute.",
+      },
+    ],
+    agentsTitle: "Agents",
+    agentsLead:
+      "Two Opencode V2 agent definitions for a phased-delegation workflow: the coordinator and the local-worker. They are agent profiles, not skills, and they work only as a pair.",
+    agents: [
+      {
+        description:
+          "Investigates the task, prepares the whole plan, delegates it to one local worker and reviews the finished result.",
+      },
+      {
+        description:
+          "Executes and self-verifies phases in order, reporting only completion or a blocker.",
+      },
+    ],
+    installTitle: "Install",
+    installLead:
+      "The two commands below install the skills from this repository into the current project, which is the default target. They need Node.js 22.20 or newer.",
+    installAllLabel: "Install all skills",
+    installOneLabel: "Install one skill",
+    agentsInstallTitle: "Install the agents",
+    agentsInstall: {
+      lead: "The two agents are Opencode V2 definitions only. Copy both ",
+      copyJoiner: " and ",
+      copyFromRevision: " from the same revision into ",
+      projectJoiner: " for a project install, or ",
+      globalJoiner: " for a global one, then set ",
+      modelTail:
+        " in your configuration to a local chat model that supports tools.",
+      caution:
+        "Check that neither file already exists at the destination before copying.",
+    },
+    readmeLabel: "View the project README",
   },
   faq: {
     title: "Frequently asked questions",

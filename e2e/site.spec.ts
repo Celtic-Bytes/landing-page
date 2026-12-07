@@ -412,15 +412,19 @@ test("Software navigation is accessible and supports keyboard dismissal", async 
   const systemResources = menu.getByRole("link", {
     name: translations[DEFAULT_LANGUAGE].systemResources.title,
   });
+  const cbSkills = menu.getByRole("link", {
+    name: translations[DEFAULT_LANGUAGE].cbSkills.title,
+  });
   await expect(button).toBeVisible();
   await button.click();
   await expect(button).toHaveAttribute("aria-expanded", "true");
   await expect(menu).toBeVisible();
-  await expect(menu.getByRole("link")).toHaveCount(4);
+  await expect(menu.getByRole("link")).toHaveCount(5);
   await expect(meovies).toHaveCount(1);
   await expect(ducktor).toHaveCount(1);
   await expect(openaiUse).toHaveCount(1);
   await expect(systemResources).toHaveCount(1);
+  await expect(cbSkills).toHaveCount(1);
   await button.press("Escape");
   await expect(menu).toBeHidden();
   await expect(button).toBeFocused();
@@ -433,6 +437,10 @@ test("Software navigation is accessible and supports keyboard dismissal", async 
   await expect(openaiUse).toBeFocused();
   await openaiUse.press("ArrowDown");
   await expect(systemResources).toBeFocused();
+  await systemResources.press("ArrowDown");
+  await expect(cbSkills).toBeFocused();
+  await cbSkills.press("ArrowUp");
+  await expect(systemResources).toBeFocused();
   await systemResources.press("ArrowUp");
   await expect(openaiUse).toBeFocused();
   await openaiUse.press("ArrowUp");
@@ -442,16 +450,16 @@ test("Software navigation is accessible and supports keyboard dismissal", async 
   // ArrowUp from the first entry wraps around to the last one, and End
   // follows the same order.
   await meovies.press("ArrowUp");
-  await expect(systemResources).toBeFocused();
-  await systemResources.press("Home");
+  await expect(cbSkills).toBeFocused();
+  await cbSkills.press("Home");
   await expect(meovies).toBeFocused();
   await meovies.press("End");
-  await expect(systemResources).toBeFocused();
+  await expect(cbSkills).toBeFocused();
 
   // Sequential Tab walks the links in order without closing the menu,
   // Shift+Tab walks back, and Tab past the last entry leaves the menu and
   // dismisses it (the old per-link Tab handler closed it prematurely).
-  await systemResources.press("Home");
+  await cbSkills.press("Home");
   await expect(meovies).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(ducktor).toBeFocused();
@@ -463,7 +471,7 @@ test("Software navigation is accessible and supports keyboard dismissal", async 
   await expect(ducktor).toBeFocused();
   await expect(menu).toBeVisible();
   await page.keyboard.press("End");
-  await expect(systemResources).toBeFocused();
+  await expect(cbSkills).toBeFocused();
   // Tab past the last entry moves to the next nav link and dismisses it.
   await page.keyboard.press("Tab");
   await expect(page.locator(".site-nav > a[href='/about']")).toBeFocused();
@@ -473,13 +481,13 @@ test("Software navigation is accessible and supports keyboard dismissal", async 
   // Escape from an entry dismisses the menu and restores focus.
   await button.click();
   await expect(menu).toBeVisible();
-  await systemResources.press("Escape");
+  await cbSkills.press("Escape");
   await expect(menu).toBeHidden();
   await expect(button).toHaveAttribute("aria-expanded", "false");
   await expect(button).toBeFocused();
 
-  // Keyboard activation of the third and fourth entries reaches their pages
-  // on desktop and mobile alike.
+  // Keyboard activation of the third, fourth and fifth entries reaches
+  // their pages on desktop and mobile alike.
   await button.click();
   await openaiUse.press("Enter");
   await expect(page).toHaveURL(/\/openai-use\/?$/);
@@ -493,6 +501,14 @@ test("Software navigation is accessible and supports keyboard dismissal", async 
   await expect(page).toHaveURL(/\/system-resources\/?$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     translations[DEFAULT_LANGUAGE].systemResources.title,
+  );
+
+  await page.goto("/");
+  await button.click();
+  await cbSkills.press("Enter");
+  await expect(page).toHaveURL(/\/cb-skills\/?$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    translations[DEFAULT_LANGUAGE].cbSkills.title,
   );
 
   await page.goto("/");
@@ -689,6 +705,11 @@ test("every route carries its own localized page title", async ({
       "/ducktor",
       formatPageTitle(en.ducktor.title),
       en.meta.pageDescriptions.ducktor,
+    ],
+    [
+      "/cb-skills",
+      formatPageTitle(en.cbSkills.title),
+      en.meta.pageDescriptions.cbSkills,
     ],
     [
       "/openai-use",
@@ -1057,32 +1078,54 @@ test("home shows the product carousels with the app cards", async ({
   await expect(
     systemResources.locator(".product-card__shot img"),
   ).toHaveAttribute("src", "/assets/system-resources-sidepanel.png");
+  // The cb-skills card sits last in the same carousel. It opts out of both
+  // the screenshot and the placeholder: a masked Lucide silhouette replaces
+  // the plain logo image and the right column is dropped entirely.
+  const cbSkills = productCardLink(page, "cb-skills", cardIncludes("cbSkills"));
+  await expect(cbSkills).toHaveCount(1);
+  await expect(cbSkills).toHaveAttribute("href", "/cb-skills");
+  await expect(cbSkills.locator(".product-card__tagline")).toHaveText(
+    dictionary.products.cbSkills.tagline,
+  );
+  await expect(cbSkills).toHaveClass(/product-card--no-shot/);
+  await expect(cbSkills.locator(".product-card__shot")).toHaveCount(0);
+  await expect(cbSkills.locator(".product-card__logo img")).toHaveCount(0);
+  await expect(cbSkills.locator(".product-card__logo-mask")).toHaveCount(1);
+  await expect(cbSkills.locator(".product-card__logo-mask")).toHaveAttribute(
+    "style",
+    /mask-image: url\("\/assets\/brain-circuit\.svg"\)/,
+  );
   const ossOrder = await page.evaluate(() => {
     const track = document.querySelectorAll<HTMLElement>(".carousel__track")[1];
     return Array.from(track.children)
       .filter((child) => child.getAttribute("aria-hidden") !== "true")
       .map((child) => child.getAttribute("href") ?? "");
   });
-  expect(ossOrder.slice(-2)).toEqual(["/openai-use", "/system-resources"]);
+  expect(ossOrder.slice(-3)).toEqual([
+    "/openai-use",
+    "/system-resources",
+    "/cb-skills",
+  ]);
 
   // Count only the original cards: while a carousel overflows the viewport,
   // its script appends aria-hidden clones of the first cards to keep the
   // sliding window full.
   const cards = page.locator(".product-card:not([aria-hidden])");
-  await expect(cards).toHaveCount(4);
+  await expect(cards).toHaveCount(5);
 
   // Badge labels come from the dictionary.
-  await expect(cards.locator(".badge--free")).toHaveCount(4);
+  await expect(cards.locator(".badge--free")).toHaveCount(5);
   await expect(cards.locator(".badge--ads")).toHaveCount(1);
-  await expect(cards.locator(".badge--oss")).toHaveCount(3);
-  await expect(cards.locator(".badge--dev")).toHaveCount(2);
+  await expect(cards.locator(".badge--oss")).toHaveCount(4);
+  await expect(cards.locator(".badge--dev")).toHaveCount(3);
   await expect(cards.locator(".badge--dev")).toHaveText([
+    dictionary.products.forDevelopers,
     dictionary.products.forDevelopers,
     dictionary.products.forDevelopers,
   ]);
 
   // Ducktor, OpenAI Use and System Resources have screenshots; Meovies shows
-  // the placeholder.
+  // the placeholder; the cb-skills card shows neither (masked logo only).
   await expect(cards.locator(".product-card__shot img")).toHaveCount(3);
   await expect(cards.locator(".product-card__shot--empty")).toHaveCount(1);
 
@@ -1449,11 +1492,12 @@ test("carousels: centered, still and dots hidden when every card fits; motion re
   const o1 = await sampleTrack(page, 1);
   expectPace(o0.x - o1.x, o1.t - o0.t, "overflowing at 1200 px");
 
-  // Grow to 2000 px: every card fits in both carousels (three originals at
-  // 630 px plus two 20 px gaps = 1930 px), so both are centered, still, and
-  // their dots are hidden. Wait for the reflow handler to apply the new
-  // centered layout before sampling it.
-  await page.setViewportSize({ width: 2000, height: 800 });
+  // Grow to 2700 px: every card fits in both carousels (the lower one has
+  // four originals at 630 px plus three 20 px gaps = 2580 px, the upper
+  // three), so both are centered, still, and their dots are hidden. Wait
+  // for the reflow handler to apply the new centered layout before sampling
+  // it.
+  await page.setViewportSize({ width: 2700, height: 800 });
   await waitForPageCondition(
     page,
     () => {
@@ -1481,7 +1525,7 @@ test("carousels: centered, still and dots hidden when every card fits; motion re
       });
     },
     null,
-    "both carousels to be centered with their dots hidden at 2000 px",
+    "both carousels to be centered with their dots hidden at 2700 px",
   );
   for (const index of [0, 1]) {
     const fit = await sampleTrack(page, index);
@@ -1489,7 +1533,7 @@ test("carousels: centered, still and dots hidden when every card fits; motion re
     const total = originals[originals.length - 1].right - originals[0].left;
     expect(
       Math.abs(fit.x - (fit.vpW - total) / 2),
-      `centered at 2000 px (carousel ${index})`,
+      `centered at 2700 px (carousel ${index})`,
     ).toBeLessThan(1);
     await expect(
       page.locator(".carousel").nth(index).locator(".carousel__dots"),
@@ -1502,7 +1546,7 @@ test("carousels: centered, still and dots hidden when every card fits; motion re
     const fit2 = await sampleTrack(page, index);
     expect(
       Math.abs(fit2.x - fit.x),
-      `still at 2000 px (carousel ${index})`,
+      `still at 2700 px (carousel ${index})`,
     ).toBeLessThan(1);
   }
 
@@ -1534,7 +1578,7 @@ test("carousel wrap keeps the visible sequence continuous with no right-side hol
 
   // One full rotation at 24 px/s takes one original sequence worth of
   // track: n original cards at their measured spacing (card width + gap).
-  // With three 630 px cards that is 3 × 650 / 24 ≈ 81 s; sample for one
+  // With four 630 px cards that is 4 × 650 / 24 ≈ 108 s; sample for one
   // period plus a margin so at least one automatic reset must occur.
   const first = await sampleTrack(page, 1);
   const originalCards = first.cards.filter((c) => !c.hidden);
@@ -1598,7 +1642,7 @@ test("carousel wrap keeps the visible sequence continuous with no right-side hol
 test("carousel pointer dot click centers the selection; Enter pauses and a pointer click resumes the glide", async ({
   page,
 }) => {
-  // 1600 px: two of the three cards fit side by side, so the anchor must
+  // 1600 px: two of the four cards fit side by side, so the anchor must
   // center the selected single card — not a two-card framing pad — a
   // pointer click on a dot must not freeze the glide under the controls,
   // and the input-modality handoff must work in both directions:
@@ -1743,10 +1787,21 @@ test("carousel pointer dot click centers the selection; Enter pauses and a point
   ).toBeLessThan(1);
 
   // …and Tab out of the carousel resumes at the same pace. Tab order:
-  // third dot, pause toggle, then the next control outside the carousel.
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
+  // the remaining dots in order, then the pause toggle, then the next
+  // control outside the carousel. Tab until focus leaves — the bound keeps
+  // the walk finite if the tab order ever changes, and the assertion below
+  // proves the precondition (focus outside the carousel) instead of
+  // assuming a fixed tab count.
+  const focusInsideCarousel = () =>
+    page.evaluate(() =>
+      document
+        .querySelectorAll<HTMLElement>(".carousel")[1]
+        .contains(document.activeElement),
+    );
+  for (let i = 0; i < 10 && (await focusInsideCarousel()); i++) {
+    await page.keyboard.press("Tab");
+  }
+  expect(await focusInsideCarousel()).toBe(false);
   const resumed0 = await sampleTrack(page, 1);
   await page.clock.runFor(2000);
   const resumed1 = await sampleTrack(page, 1);
@@ -1918,7 +1973,7 @@ test("carousel: a slotted card wider than the viewport still centers when select
     window.dispatchEvent(new Event("resize"));
   });
   const carousel = page.locator(".carousel").nth(1);
-  await expect(carousel.locator(".carousel__dot")).toHaveCount(3);
+  await expect(carousel.locator(".carousel__dot")).toHaveCount(4);
 
   // Selecting the second card centers it even though it is wider than the
   // viewport.
@@ -2401,7 +2456,13 @@ test("carousel dots and the pause toggle respond to the keyboard", async ({
     await page.mouse.move(5, 5);
   }
 
-  await page.clock.install();
+  // Freeze the clock before navigation (see freezeCarouselClock): a plain
+  // install() keeps the clock in sync with real time, so the glide keeps
+  // running between samples and the pace windows below inherit real-time
+  // scheduling noise — under parallel load the resume window can even lose
+  // frames to the 100 ms frame clamp. The frozen install+pauseAt replay
+  // leaves runFor() as the only time source, making both windows exact.
+  await freezeCarouselClock(page);
   await page.goto("/");
   await page.clock.runFor(500);
   await expect(pause).toBeVisible();
@@ -2470,7 +2531,6 @@ test("carousel dots and the pause toggle respond to the keyboard", async ({
   // The toggle stays visible while paused: it is the way back to the glide.
   await expect(pause).toBeVisible();
   await blur();
-  await page.mouse.move(5, 5, { steps: 3 });
   const p0 = await sampleTrack(page, 1);
   await page.clock.runFor(2000);
   const p1 = await sampleTrack(page, 1);
@@ -2484,6 +2544,52 @@ test("carousel dots and the pause toggle respond to the keyboard", async ({
   await pause.press("Enter");
   await expect(pause).toHaveAttribute("aria-pressed", "false");
   await blur();
+
+  // The actionability scrolls above are smooth (CSS scroll-behavior) and run
+  // in real time even under the frozen clock: while the page slides under a
+  // stationary pointer, Chromium re-hit-tests and fires pointerenter on
+  // whatever lands beneath it. On the mobile viewport that is the card strip
+  // itself, whose hover pause would stop the glide mid-window. Wait for the
+  // scroll to settle, then park the pointer outside the carousel's bounding
+  // box — the same precondition the pointer-dot test uses — so no hover can
+  // reach the viewport while the pace is measured. (If a settling scroll had
+  // left the pointer hovering, this move also fires the pointerleave that
+  // lifts the pause and restarts the loop.)
+  let lastScrollY = -1;
+  for (let i = 0; i < 50; i++) {
+    const y = await page.evaluate(() => window.scrollY);
+    if (y === lastScrollY) break;
+    lastScrollY = y;
+    await page.waitForTimeout(100); // Node-side real time
+  }
+  const park = await page.evaluate(() => {
+    const root = document.querySelectorAll<HTMLElement>(".carousel")[1];
+    const rect = root.getBoundingClientRect();
+    if (rect.top - 4 >= 0) return { x: 5, y: rect.top - 4 };
+    if (rect.bottom + 4 <= window.innerHeight) {
+      return { x: 5, y: rect.bottom + 4 };
+    }
+    return null;
+  });
+  if (park === null) {
+    throw new Error(
+      "no screen point outside the carousel to park the pointer at",
+    );
+  }
+  await page.mouse.move(park.x, park.y, { steps: 2 });
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() =>
+          document
+            .querySelectorAll<HTMLElement>(".carousel")[1]
+            .querySelector<HTMLElement>(".carousel__viewport")!
+            .matches(":hover"),
+        ),
+      { message: "the card viewport must not be hovered while measuring" },
+    )
+    .toBe(false);
+
   const r0 = await sampleTrack(page, 1);
   await page.clock.runFor(2000);
   const r1 = await sampleTrack(page, 1);
@@ -2494,7 +2600,7 @@ test("tabbing onto a partly clipped card snaps it fully into view with an inset 
   page,
 }) => {
   // A frozen track keeps the geometry exact: the lower carousel overflows at
-  // 1200 px (three cards of 630 px + 20 px gaps), so at phase 0 the first
+  // 1200 px (four cards of 630 px + 20 px gaps), so at phase 0 the first
   // card (Ducktor) sits centered and the second (OpenAI Use) hangs over the
   // right edge.
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -2694,6 +2800,7 @@ test("only the original product links are in the tab order", async ({
   // Exactly one original per product, none excluded from the tab order.
   const originals = cards.filter((c) => !c.hidden);
   expect(originals.map((c) => c.href).sort()).toEqual([
+    "/cb-skills",
     "/ducktor",
     "/meovies",
     "/openai-use",
@@ -2735,7 +2842,7 @@ test("a visible cloned product link still navigates by pointer", async ({
   // (~2.4 px at 24 px/s) stays finer than the narrowest fully-visible window,
   // so a clone is found within a single pass of the track: one period of the
   // loop (n original cards at their measured spacing) plus a margin. The
-  // phone viewport needs ~47 s, the 1200 px desktop one ~81 s.
+  // phone viewport needs ~63 s, the 1200 px desktop one ~108 s.
   const first = await sampleTrack(page, 1);
   const originalCards = first.cards.filter((c) => !c.hidden);
   const unit = originalCards[1].left - originalCards[0].left;
@@ -2786,13 +2893,13 @@ test("openai-use page is reached from the home card and shows its content", asyn
 }) => {
   const dictionary = translations[DEFAULT_LANGUAGE];
 
-  // The header dropdown lists all four applications.
+  // The header dropdown lists all five applications.
   await page.goto("/");
   const toggle = page.locator(".site-nav__toggle");
   const menu = page.locator(".site-nav__menu");
   await toggle.click();
   await expect(menu).toBeVisible();
-  await expect(menu.getByRole("link")).toHaveCount(4);
+  await expect(menu.getByRole("link")).toHaveCount(5);
   await expect(
     menu.getByRole("link", { name: dictionary.nav.meovies }),
   ).toHaveCount(1);
@@ -2804,6 +2911,9 @@ test("openai-use page is reached from the home card and shows its content", asyn
   ).toHaveCount(1);
   await expect(
     menu.getByRole("link", { name: dictionary.systemResources.title }),
+  ).toHaveCount(1);
+  await expect(
+    menu.getByRole("link", { name: dictionary.cbSkills.title }),
   ).toHaveCount(1);
   await toggle.press("Escape");
   await expect(menu).toBeHidden();
@@ -3328,12 +3438,14 @@ for (const language of supportedLanguages) {
       );
     }
 
-    // And the home card follows too (badge and tagline). Both Opencode
-    // plugin cards carry the developer badge.
+    // And the home card follows too (badge and tagline). All three cards
+    // aimed at developers carry the developer badge: the two Opencode
+    // plugin cards and cb-skills.
     await page.goto("/");
     await expect(
       page.locator(".product-card:not([aria-hidden]) .badge--dev"),
     ).toHaveText([
+      dictionary.products.forDevelopers,
       dictionary.products.forDevelopers,
       dictionary.products.forDevelopers,
     ]);
@@ -3362,7 +3474,7 @@ for (const language of supportedLanguages) {
       const freeBadges = page.locator(
         ".product-card:not([aria-hidden]) .badge--free",
       );
-      await expect(freeBadges).toHaveCount(4);
+      await expect(freeBadges).toHaveCount(5);
       for (const badge of await freeBadges.all()) {
         await expect(badge).toHaveText("Gratis");
       }
@@ -3468,7 +3580,7 @@ test("reaches the OpenAI Use page from the home card without horizontal overflow
   }
 });
 
-test("plugin install commands wrap instead of scrolling at 320 px", async ({
+test("install commands wrap instead of scrolling at 320 px", async ({
   page,
 }) => {
   // Narrowest realistic phone: the install command must wrap inside its box
@@ -3479,42 +3591,60 @@ test("plugin install commands wrap instead of scrolling at 320 px", async ({
     {
       url: "/openai-use",
       selector: ".openai-use__code",
-      text: "opencode plugin add 'github:Celtic-Bytes/gpt-use-plugin#v0.3.0'",
+      texts: [
+        "opencode plugin add 'github:Celtic-Bytes/gpt-use-plugin#v0.3.0'",
+      ],
     },
     {
       url: "/system-resources",
       selector: ".system-resources__code",
-      text: "opencode plugin add 'github:Celtic-Bytes/system-resources-plugin#v0.1.0'",
+      texts: [
+        "opencode plugin add 'github:Celtic-Bytes/system-resources-plugin#v0.1.0'",
+      ],
+    },
+    {
+      url: "/cb-skills",
+      selector: ".cb-skills__code",
+      texts: [
+        "npx skills add Celtic-Bytes/cb-skills --agent opencode --skill '*' --yes",
+        "npx skills add Celtic-Bytes/cb-skills --agent opencode --skill goal-loop --yes",
+      ],
     },
   ];
-  for (const { url, selector, text } of commands) {
+  for (const { url, selector, texts } of commands) {
     await page.goto(url);
-    const pre = page.locator(`main ${selector}`);
-    await expect(pre).toHaveCount(1);
-    const state = await pre.evaluate((el) => {
-      const style = getComputedStyle(el);
-      return {
-        text: el.textContent,
-        whiteSpace: style.whiteSpace,
-        scrollWidth: el.scrollWidth,
-        clientWidth: el.clientWidth,
-        pageOverflow:
-          Math.max(
-            document.documentElement.scrollWidth,
-            document.body.scrollWidth,
-          ) - document.documentElement.clientWidth,
-      };
-    });
-    // The DOM text stays exact: wrapping is visual only.
-    expect(state.text).toBe(text);
-    expect(state.whiteSpace).toBe("pre-wrap");
-    // No horizontal scrolling inside the box...
-    expect(state.scrollWidth).toBeLessThanOrEqual(state.clientWidth + 1);
-    // ...and none on the page either.
-    expect(
-      state.pageOverflow,
-      `horizontal overflow on ${url}`,
-    ).toBeLessThanOrEqual(0);
+    const blocks = page.locator(`main ${selector}`);
+    await expect(blocks).toHaveCount(texts.length);
+    for (let i = 0; i < texts.length; i++) {
+      const pre = blocks.nth(i);
+      const state = await pre.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return {
+          text: el.textContent,
+          whiteSpace: style.whiteSpace,
+          scrollWidth: el.scrollWidth,
+          clientWidth: el.clientWidth,
+          pageOverflow:
+            Math.max(
+              document.documentElement.scrollWidth,
+              document.body.scrollWidth,
+            ) - document.documentElement.clientWidth,
+        };
+      });
+      // The DOM text stays exact: wrapping is visual only.
+      expect(state.text, `${url} command ${i}`).toBe(texts[i]);
+      expect(state.whiteSpace).toBe("pre-wrap");
+      // No horizontal scrolling inside the box...
+      expect(
+        state.scrollWidth,
+        `${url} command ${i} must not scroll inside its box`,
+      ).toBeLessThanOrEqual(state.clientWidth + 1);
+      // ...and none on the page either.
+      expect(
+        state.pageOverflow,
+        `horizontal overflow on ${url}`,
+      ).toBeLessThanOrEqual(0);
+    }
   }
 });
 
@@ -3758,6 +3888,273 @@ test("reaches the System Resources page from the home card and shows its content
       ).toBeGreaterThan(boxes[i - 1].y);
     }
   }
+});
+
+// ---------------------------------------------------------------------------
+// The cb-skills product page: reached from the home carousel card with the
+// keyboard. The seven skill ids, the two agent ids and the install content
+// are invariant: the tests hardcode the commands and the README URL below,
+// independently of the production constants the page derives from its
+// repository slug. Only the surrounding copy is translated, so the content
+// checks assert the invariant structure plus one representative description
+// per group. Then the Spanish pass and the theme behavior of the masked
+// Lucide mark on the page and the home card.
+// ---------------------------------------------------------------------------
+
+// Expected invariant cb-skills content, hardcoded independently of the
+// production module (the page derives commands and URL from one slug).
+const CB_SKILLS_INSTALL_ALL =
+  "npx skills add Celtic-Bytes/cb-skills --agent opencode --skill '*' --yes";
+const CB_SKILLS_INSTALL_ONE =
+  "npx skills add Celtic-Bytes/cb-skills --agent opencode --skill goal-loop --yes";
+const CB_SKILLS_README_URL =
+  "https://github.com/Celtic-Bytes/cb-skills/blob/main/README.md";
+
+test("cb-skills page is reached from the home card and shows its content", async ({
+  page,
+  request,
+}) => {
+  const dictionary = translations[DEFAULT_LANGUAGE];
+
+  // Reach the page through the carousel with the keyboard. Reduced motion
+  // freezes the glide, so the manual selection below is deterministic.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await useCarouselViewport(page);
+  await page.goto("/");
+  const oss = page.locator(".carousel").nth(1);
+  const card = productCardLink(page, "cb-skills");
+  const dotsGroup = oss.locator(".carousel__dots");
+  if (await dotsGroup.isVisible()) {
+    const dot = dotsGroup.locator('.carousel__dot[aria-label="cb-skills"]');
+    await dot.focus();
+    await dot.press("Enter");
+    await expect(dot).toHaveAttribute("aria-current", "true");
+  }
+  await card.focus();
+  await card.press("Enter");
+  await expect(page).toHaveURL(/\/cb-skills\/?$/);
+
+  // The title is the invariant product name in every language.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("cb-skills");
+
+  // The hero carries the invariant SKILL.md identifier inside its
+  // translatable prose, then the license sentence.
+  const description = page.locator(".cb-skills__description");
+  await expect(description.locator("p").first().locator("code")).toHaveText(
+    "SKILL.md",
+  );
+  await expect(description.locator("p").nth(1)).toHaveText(
+    dictionary.cbSkills.description.license,
+  );
+
+  // Skills panel: the seven verbatim ids in the stable display order and a
+  // representative translated description.
+  const panels = page.locator(".cb-skills__panel");
+  const skillsPanel = panels.nth(0);
+  await expect(skillsPanel.locator("h2")).toHaveText(
+    dictionary.cbSkills.skillsTitle,
+  );
+  await expect(skillsPanel.locator(".cb-skills__item-title code")).toHaveText([
+    "goal-loop",
+    "improve-seo",
+    "improve-a11y",
+    "teach-me",
+    "pr-message",
+    "make-prototype",
+    "plan-handoff",
+  ]);
+  await expect(skillsPanel.locator(".cb-skills__item-text").first()).toHaveText(
+    dictionary.cbSkills.skills[0].description,
+  );
+
+  // Agents panel: the two verbatim agent ids in order and a representative
+  // translated description.
+  const agentsPanel = panels.nth(1);
+  await expect(agentsPanel.locator("h2")).toHaveText(
+    dictionary.cbSkills.agentsTitle,
+  );
+  await expect(agentsPanel.locator(".cb-skills__item-title code")).toHaveText([
+    "coordinator",
+    "local-worker",
+  ]);
+  await expect(agentsPanel.locator(".cb-skills__item-text").first()).toHaveText(
+    dictionary.cbSkills.agents[0].description,
+  );
+
+  // Install section: heading and the two CLI commands verbatim (the test
+  // constants own the canonical slug independently of the page; the page
+  // documents the commands, it never executes them).
+  const install = page.locator(".cb-skills__install");
+  await expect(install.locator("h2")).toHaveText(
+    dictionary.cbSkills.installTitle,
+  );
+  await expect(install.locator(".cb-skills__code")).toHaveText([
+    CB_SKILLS_INSTALL_ALL,
+    CB_SKILLS_INSTALL_ONE,
+  ]);
+
+  // The agents note keeps its five invariant code elements (file names,
+  // paths and the config key) in the fixed order documented in types.ts,
+  // and the caution below it warns against overwriting existing agent
+  // files.
+  const note = install.locator(".cb-skills__agents-note");
+  await expect(note.locator("code")).toHaveText([
+    "coordinator.md",
+    "local-worker.md",
+    ".opencode/agents/",
+    "~/.config/opencode/agents/",
+    "agents.local-worker.model",
+  ]);
+  await expect(install.locator(".cb-skills__agents-caution")).toHaveText(
+    dictionary.cbSkills.agentsInstall.caution,
+  );
+
+  // The page must not scroll horizontally.
+  const overflow = await page.evaluate(
+    () =>
+      Math.max(
+        document.documentElement.scrollWidth,
+        document.body.scrollWidth,
+      ) - document.documentElement.clientWidth,
+  );
+  expect(overflow, "horizontal overflow on /cb-skills").toBeLessThanOrEqual(0);
+
+  // The vendored artwork is served with its license notice intact.
+  const artwork = await request.get("/assets/brain-circuit.svg");
+  expect(artwork.status()).toBe(200);
+  const svg = await artwork.text();
+  expect(svg).toContain("ISC License");
+  expect(svg).toContain("Lucide Icons and Contributors");
+});
+
+test("translates the cb-skills page into Spanish and keeps the invariant identifiers", async ({
+  page,
+}) => {
+  const dictionary = translations["es"];
+  // The requested Spanish wording, hardcoded (not an echo of the
+  // dictionary).
+  const installTitleEs = "Instalación";
+  await page.goto("/cb-skills");
+  await page.locator(".lang-switcher__btn").click();
+  await page.locator('[data-lang="es"]').click();
+
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  // The product name is a proper noun: the h1 stays "cb-skills".
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("cb-skills");
+
+  // The install heading, the license sentence and a representative skill
+  // description follow the live switch in the requested Spanish wording.
+  await expect(page.locator(".cb-skills__install-title")).toHaveText(
+    installTitleEs,
+  );
+  await expect(page.locator(".cb-skills__description p").nth(1)).toHaveText(
+    "Este proyecto es software libre, con licencia MIT.",
+  );
+  await expect(
+    page
+      .locator(".cb-skills__panel")
+      .nth(0)
+      .locator(".cb-skills__item-text")
+      .first(),
+  ).toHaveText(dictionary.cbSkills.skills[0].description);
+
+  // The localized README CTA keeps the exact upstream URL and the mark.
+  const cta = page.getByRole("link", {
+    name: dictionary.cbSkills.readmeLabel,
+  });
+  await expect(cta).toHaveCount(1);
+  await expect(cta).toHaveAttribute("href", CB_SKILLS_README_URL);
+  await expect(cta.locator("img.plugin-project-link__mark")).toBeVisible();
+
+  // The two install commands stay verbatim in every language.
+  await expect(page.locator(".cb-skills__code")).toHaveText([
+    CB_SKILLS_INSTALL_ALL,
+    CB_SKILLS_INSTALL_ONE,
+  ]);
+
+  // The choice persists across a reload.
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  await expect(page.locator(".cb-skills__install-title")).toHaveText(
+    installTitleEs,
+  );
+});
+
+test("cb-skills masked mark follows the theme on the page and the home card", async ({
+  page,
+}) => {
+  // Resolve the accent-ink token as an actual computed color (the masks
+  // paint with it): a probe span lets getComputedStyle resolve the var()
+  // for the active theme.
+  const inkColor = () =>
+    page.evaluate(() => {
+      const probe = document.createElement("span");
+      probe.style.backgroundColor = "var(--color-accent-ink)";
+      document.body.append(probe);
+      const color = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return color;
+    });
+
+  // Masked-mark state: the mask URL never changes; the painted color is the
+  // accent-ink token of the active theme. The suite targets Chromium, which
+  // supports the standard maskImage property.
+  const markState = (selector: string) =>
+    page.evaluate((sel) => {
+      const el = document.querySelector<HTMLElement>(sel)!;
+      const style = getComputedStyle(el);
+      const rect = el.getBoundingClientRect();
+      return {
+        mask: style.maskImage,
+        color: style.backgroundColor,
+        width: rect.width,
+        height: rect.height,
+      };
+    }, selector);
+
+  const pageMask = ".cb-skills__mark-mask";
+  const cardMask = ".product-card:not([aria-hidden]) .product-card__logo-mask";
+
+  // Dark theme by default (no stored preference, no data-theme attribute).
+  await page.goto("/cb-skills");
+  await expect(page.locator("html")).not.toHaveAttribute("data-theme");
+  const darkInk = await inkColor();
+  const darkPage = await markState(pageMask);
+  expect(darkPage.mask).toContain("/assets/brain-circuit.svg");
+  expect(darkPage.color).toBe(darkInk);
+  // Sub-pixel layout noise: compare within a tiny tolerance (the suite's
+  // geometry convention), still tight enough to catch a real size change.
+  expect(darkPage.width).toBeCloseTo(96, 2);
+  expect(darkPage.height).toBeCloseTo(96, 2);
+
+  // The home card mask paints the same token with the same URL.
+  await page.goto("/");
+  const darkCard = await markState(cardMask);
+  expect(darkCard.mask).toContain("/assets/brain-circuit.svg");
+  expect(darkCard.color).toBe(darkInk);
+  expect(darkCard.width).toBeCloseTo(72, 2);
+  expect(darkCard.height).toBeCloseTo(72, 2);
+
+  // Toggle to light: the token changes and both marks follow, the mask
+  // URLs staying invariant.
+  await page.locator(".theme-toggle__btn").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  const lightInk = await inkColor();
+  expect(lightInk).not.toBe(darkInk);
+  const lightCard = await markState(cardMask);
+  expect(lightCard.color).toBe(lightInk);
+  expect(lightCard.mask).toBe(darkCard.mask);
+
+  await page.goto("/cb-skills");
+  const lightPage = await markState(pageMask);
+  expect(lightPage.color).toBe(lightInk);
+  expect(lightPage.mask).toBe(darkPage.mask);
+
+  // The preference persists across a reload and keeps the light ink.
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  const reloaded = await markState(pageMask);
+  expect(reloaded.color).toBe(lightInk);
 });
 
 test("theme toggle swaps the Opencode logo on the System Resources page and the home card", async ({
@@ -4283,6 +4680,7 @@ test("only about carries the advisory noimageindex and robots scopes the portrai
   const routes = [
     "/",
     "/about",
+    "/cb-skills",
     "/contact",
     "/faq",
     "/meovies",

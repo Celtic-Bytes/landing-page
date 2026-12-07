@@ -1,8 +1,9 @@
 ---
 // Reusable product card for the carousels: logo | name + tagline + badges
-// + CTA | screenshot (or a discreet placeholder when none exists yet).
-// The card is copy-agnostic: every visible string is passed as a prop, so
-// it works with any dictionary section.
+// + CTA | screenshot (or a discreet placeholder when none exists yet, or no
+// right column at all when the placeholder is opted out). The card is
+// copy-agnostic: every visible string is passed as a prop, so it works with
+// any dictionary section.
 export type BadgeTone = "free" | "oss" | "ads" | "dev";
 
 export interface ProductBadge {
@@ -34,8 +35,20 @@ interface Props {
   /** Intrinsic logo dimensions for the aspect-ratio hint; default 72×72. */
   logoWidth?: number;
   logoHeight?: number;
+  /**
+   * Render `logo` as a CSS-masked accent silhouette instead of a plain
+   * `<img>`. Use for icon outlines (not ready logos): the card paints the
+   * mask with the accent ink so the mark stays legible on both themes.
+   */
+  logoMask?: boolean;
   /** Screenshot shown on the right; null shows the placeholder instead. */
   screenshot?: string | null;
+  /**
+   * When false and `screenshot` is null, omit the right column entirely
+   * (no placeholder) and use the two-column `product-card--no-shot`
+   * layout. Default: true.
+   */
+  showScreenshotPlaceholder?: boolean;
   badges: ProductBadge[];
   ctaLabel: string;
   /** Translation key of the CTA label, applied on language switch. */
@@ -55,7 +68,9 @@ const {
   logoAlt,
   logoWidth = 72,
   logoHeight = 72,
+  logoMask = false,
   screenshot = null,
+  showScreenshotPlaceholder = true,
   badges,
   ctaLabel,
   ctaKey,
@@ -68,7 +83,18 @@ const {
      (name, tagline, badges, CTA) so it always includes what is on screen
      (WCAG 2.5.3). data-carousel-label keeps the short proper-noun name for
      the carousel dots. -->
-<a class="product-card" href={href} data-carousel-label={name}>
+<a
+  class:list={[
+    "product-card",
+    {
+      // No screenshot and no placeholder requested: drop the right column
+      // instead of showing an empty placeholder.
+      "product-card--no-shot": !screenshot && !showScreenshotPlaceholder,
+    },
+  ]}
+  href={href}
+  data-carousel-label={name}
+>
   <span
     class:list={[
       "product-card__logo",
@@ -76,24 +102,35 @@ const {
     ]}
     aria-hidden="true"
   >
-    <img
-      class="product-card__logo-img"
-      src={logo}
-      alt=""
-      width={logoWidth}
-      height={logoHeight}
-      loading="lazy"
-    />
-    {logoAlt ? (
-      <img
-        class="product-card__logo-img product-card__logo-img--alt"
-        src={logoAlt}
-        alt=""
-        width={logoWidth}
-        height={logoHeight}
-        loading="lazy"
+    {logoMask ? (
+      // Icon outline rendered as an accent silhouette: the file is only
+      // an alpha mask, painted with the accent ink for both themes.
+      <span
+        class="product-card__logo-mask"
+        style={`-webkit-mask-image: url("${logo}"); mask-image: url("${logo}");`}
       />
-    ) : null}
+    ) : (
+      <>
+        <img
+          class="product-card__logo-img"
+          src={logo}
+          alt=""
+          width={logoWidth}
+          height={logoHeight}
+          loading="lazy"
+        />
+        {logoAlt ? (
+          <img
+            class="product-card__logo-img product-card__logo-img--alt"
+            src={logoAlt}
+            alt=""
+            width={logoWidth}
+            height={logoHeight}
+            loading="lazy"
+          />
+        ) : null}
+      </>
+    )}
   </span>
   <span class="product-card__body">
     <span class="product-card__name">{name}</span>
@@ -118,7 +155,7 @@ const {
     <span class="product-card__shot" aria-hidden="true">
       <img src={screenshot} alt="" loading="lazy" />
     </span>
-  ) : (
+  ) : showScreenshotPlaceholder ? (
     <span
       class="product-card__shot product-card__shot--empty"
       aria-hidden="true"
@@ -142,7 +179,7 @@ const {
         {noShotLabel}
       </span>
     </span>
-  )}
+  ) : null}
 </a>
 
 <style lang="scss">
@@ -174,6 +211,12 @@ const {
       );
     }
 
+    // Cards without a screenshot and without the placeholder (opted out):
+    // two columns (logo | body); the right column is omitted entirely.
+    &--no-shot {
+      grid-template-columns: 120px minmax(0, 1fr);
+    }
+
     &__logo {
       display: grid;
       place-items: center;
@@ -199,6 +242,22 @@ const {
     // official Opencode logo) is hidden while its twin is shown.
     &__logo-img--alt {
       display: none;
+    }
+
+    // Masked icon logo (see the `logoMask` prop): a 72×72 silhouette
+    // painted with the accent ink so it stays legible on both themes. The
+    // mask-image URL is set inline from the `logo` prop, keeping this
+    // component asset-agnostic.
+    &__logo-mask {
+      width: 72px;
+      height: 72px;
+      background-color: var(--color-accent-ink);
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+      -webkit-mask-position: center;
+      mask-position: center;
+      -webkit-mask-size: contain;
+      mask-size: contain;
     }
 
     &__body {

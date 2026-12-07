@@ -22,6 +22,7 @@ export interface Translations {
       ducktor: string;
       openaiUse: string;
       systemResources: string;
+      cbSkills: string;
     };
   };
   nav: {
@@ -68,6 +69,7 @@ export interface Translations {
     ducktor: { tagline: string };
     openaiUse: { tagline: string };
     systemResources: { tagline: string };
+    cbSkills: { tagline: string };
   };
   meovies: {
     title: string;
@@ -334,6 +336,88 @@ export interface Translations {
      * translated.
      */
     reloadNote: { before: string; after: string };
+  };
+  /**
+   * cb-skills page: the portable Agent Skills package and its two Opencode
+   * agent definitions. Skill and agent ids, shell commands and filesystem
+   * paths are verbatim identifiers rendered by the page and never
+   * translated; every surrounding visible string lives here.
+   */
+  cbSkills: {
+    /**
+     * Page title, used in the nav menu, as the page H1 and in the browser
+     * title. Invariant brand name: "cb-skills" in every language; the home
+     * carousel card carries its own untranslated product name instead.
+     */
+    title: string;
+    /**
+     * Hero copy: the first paragraph renders as `intro.before` + the
+     * invariant `SKILL.md` code element + `intro.after`; the second
+     * paragraph is the license sentence.
+     */
+    description: {
+      /** First paragraph, split around the inline `SKILL.md` code element. */
+      intro: { before: string; after: string };
+      /** Sentence stating the MIT license. */
+      license: string;
+    };
+    /** Heading of the skills section. */
+    skillsTitle: string;
+    /** Sentence introducing the list of skills. */
+    skillsLead: string;
+    /**
+     * One entry per skill, in the stable display order of the skill ids
+     * declared by the page (goal-loop, improve-seo, improve-a11y,
+     * teach-me, pr-message, make-prototype, plan-handoff).
+     */
+    skills: { description: string }[];
+    /** Heading of the agents section. */
+    agentsTitle: string;
+    /** Sentence introducing the two agent definitions. */
+    agentsLead: string;
+    /**
+     * One entry per agent, in the stable display order of the agent ids
+     * declared by the page (coordinator, local-worker).
+     */
+    agents: { description: string }[];
+    /** Heading of the install section. */
+    installTitle: string;
+    /** Short explanation above the install commands (Node.js requirement). */
+    installLead: string;
+    /** Label of the "install every skill" command block. */
+    installAllLabel: string;
+    /** Label of the "install a single skill" command block. */
+    installOneLabel: string;
+    /** Heading of the agent install summary. */
+    agentsInstallTitle: string;
+    /**
+     * Agent install summary, rendered around the invariant inline code
+     * elements `coordinator.md`, `local-worker.md`, `.opencode/agents/`,
+     * `~/.config/opencode/agents/` and `agents.local-worker.model`, in
+     * that order.
+     */
+    agentsInstall: {
+      /** Lead sentence, ending right before the first file name. */
+      lead: string;
+      /** Text between the two agent file names. */
+      copyJoiner: string;
+      /** Text between the second file name and the project path. */
+      copyFromRevision: string;
+      /** Text between the project path and the global path. */
+      projectJoiner: string;
+      /** Text between the global path and the config key. */
+      globalJoiner: string;
+      /** Closing sentence, starting right after the config key. */
+      modelTail: string;
+      /**
+       * Concise caution rendered below the note: copying the agent files
+       * must never silently overwrite files that already exist at the
+       * destination.
+       */
+      caution: string;
+    };
+    /** Visible label of the repository README call-to-action. */
+    readmeLabel: string;
   };
   faq: {
     title: string;

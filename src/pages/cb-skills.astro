@@ -1,0 +1,426 @@
+---
+import Base from "../layouts/Base.astro";
+import PluginProjectLink from "../components/PluginProjectLink.astro";
+import { i18n } from "../i18n";
+
+// Canonical repository slug: the two install commands and the README CTA
+// derive from it, so they can never drift from the slug.
+const repository = "Celtic-Bytes/cb-skills";
+const repositoryUrl = `https://github.com/${repository}`;
+const readmeUrl = `${repositoryUrl}/blob/main/README.md`;
+
+// The two CLI install commands from the upstream README. The commands are
+// verbatim identifiers: rendered as-is, never translated, never executed by
+// the site (this page documents them, it is not an installer).
+const installAllCommand = `npx skills add ${repository} --agent opencode --skill '*' --yes`;
+const installOneCommand = `npx skills add ${repository} --agent opencode --skill goal-loop --yes`;
+
+// Skill ids, in the stable display order shared with i18n.cbSkills.skills
+// (index-marked dictionary keys, the same pattern as
+// systemResources.features). Ids are verbatim identifiers owned by this
+// page; only their descriptions are translated.
+const skillIds = [
+  "goal-loop",
+  "improve-seo",
+  "improve-a11y",
+  "teach-me",
+  "pr-message",
+  "make-prototype",
+  "plan-handoff",
+] as const;
+
+// Agent ids, in the stable display order shared with i18n.cbSkills.agents.
+// The agents are Markdown profiles installed by hand, so the page only
+// documents them; see the install section for the copy instructions.
+const agentIds = ["coordinator", "local-worker"] as const;
+---
+
+<Base titleKey="cbSkills.title" descriptionKey="cbSkills">
+  <section class="cb-skills">
+    <div class="container cb-skills__grid">
+      <div class="cb-skills__content">
+        <h1 class="cb-skills__title" data-i18n="cbSkills.title">
+          {i18n.cbSkills.title}
+        </h1>
+        <div class="cb-skills__description">
+          <!-- The first paragraph renders as two translatable leaf spans
+               around the invariant `SKILL.md` code element, which survives
+               language switches untouched. -->
+          <p>
+            <span data-i18n="cbSkills.description.intro.before">
+              {i18n.cbSkills.description.intro.before}
+            </span>
+            <code>SKILL.md</code>
+            <span data-i18n="cbSkills.description.intro.after">
+              {i18n.cbSkills.description.intro.after}
+            </span>
+          </p>
+          <p data-i18n="cbSkills.description.license">
+            {i18n.cbSkills.description.license}
+          </p>
+        </div>
+      </div>
+      <!-- Decorative mark: the vendored Lucide "Brain Circuit" icon
+           (ISC, license notice inside the file) painted as an accent
+           silhouette over a subtle radial treatment echoing the product
+           card logo column. No accessible content: the page title and
+           copy carry the meaning. -->
+      <div class="cb-skills__mark" aria-hidden="true">
+        <span class="cb-skills__mark-mask"></span>
+      </div>
+    </div>
+
+    <div class="container cb-skills__panel">
+      <h2 class="cb-skills__panel-title" data-i18n="cbSkills.skillsTitle">
+        {i18n.cbSkills.skillsTitle}
+      </h2>
+      <p class="cb-skills__panel-lead" data-i18n="cbSkills.skillsLead">
+        {i18n.cbSkills.skillsLead}
+      </p>
+      <ul class="cb-skills__items">
+        {skillIds.map((id, index) => (
+          <li class="cb-skills__item">
+            <h3 class="cb-skills__item-title">
+              <code>{id}</code>
+            </h3>
+            <p
+              class="cb-skills__item-text"
+              data-i18n={`cbSkills.skills.${index}.description`}
+            >
+              {i18n.cbSkills.skills[index].description}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <div class="container cb-skills__panel">
+      <h2 class="cb-skills__panel-title" data-i18n="cbSkills.agentsTitle">
+        {i18n.cbSkills.agentsTitle}
+      </h2>
+      <p class="cb-skills__panel-lead" data-i18n="cbSkills.agentsLead">
+        {i18n.cbSkills.agentsLead}
+      </p>
+      <ul class="cb-skills__items">
+        {agentIds.map((id, index) => (
+          <li class="cb-skills__item">
+            <h3 class="cb-skills__item-title">
+              <code>{id}</code>
+            </h3>
+            <p
+              class="cb-skills__item-text"
+              data-i18n={`cbSkills.agents.${index}.description`}
+            >
+              {i18n.cbSkills.agents[index].description}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <div class="container cb-skills__install">
+      <h2 class="cb-skills__install-title" data-i18n="cbSkills.installTitle">
+        {i18n.cbSkills.installTitle}
+      </h2>
+      <p class="cb-skills__install-lead" data-i18n="cbSkills.installLead">
+        {i18n.cbSkills.installLead}
+      </p>
+      <div class="cb-skills__code-group">
+        <h3 class="cb-skills__code-label" data-i18n="cbSkills.installAllLabel">
+          {i18n.cbSkills.installAllLabel}
+        </h3>
+        <pre class="cb-skills__code"><code>{installAllCommand}</code></pre>
+      </div>
+      <div class="cb-skills__code-group">
+        <h3 class="cb-skills__code-label" data-i18n="cbSkills.installOneLabel">
+          {i18n.cbSkills.installOneLabel}
+        </h3>
+        <pre class="cb-skills__code"><code>{installOneCommand}</code></pre>
+      </div>
+      <div class="cb-skills__code-group">
+        <h3
+          class="cb-skills__code-label"
+          data-i18n="cbSkills.agentsInstallTitle"
+        >
+          {i18n.cbSkills.agentsInstallTitle}
+        </h3>
+        <!-- The agents note renders as translatable leaf spans around the
+             five invariant inline code elements (file names, paths and the
+             config key), in the fixed order documented in types.ts. -->
+        <p class="cb-skills__agents-note">
+          <span data-i18n="cbSkills.agentsInstall.lead">
+            {i18n.cbSkills.agentsInstall.lead}
+          </span>
+          <code>coordinator.md</code>
+          <span data-i18n="cbSkills.agentsInstall.copyJoiner">
+            {i18n.cbSkills.agentsInstall.copyJoiner}
+          </span>
+          <code>local-worker.md</code>
+          <span data-i18n="cbSkills.agentsInstall.copyFromRevision">
+            {i18n.cbSkills.agentsInstall.copyFromRevision}
+          </span>
+          <code>.opencode/agents/</code>
+          <span data-i18n="cbSkills.agentsInstall.projectJoiner">
+            {i18n.cbSkills.agentsInstall.projectJoiner}
+          </span>
+          <code>~/.config/opencode/agents/</code>
+          <span data-i18n="cbSkills.agentsInstall.globalJoiner">
+            {i18n.cbSkills.agentsInstall.globalJoiner}
+          </span>
+          <code>agents.local-worker.model</code>
+          <span data-i18n="cbSkills.agentsInstall.modelTail">
+            {i18n.cbSkills.agentsInstall.modelTail}
+          </span>
+        </p>
+        <!-- Copying with cp silently overwrites existing files: the
+             caution below the note asks the reader to check the
+             destination first. Text-only, so data-i18n is safe here. -->
+        <p
+          class="cb-skills__agents-caution"
+          data-i18n="cbSkills.agentsInstall.caution"
+        >
+          {i18n.cbSkills.agentsInstall.caution}
+        </p>
+      </div>
+      <PluginProjectLink
+        href={readmeUrl}
+        label={{ text: i18n.cbSkills.readmeLabel, key: "cbSkills.readmeLabel" }}
+      />
+    </div>
+  </section>
+</Base>
+
+<style lang="scss">
+  .cb-skills {
+    display: grid;
+    align-content: center;
+    gap: 3rem;
+    padding-block: 3rem;
+  }
+
+  .cb-skills__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: center;
+    gap: clamp(2rem, 6vw, 4rem);
+  }
+
+  .cb-skills__content {
+    animation: cb-skills-rise 0.6s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+
+  .cb-skills__title {
+    margin: 0 0 1.5rem;
+    max-width: 24ch;
+    font-family: var(--font-display);
+    font-size: clamp(2.5rem, 1.5rem + 3.4vw, 4.25rem);
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -0.015em;
+  }
+
+  .cb-skills__description {
+    display: grid;
+    gap: 1rem;
+    max-width: 52ch;
+    font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem);
+    line-height: 1.65;
+    color: var(--color-text-muted);
+
+    p {
+      margin: 0;
+    }
+
+    // Inline code (the SKILL.md file name) inside the muted prose: main
+    // text color and monospace so it reads as a verbatim identifier.
+    code {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 0.9em;
+      color: var(--color-text);
+    }
+  }
+
+  // Decorative accent silhouette: the radial treatment echoes the product
+  // card logo column; the inner mask paints the vendored icon with the
+  // accent ink so it stays legible on both themes.
+  .cb-skills__mark {
+    display: grid;
+    place-items: center;
+    justify-self: center;
+    width: 176px;
+    height: 176px;
+    border-radius: 18px;
+    background: radial-gradient(
+      circle at 50% 45%,
+      color-mix(in srgb, var(--color-accent) 14%, transparent),
+      transparent 72%
+    );
+    animation: cb-skills-rise 0.6s 0.12s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+
+  .cb-skills__mark-mask {
+    width: 96px;
+    height: 96px;
+    background-color: var(--color-accent-ink);
+    -webkit-mask-image: url("/assets/brain-circuit.svg");
+    mask-image: url("/assets/brain-circuit.svg");
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+  }
+
+  .cb-skills__panel,
+  .cb-skills__install {
+    display: grid;
+    align-content: start;
+    gap: 1.25rem;
+  }
+
+  .cb-skills__panel-title,
+  .cb-skills__install-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 1.35rem + 1.4vw, 2.25rem);
+    font-weight: 600;
+    line-height: 1.15;
+  }
+
+  .cb-skills__panel-lead,
+  .cb-skills__install-lead {
+    margin: 0;
+    max-width: 62ch;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--color-text-muted);
+  }
+
+  // Skill and agent cards: two columns on desktop; an odd card count (the
+  // seven skills) lets the last card span the full row instead of leaving
+  // an empty column.
+  .cb-skills__items {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    > .cb-skills__item:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .cb-skills__item {
+    padding: 1.25rem 1.5rem;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: 10px;
+  }
+
+  // The card heading is the verbatim id, never translated.
+  .cb-skills__item-title {
+    margin: 0 0 0.5rem;
+
+    code {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 1.0625rem;
+      font-weight: 600;
+      color: var(--color-text);
+    }
+  }
+
+  .cb-skills__item-text {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--color-text-muted);
+  }
+
+  // Each install label keeps its command block or note right beneath it.
+  .cb-skills__code-group {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .cb-skills__code-label {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  // The install commands wrap on narrow screens instead of scrolling inside
+  // their box (WCAG 1.4.10 / 2.1.1); the DOM text stays exact, selectable
+  // and copyable — only the visual line breaking changes.
+  .cb-skills__code {
+    margin: 0;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--color-line);
+    border-radius: 10px;
+    background-color: var(--color-surface);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+
+    code {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 0.875rem;
+      line-height: 1.6;
+      color: var(--color-text);
+    }
+  }
+
+  .cb-skills__agents-note,
+  .cb-skills__agents-caution {
+    margin: 0;
+    max-width: 62ch;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--color-text-muted);
+  }
+
+  .cb-skills__agents-note {
+    code {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 0.875rem;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .cb-skills__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .cb-skills__mark {
+      width: 140px;
+      height: 140px;
+      margin-top: 1rem;
+    }
+
+    .cb-skills__items {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cb-skills__content,
+    .cb-skills__mark {
+      animation: none;
+    }
+  }
+
+  // Entrance motion: translate only. No opacity stops — text fading in
+  // passes through low-contrast phases (WCAG 1.4.3).
+  @keyframes cb-skills-rise {
+    from {
+      transform: translateY(14px);
+    }
+
+    to {
+      transform: none;
+    }
+  }
+</style>

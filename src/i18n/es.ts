@@ -19,6 +19,8 @@ export const es: Translations = {
         "OpenAI Use es un plugin gratuito y de código abierto para Opencode con un resumen de uso de 30 días y seguimiento opcional de la cuota de ChatGPT.",
       systemResources:
         "System Resources es un plugin gratuito y de código abierto para Opencode que muestra en tiempo real las lecturas de CPU, RAM, swap y GPU en la terminal.",
+      cbSkills:
+        "cb-skills es un paquete gratuito de Agent Skills portátiles con licencia MIT para Opencode, VS Code/Copilot y otros clientes compatibles, más dos agentes para Opencode V2.",
     },
   },
   nav: {
@@ -62,6 +64,10 @@ export const es: Translations = {
     systemResources: {
       tagline:
         "Plugin para Opencode que muestra en tiempo real las lecturas de CPU, RAM, swap y GPU en la terminal.",
+    },
+    cbSkills: {
+      tagline:
+        "Agent Skills portátiles para Opencode y otros clientes compatibles, más dos agentes coordinados.",
     },
   },
   meovies: {
@@ -333,6 +339,81 @@ export const es: Translations = {
       before: "Después de instalar, inicia Opencode o ejecuta ",
       after: " si Opencode ya está abierto.",
     },
+  },
+  cbSkills: {
+    title: "cb-skills",
+    description: {
+      intro: {
+        before:
+          "cb-skills es un paquete de Agent Skills portátiles. Cada skill es una carpeta con un archivo ",
+        after:
+          " que funciona con cualquier cliente que admita el formato: Opencode, VS Code/Copilot y otros clientes compatibles.",
+      },
+      license: "Este proyecto es software libre, con licencia MIT.",
+    },
+    skillsTitle: "Skills",
+    skillsLead:
+      "Cada skill aporta a tu agente un flujo de trabajo ya preparado. El paquete incluye:",
+    skills: [
+      {
+        description:
+          "Resuelve tareas de programación de forma iterativa con un ciclo de planificar–implementar–verificar.",
+      },
+      {
+        description:
+          "Audita y mejora el SEO de un sitio, un componente o un proyecto, con base en Google Search Central y Core Web Vitals.",
+      },
+      {
+        description:
+          "Audita y mejora la accesibilidad según WCAG 2.2, usando Lighthouse y axe-core.",
+      },
+      {
+        description:
+          "Enseña cualquier tema a partir de fuentes fiables como una lección breve y didáctica, con una regla para guardarla en Markdown.",
+      },
+      {
+        description:
+          "Escribe el título y el cuerpo de una pull request a partir de los cambios de la rama actual.",
+      },
+      {
+        description:
+          "Crea un prototipo clicable desechable de las pantallas de una app: HTML/CSS/JS sin pasos de compilación.",
+      },
+      {
+        description:
+          "Usa un modelo más capaz para escribir un plan paso a paso en Markdown que un modelo menos capaz pueda ejecutar.",
+      },
+    ],
+    agentsTitle: "Agentes",
+    agentsLead:
+      "Dos definiciones de agentes para Opencode V2 pensadas para un flujo de delegación por fases: el coordinator y el local-worker. Son perfiles de agente, no skills, y solo funcionan como pareja.",
+    agents: [
+      {
+        description:
+          "Investiga la tarea, prepara el plan completo, lo delega en un solo worker local y revisa el resultado terminado.",
+      },
+      {
+        description:
+          "Ejecuta y autoverifica las fases en orden, e informa solo de la finalización o de un bloqueo.",
+      },
+    ],
+    installTitle: "Instalación",
+    installLead:
+      "Los dos comandos siguientes instalan las skills de este repositorio en el proyecto actual, que es el destino por defecto. Necesitan Node.js 22.20 o posterior.",
+    installAllLabel: "Instalar todas las skills",
+    installOneLabel: "Instalar una skill",
+    agentsInstallTitle: "Instalar los agentes",
+    agentsInstall: {
+      lead: "Estas dos definiciones son solo para Opencode V2. Copia ambos archivos ",
+      copyJoiner: " y ",
+      copyFromRevision: " de la misma revisión en ",
+      projectJoiner: " para una instalación por proyecto, o en ",
+      globalJoiner: " para una instalación global y configura después ",
+      modelTail: " con un modelo de chat local que admita herramientas.",
+      caution:
+        "Antes de copiarlos, comprueba que ninguno de los dos archivos exista ya en el destino.",
+    },
+    readmeLabel: "Ver el README del proyecto",
   },
   faq: {
     title: "Preguntas frecuentes",

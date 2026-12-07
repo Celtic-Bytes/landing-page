@@ -5,7 +5,8 @@
 // stable ids defined here.
 
 /** Stable product ids; also the i18n key for each tagline (`products.<id>.tagline`). */
-export type ProductId = "meovies" | "ducktor" | "openaiUse" | "systemResources";
+export type ProductId =
+  "meovies" | "ducktor" | "openaiUse" | "systemResources" | "cbSkills";
 
 /** Badge labels available in the dictionaries (`products.<key>`). */
 export type BadgeKey = "free" | "withAds" | "openSource" | "forDevelopers";
@@ -27,8 +28,20 @@ export interface ProductEntry {
   /** Intrinsic logo dimensions (for the aspect-ratio hint); default 72×72. */
   logoWidth?: number;
   logoHeight?: number;
+  /**
+   * Render `logo` as a CSS-masked accent silhouette instead of a plain
+   * `<img>` (the file is an icon outline, not a ready logo). Use for
+   * icon-only products without their own brand color.
+   */
+  logoMask?: boolean;
   /** Screenshot shown on the right side of the card; null until it exists. */
   screenshot: string | null;
+  /**
+   * When false and `screenshot` is null, the card omits the right column
+   * (placeholder) entirely and uses a two-column layout. Default: true
+   * (show the placeholder).
+   */
+  showScreenshotPlaceholder?: boolean;
   badges: BadgeKey[];
 }
 
@@ -95,6 +108,17 @@ export const productSections: ProductSection[] = [
         logoWidth: 240,
         logoHeight: 300,
         screenshot: "/assets/system-resources-sidepanel.png",
+        badges: ["free", "openSource", "forDevelopers"],
+      },
+      {
+        id: "cbSkills",
+        name: "cb-skills",
+        href: "/cb-skills",
+        // Lucide "Brain Circuit" icon (ISC), vendored with its license.
+        logo: "/assets/brain-circuit.svg",
+        logoMask: true,
+        screenshot: null,
+        showScreenshotPlaceholder: false,
         badges: ["free", "openSource", "forDevelopers"],
       },
     ],
