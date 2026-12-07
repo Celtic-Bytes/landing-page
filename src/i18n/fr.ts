@@ -352,7 +352,7 @@ export const fr: Translations = {
         between: " et ",
         openSource: "open source",
         after:
-          ". Les skills fonctionnent avec les environnements qui prennent en charge le format Agent Skills, comme Opencode, GitHub Copilot et Claude Code.",
+          ". Les skills fonctionnent avec les environnements qui prennent en charge le format Agent Skills, comme OpenCode, GitHub Copilot et Claude Code.",
       },
     },
     skillsTitle: "Skills",
@@ -361,7 +361,7 @@ export const fr: Translations = {
     skills: [
       {
         description:
-          "Résolvez des tâches de programmation de manière itérative avec une boucle planifier–implémenter–vérifier.",
+          "Résout des tâches de programmation de manière itérative selon un cycle planifier–implémenter–vérifier.",
       },
       {
         description:
@@ -373,7 +373,7 @@ export const fr: Translations = {
       },
       {
         description:
-          "Enseigne n'importe quel sujet à partir de sources fiables sous forme d'une leçon courte et didactique, avec une règle pour l'enregistrer en Markdown.",
+          "Enseigne n'importe quel sujet sous forme d'une leçon courte et didactique fondée sur des sources fiables, avec une règle pour l'enregistrer au format Markdown.",
       },
       {
         description:
@@ -399,11 +399,11 @@ export const fr: Translations = {
     agents: [
       {
         description:
-          "Investigue la tâche, prépare le plan complet, le délègue à un seul worker local, puis examine le résultat final.",
+          "Analyse la tâche, prépare le plan complet, le délègue à un seul worker local, puis examine le résultat final.",
       },
       {
         description:
-          "Exécute et auto-vérifie les phases dans l'ordre ; il ne rapporte que l'achèvement ou un blocage.",
+          "Exécute et vérifie lui-même les phases dans l'ordre, et signale uniquement leur achèvement ou un blocage.",
       },
     ],
     installTitle: "Installation",
@@ -413,8 +413,8 @@ export const fr: Translations = {
     installOneLabel: "Installer une skill",
     agentsInstallTitle: "Installer les agents",
     agentsInstall: {
-      lead: "Les agents s'installent en copiant manuellement les fichiers dans le dossier d'agents de votre harness (Opencode, Claude, etc.).",
-      projectIntro: "Dans Opencode, vous pouvez les copier dans ",
+      lead: "Les agents s'installent en copiant manuellement les fichiers dans le dossier d'agents de votre harness (OpenCode, Claude, etc.).",
+      projectIntro: "Dans OpenCode, vous pouvez les copier dans ",
       projectJoiner: " pour une installation par projet, ou dans ",
       globalTail:
         " pour une installation globale. Consultez le README du projet pour plus d'informations sur les autres harness.",

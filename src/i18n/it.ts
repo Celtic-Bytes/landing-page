@@ -351,7 +351,7 @@ export const it: Translations = {
         between: " e ",
         openSource: "open source",
         after:
-          ". Le skill funzionano con gli ambienti che supportano il formato Agent Skills, come Opencode, GitHub Copilot e Claude Code.",
+          ". Le skill funzionano con gli ambienti che supportano il formato Agent Skills, come OpenCode, GitHub Copilot e Claude Code.",
       },
     },
     skillsTitle: "Skills",
@@ -364,15 +364,15 @@ export const it: Translations = {
       },
       {
         description:
-          "Audita e migliora la SEO di un sito, componente o progetto, basandosi su Google Search Central e Core Web Vitals.",
+          "Analizza e migliora la SEO di un sito, di un componente o di un progetto, basandosi su Google Search Central e Core Web Vitals.",
       },
       {
         description:
-          "Audita e migliora l'accessibilità secondo WCAG 2.2, usando Lighthouse e axe-core.",
+          "Analizza e migliora l'accessibilità secondo WCAG 2.2, usando Lighthouse e axe-core.",
       },
       {
         description:
-          "Insegna qualsiasi argomento da fonti affidabili come una breve lezione didattica, con una regola per salvarla in Markdown.",
+          "Insegna qualsiasi argomento attraverso una breve lezione didattica basata su fonti affidabili, con una regola per salvarla in Markdown.",
       },
       {
         description:
@@ -398,11 +398,11 @@ export const it: Translations = {
     agents: [
       {
         description:
-          "Indaga il task, prepara il piano completo, lo delega a un solo worker locale e rivede il risultato finito.",
+          "Analizza il task, prepara il piano completo, lo delega a un solo worker locale e verifica il risultato finale.",
       },
       {
         description:
-          "Esegue e auto-verifica le fasi in ordine, segnalando solo il completamento o un blocco.",
+          "Esegue e verifica autonomamente le fasi in ordine, segnalando solo il completamento o un blocco.",
       },
     ],
     installTitle: "Installazione",
@@ -412,8 +412,8 @@ export const it: Translations = {
     installOneLabel: "Installa una skill",
     agentsInstallTitle: "Installare gli agenti",
     agentsInstall: {
-      lead: "Gli agenti si installano copiando manualmente i file nella cartella degli agenti del tuo harness (Opencode, Claude, etc.).",
-      projectIntro: "In Opencode puoi copiarli in ",
+      lead: "Gli agenti si installano copiando manualmente i file nella cartella degli agenti del tuo harness (OpenCode, Claude, etc.).",
+      projectIntro: "In OpenCode puoi copiarli in ",
       projectJoiner: " per un'installazione a livello di progetto, oppure in ",
       globalTail:
         " per un'installazione globale. Consulta il README del progetto per ulteriori informazioni sugli altri harness.",

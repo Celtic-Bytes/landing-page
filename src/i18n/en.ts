@@ -351,7 +351,7 @@ export const en: Translations = {
         between: " and ",
         openSource: "open source",
         after:
-          ". The skills work with any environment that supports the Agent Skills format, such as Opencode, GitHub Copilot and Claude Code.",
+          ". The skills work with any environment that supports the Agent Skills format, such as OpenCode, GitHub Copilot and Claude Code.",
       },
     },
     skillsTitle: "Skills",
@@ -372,7 +372,7 @@ export const en: Translations = {
       },
       {
         description:
-          "Teach any topic from reliable sources as a short, didactic lesson, with a rule for saving it to Markdown.",
+          "Teach any topic in a short, informative lesson based on reliable sources, with a rule for saving it as Markdown.",
       },
       {
         description:
@@ -402,7 +402,7 @@ export const en: Translations = {
       },
       {
         description:
-          "Executes and self-verifies phases in order, reporting only completion or a blocker.",
+          "Executes and checks each phase in order, reporting only completion or a blocker.",
       },
     ],
     installTitle: "Install",
@@ -412,8 +412,8 @@ export const en: Translations = {
     installOneLabel: "Install one skill",
     agentsInstallTitle: "Install the agents",
     agentsInstall: {
-      lead: "The agents are installed by manually copying the files into the agents folder of your harness (Opencode, Claude, etc.).",
-      projectIntro: "In Opencode you can copy them into ",
+      lead: "The agents are installed by manually copying the files into the agents folder of your harness (OpenCode, Claude, etc.).",
+      projectIntro: "In OpenCode you can copy them into ",
       projectJoiner: " for a project install, or into ",
       globalTail:
         " for a global one. See the project README for more information about the other harnesses.",

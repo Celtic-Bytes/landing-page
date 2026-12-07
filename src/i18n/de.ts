@@ -355,7 +355,7 @@ export const de: Translations = {
         between: " und ",
         openSource: "Open Source",
         after:
-          ". Die Skills funktionieren mit allen Umgebungen, die das Format Agent Skills unterstützen, wie Opencode, GitHub Copilot und Claude Code.",
+          ". Die Skills funktionieren mit allen Umgebungen, die das Format Agent Skills unterstützen, wie OpenCode, GitHub Copilot und Claude Code.",
       },
     },
     skillsTitle: "Skills",
@@ -364,23 +364,23 @@ export const de: Translations = {
     skills: [
       {
         description:
-          "Löse Programmieraufgaben iterativ mit einem Planen–Umsetzen–Prüfen-Kreislauf.",
+          "Löst Programmieraufgaben iterativ in einem Zyklus aus Planen, Umsetzen und Prüfen.",
       },
       {
         description:
-          "Auditiert und verbessert die SEO einer Website, Komponente oder eines Projekts auf Basis von Google Search Central und Core Web Vitals.",
+          "Prüft und verbessert die Suchmaschinenoptimierung einer Website, einer Komponente oder eines Projekts auf Basis von Google Search Central und Core Web Vitals.",
       },
       {
         description:
-          "Auditiert und verbessert die Barrierefreiheit nach WCAG 2.2, mit Lighthouse und axe-core.",
+          "Prüft und verbessert die Barrierefreiheit nach WCAG 2.2 mit Lighthouse und axe-core.",
       },
       {
         description:
-          "Bringt jedes Thema aus verlässlichen Quellen als kurze, didaktische Lektion bei, mit einer Regel zum Speichern als Markdown.",
+          "Vermittelt jedes Thema anhand verlässlicher Quellen in einer kurzen, didaktischen Lektion, mit einer Regel zum Speichern als Markdown.",
       },
       {
         description:
-          "Schreibt Titel und Text einer Pull Request aus den Änderungen auf dem aktuellen Branch.",
+          "Schreibt Titel und Beschreibung eines Pull Requests anhand der Änderungen auf dem aktuellen Branch.",
       },
       {
         description:
@@ -396,13 +396,13 @@ export const de: Translations = {
       workflow:
         "Die Agenten coordinator und local-worker dieses Projekts arbeiten zusammen. Der erste nutzt ein leistungsstarkes Modell, um einen Plan zu entwerfen, und der zweite setzt ihn mit einem günstigeren oder sogar lokalen Modell um.",
       example:
-        "Du kannst zum Beispiel ChatGPT nutzen, um den Plan zu erstellen, und Qwen lokal, um ihn auszuführen. So nutzt du ein leistungsstarkes Modell zum Planen, ohne dein ChatGPT-Kontingent für Implementierungs-Tokens zu verbrauchen, was helfen kann, dass es länger hält.",
+        "Du kannst zum Beispiel ChatGPT nutzen, um den Plan zu erstellen, und Qwen lokal, um ihn auszuführen. So nutzt du ein leistungsstarkes Modell zum Planen, ohne dein ChatGPT-Kontingent für Implementierungs-Tokens zu verbrauchen, wodurch dein Kontingent länger reichen kann.",
       pair: "Damit es funktioniert, installiere beide Agenten: Sie brauchen einander.",
     },
     agents: [
       {
         description:
-          "Recherchiert die Aufgabe, erstellt den gesamten Plan, delegiert ihn an einen lokalen Worker und prüft das fertige Ergebnis.",
+          "Untersucht die Aufgabe, erstellt den gesamten Plan, delegiert ihn an einen einzigen lokalen Worker und prüft das fertige Ergebnis.",
       },
       {
         description:
@@ -416,11 +416,11 @@ export const de: Translations = {
     installOneLabel: "Einen Skill installieren",
     agentsInstallTitle: "Die Agenten installieren",
     agentsInstall: {
-      lead: "Die Agenten werden installiert, indem du die Dateien manuell in den Agentenordner deines Harness kopierst (Opencode, Claude, etc.).",
-      projectIntro: "In Opencode kannst du sie in ",
+      lead: "Die Agenten werden installiert, indem du die Dateien manuell in den Agentenordner deines Harness kopierst (OpenCode, Claude, etc.).",
+      projectIntro: "In OpenCode kannst du sie in ",
       projectJoiner: " für eine Projektinstallation oder nach ",
       globalTail:
-        " für eine globale Installation kopieren. Weitere Informationen darüber findest du im README des Projekts.",
+        " für eine globale Installation kopieren. Weitere Informationen zu den anderen Harnesses findest du im README des Projekts.",
       pairNote:
         "Denke daran, dass du beide Agenten (coordinator und local-worker) kopieren musst, da sie einander zum Funktionieren brauchen.",
       caution:
