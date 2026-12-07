@@ -60,6 +60,7 @@ function badge(key: BadgeKey) {
         labelKey="products.dotsAria"
         pauseLabel={i18n.products.pauseLabel}
         pauseLabelKey="products.pauseLabel"
+        direction={section.direction}
       >
         {section.products.map((product) => (
           <ProductCard

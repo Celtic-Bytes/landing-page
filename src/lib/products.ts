@@ -35,12 +35,18 @@ export interface ProductEntry {
 export interface ProductSection {
   /** "ads" = free with ads, "oss" = free, open source and ad-free. */
   id: "ads" | "oss";
+  /**
+   * Visual glide direction of this section's carousel. Only the direction
+   * of motion changes: card order, tab order and dot order stay as authored.
+   */
+  direction: "left" | "right";
   products: ProductEntry[];
 }
 
 export const productSections: ProductSection[] = [
   {
     id: "ads",
+    direction: "right",
     products: [
       {
         id: "meovies",
@@ -55,6 +61,7 @@ export const productSections: ProductSection[] = [
   },
   {
     id: "oss",
+    direction: "left",
     products: [
       {
         id: "ducktor",

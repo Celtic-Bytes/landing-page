@@ -11,7 +11,7 @@ import { es } from "../src/i18n/es";
 import { fr } from "../src/i18n/fr";
 import { it } from "../src/i18n/it";
 import type { Language, Translations } from "../src/i18n/types";
-import type { ProductId } from "../src/lib/products";
+import { type ProductId } from "../src/lib/products";
 
 const translations: Record<Language, Translations> = { en, es, fr, it, de };
 
@@ -1148,22 +1148,15 @@ test("home shows the product carousels with the app cards", async ({
       continue;
     }
     // Overflowing carousel: the dots appear (one per card). Selecting a dot
-    // snaps that card to the anchor and pauses the glide while the control is
-    // focused; the selected dot is marked current.
+    // snaps that card to the anchor and marks the dot current.
     await expect(dotsGroup).toBeVisible();
     await expect(dotsGroup.locator(".carousel__dot")).toHaveCount(c.n);
-    const unit = c.cardW + c.gap;
-    const shown = Math.min(
-      c.n,
-      Math.max(1, Math.floor((c.viewport + c.gap) / unit)),
-    );
-    const shownTotal = c.cardW * shown + c.gap * (shown - 1);
-    const pad = Math.max(0, (c.viewport - shownTotal) / 2);
     const firstDot = dotsGroup.locator(".carousel__dot").first();
     await firstDot.focus();
     await firstDot.press("Enter");
     await expect(firstDot).toHaveAttribute("aria-current", "true");
-    // Card 0 snaps to the anchor: its left edge sits `pad` from the viewport.
+    // Card 0 snaps to the anchor: while the carousel overflows the anchor is
+    // the viewport midpoint, so the snapped card centers in the viewport.
     const snapped = await page.evaluate((index) => {
       const root = document.querySelectorAll<HTMLElement>(".carousel")[index];
       const viewport = root.querySelector<HTMLElement>(".carousel__viewport")!;
@@ -1172,12 +1165,12 @@ test("home shows the product carousels with the app cards", async ({
       const original = Array.from(track.children).find(
         (child) => !child.hasAttribute("aria-hidden"),
       ) as HTMLElement;
-      return original.getBoundingClientRect().left - vpRect.left;
+      const rect = original.getBoundingClientRect();
+      return Math.abs(
+        (rect.left + rect.right) / 2 - (vpRect.left + vpRect.right) / 2,
+      );
     }, i);
-    expect(
-      Math.abs(snapped - pad),
-      `snapped card (carousel ${i})`,
-    ).toBeLessThan(1);
+    expect(snapped, `snapped card (carousel ${i})`).toBeLessThan(1);
   }
 });
 
@@ -1249,8 +1242,28 @@ function fullyVisibleCards(sample: TrackSample): TrackCardSample[] {
 }
 
 /**
+ * The track card matching `href` whose left edge sits nearest
+ * `expectedLeft`. Clones share their original's href, so a card that
+ * glided across a wrap boundary matches its next visual instance at the
+ * expected position — the seamless way to follow identity across a seam.
+ */
+function nearestCardAt(
+  sample: TrackSample,
+  href: string,
+  expectedLeft: number,
+): TrackCardSample {
+  return sample.cards
+    .filter((c) => c.href === href)
+    .reduce((best, c) =>
+      Math.abs(c.left - expectedLeft) < Math.abs(best.left - expectedLeft)
+        ? c
+        : best,
+    );
+}
+
+/**
  * Assert a measured displacement matches the target speed for the elapsed
- * virtual time. `displacement` is positive while the track glides left.
+ * time. `displacement` is positive while the track glides left.
  */
 function expectPace(displacement: number, elapsedMs: number, label: string) {
   const expected = (CAROUSEL_SPEED_PX_PER_S * elapsedMs) / 1000;
@@ -1259,7 +1272,7 @@ function expectPace(displacement: number, elapsedMs: number, label: string) {
     Math.abs(displacement - expected),
     `${label}: expected ≈ ${expected.toFixed(1)} px in ${elapsedMs.toFixed(
       0,
-    )} ms of virtual time`,
+    )} ms of elapsed time`,
   ).toBeLessThanOrEqual(tolerance);
 }
 
@@ -1268,6 +1281,33 @@ async function useCarouselViewport(page: Page) {
   if ((page.viewportSize()?.width ?? 0) >= 768) {
     await page.setViewportSize({ width: 1200, height: 800 });
   }
+}
+
+/**
+ * Freeze the virtual clock before navigation: the logged install+pauseAt
+ * replay together on the new document, so the carousel initializes at phase
+ * 0 and its rAF loop stays idle until runFor() steps it. (A plain install()
+ * keeps the clock in sync with real time, which lets the glide run between
+ * samples.) The pause target is a Node-side timestamp with a small margin:
+ * pauseAt fast-forwards the live document's clock first, and that clock
+ * tracks real time, so a target sampled inside the page can already be in
+ * the past by the time the pause is processed.
+ */
+async function freezeCarouselClock(page: Page) {
+  const frozenAt = Date.now() + 500;
+  await page.clock.install({ time: frozenAt });
+  await page.clock.pauseAt(frozenAt);
+}
+
+/** The center point of the overflowing carousel's card viewport. */
+async function carouselStripCenter(page: Page, carouselIndex: number) {
+  return page.evaluate((index) => {
+    const viewport = document.querySelectorAll<HTMLElement>(
+      ".carousel__viewport",
+    )[index];
+    const rect = viewport.getBoundingClientRect();
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  }, carouselIndex);
 }
 
 /**
@@ -1335,6 +1375,10 @@ test("carousels: constant 24 px/s glide while overflowing, single card stays sti
   ).toBeLessThan(1);
   await expect(
     page.locator(".carousel").nth(0).locator(".carousel__dots"),
+  ).toBeHidden();
+  // The single card cannot glide, so the pause toggle stays hidden too.
+  await expect(
+    page.locator(".carousel").nth(0).locator(".carousel__pause"),
   ).toBeHidden();
   await page.clock.runFor(6000);
   const still1 = await sampleTrack(page, 0);
@@ -1450,6 +1494,10 @@ test("carousels: centered, still and dots hidden when every card fits; motion re
     await expect(
       page.locator(".carousel").nth(index).locator(".carousel__dots"),
     ).toBeHidden();
+    // Nothing to glide at this width: the pause toggle hides as well.
+    await expect(
+      page.locator(".carousel").nth(index).locator(".carousel__pause"),
+    ).toBeHidden();
     await page.clock.runFor(3000);
     const fit2 = await sampleTrack(page, index);
     expect(
@@ -1538,19 +1586,698 @@ test("carousel wrap keeps the visible sequence continuous with no right-side hol
       // The card may leave the viewport edge between samples; match it by
       // identity and nearest expected position (clones share the href).
       const expectedLeft = card.left - shift;
-      const match = samples[i + 1].cards
-        .filter((c) => c.href === card.href)
-        .reduce((best, c) =>
-          Math.abs(c.left - expectedLeft) < Math.abs(best.left - expectedLeft)
-            ? c
-            : best,
-        );
+      const match = nearestCardAt(samples[i + 1], card.href, expectedLeft);
       expect(
         Math.abs(match.left - expectedLeft),
         `card ${card.href} glide at t=${samples[i].t.toFixed(0)} ms`,
       ).toBeLessThan(Math.max(2, shift * 0.1));
     }
   }
+});
+
+test("carousel pointer dot click centers the selection; Enter pauses and a pointer click resumes the glide", async ({
+  page,
+}) => {
+  // 1600 px: two of the three cards fit side by side, so the anchor must
+  // center the selected single card — not a two-card framing pad — a
+  // pointer click on a dot must not freeze the glide under the controls,
+  // and the input-modality handoff must work in both directions:
+  // keyboard activation (Enter) on the already pointer-focused dot pauses
+  // the glide, and a genuine pointer click on the focused dot resumes it.
+  if ((page.viewportSize()?.width ?? 0) >= 768) {
+    await page.setViewportSize({ width: 1600, height: 800 });
+  }
+  await page.clock.install();
+  await page.goto("/");
+  await page.clock.runFor(500);
+
+  const oss = page.locator(".carousel").nth(1);
+  const dotsGroup = oss.locator(".carousel__dots");
+  await expect(dotsGroup).toBeVisible();
+  const secondDot = dotsGroup.locator(".carousel__dot").nth(1);
+
+  // The dot strip centers on the viewport independently of the pause
+  // toggle beside it: the midpoint of the outer dots sits on the midpoint.
+  const dotCenterError = await page.evaluate(() => {
+    const root = document.querySelectorAll<HTMLElement>(".carousel")[1];
+    const dots = Array.from(
+      root.querySelectorAll<HTMLElement>(".carousel__dot"),
+    );
+    const viewport = root.querySelector<HTMLElement>(".carousel__viewport")!;
+    const center = (el: HTMLElement) => {
+      const rect = el.getBoundingClientRect();
+      return (rect.left + rect.right) / 2;
+    };
+    const vpRect = viewport.getBoundingClientRect();
+    return Math.abs(
+      (center(dots[0]) + center(dots[dots.length - 1])) / 2 -
+        (vpRect.left + vpRect.right) / 2,
+    );
+  });
+  expect(
+    dotCenterError,
+    "the dot strip must center on the viewport",
+  ).toBeLessThan(2);
+
+  // Real pointer click on the second dot: the mouse stays on the control
+  // and the dot keeps ordinary (not focus-visible) focus.
+  await secondDot.scrollIntoViewIfNeeded();
+  await secondDot.click();
+  await expect(secondDot).toHaveAttribute("aria-current", "true");
+
+  // The selected original centers in the viewport after the snap.
+  const cardCenterError = () =>
+    page.evaluate(() => {
+      const root = document.querySelectorAll<HTMLElement>(".carousel")[1];
+      const viewport = root.querySelector<HTMLElement>(".carousel__viewport")!;
+      const track = root.querySelector<HTMLElement>(".carousel__track")!;
+      const vpRect = viewport.getBoundingClientRect();
+      const originals = Array.from(track.children).filter(
+        (child) => child.getAttribute("aria-hidden") !== "true",
+      );
+      const rect = originals[1].getBoundingClientRect();
+      return Math.abs(
+        (rect.left + rect.right) / 2 - (vpRect.left + vpRect.right) / 2,
+      );
+    });
+  expect(
+    await cardCenterError(),
+    "the selected card must center after the click",
+  ).toBeLessThan(3);
+
+  // The glide continues at the existing pace while the mouse still rests on
+  // the control and the dot still holds focus.
+  const before = await sampleTrack(page, 1);
+  await page.clock.runFor(2000);
+  const after = await sampleTrack(page, 1);
+  expectPace(
+    before.x - after.x,
+    after.t - before.t,
+    "glide after the pointer dot click",
+  );
+
+  // Keyboard activation (Enter) on the already pointer-focused dot must
+  // pause the glide even though no new focusin fires: the focus node never
+  // changes. Wait two virtual seconds — the track must hold still and the
+  // dot's card must stay centered (the activation re-snaps the same card).
+  await page.keyboard.press("Enter");
+  const enter0 = await sampleTrack(page, 1);
+  await page.clock.runFor(2000);
+  const enter1 = await sampleTrack(page, 1);
+  expect(
+    Math.abs(enter1.x - enter0.x),
+    "Enter on the focused dot must pause the glide",
+  ).toBeLessThan(1);
+  expect(
+    await cardCenterError(),
+    "the dot's card must stay centered after the Enter activation",
+  ).toBeLessThan(3);
+
+  // A genuine pointer click on the same dot resumes the glide under the
+  // pointer while the mouse rests on it: Chromium keeps the control
+  // :focus-visible after a pointer click and fires no new focusin, so the
+  // click itself (detail > 0) is what lifts the keyboard-focus pause.
+  await secondDot.click();
+  const clickResume0 = await sampleTrack(page, 1);
+  await page.clock.runFor(2000);
+  const clickResume1 = await sampleTrack(page, 1);
+  expectPace(
+    clickResume0.x - clickResume1.x,
+    clickResume1.t - clickResume0.t,
+    "glide resumes after a pointer click on the focused dot",
+  );
+
+  // Move the pointer well away from the carousel so hover pause cannot
+  // interfere with the keyboard phase. The page is scrolled to the dots,
+  // and on narrow viewports the card viewport can span most of the
+  // screen, so park just outside the carousel's bounding box — above it,
+  // or below it when there is no room above.
+  const park = await page.evaluate(() => {
+    const root = document.querySelectorAll<HTMLElement>(".carousel")[1];
+    const rect = root.getBoundingClientRect();
+    if (rect.top - 4 >= 0) return { x: 5, y: rect.top - 4 };
+    if (rect.bottom + 4 <= window.innerHeight) {
+      return { x: 5, y: rect.bottom + 4 };
+    }
+    return null;
+  });
+  if (park === null) {
+    throw new Error(
+      "no screen point outside the carousel to park the pointer at",
+    );
+  }
+  await page.mouse.move(park.x, park.y, { steps: 2 });
+
+  // Keyboard focus pauses the selection while it holds: Tab onto a dot
+  // (real keyboard focus) freezes the track…
+  const firstDot = dotsGroup.locator(".carousel__dot").first();
+  await firstDot.focus();
+  await page.keyboard.press("Tab");
+  await expect(secondDot).toBeFocused();
+  const held0 = await sampleTrack(page, 1);
+  await page.clock.runFor(2000);
+  const held1 = await sampleTrack(page, 1);
+  expect(
+    Math.abs(held1.x - held0.x),
+    "a keyboard-focused dot must pause the glide",
+  ).toBeLessThan(1);
+
+  // …and Tab out of the carousel resumes at the same pace. Tab order:
+  // third dot, pause toggle, then the next control outside the carousel.
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  const resumed0 = await sampleTrack(page, 1);
+  await page.clock.runFor(2000);
+  const resumed1 = await sampleTrack(page, 1);
+  expectPace(
+    resumed0.x - resumed1.x,
+    resumed1.t - resumed0.t,
+    "glide resumes after Tab leaves the carousel",
+  );
+});
+
+test("carousels: home carousels are configured with the production glide directions", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const directions = await page.evaluate(() =>
+    Array.from(document.querySelectorAll<HTMLElement>(".carousel")).map(
+      (root) => root.dataset.carouselDirection ?? "",
+    ),
+  );
+  // Literal production expectation (src/lib/products.ts): the "ads"
+  // section (upper carousel) is configured to glide right, the "oss"
+  // section (lower carousel) left. This checks the emitted configuration
+  // only — the actual motion is covered by the seam test below and by the
+  // drag/pace tests.
+  expect(directions).toEqual(["right", "left"]);
+});
+
+test("carousel direction: a right glide moves the visible cards rightward across the seam", async ({
+  page,
+}) => {
+  await useCarouselViewport(page);
+  // Freeze the clock before navigation (see freezeCarouselClock): the
+  // carousel initializes at phase 0 and its rAF loop stays idle until the
+  // test steps it, so the first right-glide frames — the immediate phase
+  // wrap — run deterministically and can be sampled around below.
+  await freezeCarouselClock(page);
+  // Test-only route: serve the rendered homepage with the overflowing lower
+  // carousel's direction flipped from left to right before its scripts run,
+  // so the right-glide path is exercised on a multi-card carousel. No test
+  // route exists in production and the product inventory keeps its real
+  // directions. The lower carousel is the only "left" one (the single-card
+  // upper carousel is "right"), so flipping the last match flips it.
+  await page.route(
+    (url) => url.pathname === "/",
+    async (route) => {
+      const response = await route.fetch();
+      let html = await response.text();
+      const marker = 'data-carousel-direction="left"';
+      const idx = html.lastIndexOf(marker);
+      if (idx < 0) {
+        throw new Error(
+          'expected a data-carousel-direction="left" attribute in the homepage',
+        );
+      }
+      html =
+        html.slice(0, idx) +
+        'data-carousel-direction="right"' +
+        html.slice(idx + marker.length);
+      await route.fulfill({
+        status: response.status(),
+        headers: {
+          "content-type": response.headers()["content-type"] ?? "text/html",
+        },
+        body: html,
+      });
+    },
+  );
+  await page.goto("/");
+
+  // The lower carousel overflows at this size and (flipped above) glides
+  // right. Sample it before the first frame runs: the phase is exactly 0,
+  // so the first right-glide frames wrap the phase (0 → period)
+  // immediately — the seamless clones must hide the reset.
+  const preSeam = await sampleTrack(page, 1);
+  const originals = preSeam.cards.filter((c) => !c.hidden);
+  expect(
+    originals[originals.length - 1].right > preSeam.vpW,
+    "the lower carousel must overflow the viewport at this size",
+  ).toBe(true);
+
+  // Let the first frames run across the wrap, then match the same visible
+  // cards by href and nearest expected position — visible positions
+  // continue rightward with no jump and no hole.
+  await page.clock.runFor(500);
+  const postSeam = await sampleTrack(page, 1);
+  const seamShift = (CAROUSEL_SPEED_PX_PER_S * (postSeam.t - preSeam.t)) / 1000;
+  const seamVisible = fullyVisibleCards(preSeam);
+  expect(
+    seamVisible.length,
+    "the overflowing carousel must show at least one full card",
+  ).toBeGreaterThan(0);
+  for (const card of seamVisible) {
+    const match = nearestCardAt(postSeam, card.href, card.left + seamShift);
+    expect(
+      Math.abs(match.left - (card.left + seamShift)),
+      `card ${card.href} crosses the seam rightward`,
+    ).toBeLessThan(Math.max(2, seamShift * 0.15));
+    expect(
+      match.left,
+      `card ${card.href} must move right across the seam`,
+    ).toBeGreaterThan(card.left);
+  }
+
+  // The single-card carousel stays static in its (right) direction: it
+  // never glides, regardless of the configured direction.
+  const still0 = await sampleTrack(page, 0);
+  await page.clock.runFor(2000);
+  const still1 = await sampleTrack(page, 0);
+  expect(
+    Math.abs(still1.x - still0.x),
+    "the single-card carousel must stay still",
+  ).toBeLessThan(1);
+
+  // Subsequent intervals keep the same rightward pace for every fully
+  // visible card (matched across the clones, as above). The next phase wrap
+  // is many virtual seconds away, so the raw track x also grows rightward
+  // between samples at the configured pace — the per-section direction is
+  // visible in the track transform itself, not only in the card matches.
+  const samples = [postSeam];
+  for (let i = 0; i < 3; i++) {
+    await page.clock.runFor(2000);
+    samples.push(await sampleTrack(page, 1));
+  }
+  for (let i = 0; i < samples.length - 1; i++) {
+    const elapsed = samples[i + 1].t - samples[i].t;
+    const shift = (CAROUSEL_SPEED_PX_PER_S * elapsed) / 1000;
+    expect(
+      samples[i + 1].x,
+      `the track must grow rightward between t=${samples[i].t.toFixed(0)} ms and t=${samples[i + 1].t.toFixed(0)} ms`,
+    ).toBeGreaterThan(samples[i].x);
+    expect(
+      Math.abs(samples[i + 1].x - samples[i].x - shift),
+      "the track rightward pace matches the configured speed",
+    ).toBeLessThan(Math.max(2, shift * 0.1));
+    for (const card of fullyVisibleCards(samples[i])) {
+      const expectedLeft = card.left + shift;
+      const match = nearestCardAt(samples[i + 1], card.href, expectedLeft);
+      expect(
+        Math.abs(match.left - expectedLeft),
+        `card ${card.href} rightward glide at t=${samples[i].t.toFixed(0)} ms`,
+      ).toBeLessThan(Math.max(2, shift * 0.15));
+      expect(match.left, `card ${card.href} must move right`).toBeGreaterThan(
+        card.left,
+      );
+    }
+  }
+});
+
+test("carousel: a slotted card wider than the viewport still centers when selected", async ({
+  page,
+}) => {
+  // The component is generic: a slotted card may be wider than its
+  // viewport. The moving anchor pad must then be the signed half-width
+  // difference (negative), not clamped to zero, so selecting the card's
+  // dot still centers it exactly (its overflow is symmetric). The frozen
+  // clock keeps the autonomous glide out of the measurement.
+  await useCarouselViewport(page);
+  await freezeCarouselClock(page);
+  await page.goto("/");
+
+  // Widen the lower carousel's cards beyond the viewport and re-measure:
+  // the reflow handler re-reads the card widths on resize, and the clone
+  // rebuild copies the widened cards.
+  await page.evaluate(() => {
+    const root = document.querySelectorAll<HTMLElement>(".carousel")[1];
+    for (const card of root.querySelectorAll<HTMLElement>(".product-card")) {
+      card.style.width = "2000px";
+    }
+    window.dispatchEvent(new Event("resize"));
+  });
+  const carousel = page.locator(".carousel").nth(1);
+  await expect(carousel.locator(".carousel__dot")).toHaveCount(3);
+
+  // Selecting the second card centers it even though it is wider than the
+  // viewport.
+  await carousel.locator(".carousel__dot").nth(1).click();
+  const centerError = await page.evaluate(() => {
+    const root = document.querySelectorAll<HTMLElement>(".carousel")[1];
+    const viewport = root.querySelector<HTMLElement>(".carousel__viewport")!;
+    const track = root.querySelector<HTMLElement>(".carousel__track")!;
+    const vpRect = viewport.getBoundingClientRect();
+    const originals = Array.from(track.children).filter(
+      (child) => child.getAttribute("aria-hidden") !== "true",
+    );
+    const rect = originals[1].getBoundingClientRect();
+    return Math.abs(
+      (rect.left + rect.right) / 2 - (vpRect.left + vpRect.right) / 2,
+    );
+  });
+  expect(
+    centerError,
+    "a card wider than the viewport must still center when selected",
+  ).toBeLessThan(3);
+});
+
+// ---------------------------------------------------------------------------
+// Pointer and touch drag on the overflowing strip: the track follows the
+// pointer while a horizontal gesture is held, a completed drag never
+// navigates, sub-threshold presses and vertical swipes leave it alone, and
+// the autonomous glide resumes after a genuine release — even under the
+// pointer — while hover pause, the explicit pause and reduced motion keep
+// their precedence. Real input (page.mouse / CDP touch) on the virtual
+// clock keeps every motion assertion deterministic.
+// ---------------------------------------------------------------------------
+
+test("carousel drag: the track follows the pointer and the glide resumes under the pointer after release", async ({
+  page,
+}) => {
+  await useCarouselViewport(page);
+  await freezeCarouselClock(page);
+  await page.goto("/");
+  const carousel = page.locator(".carousel").nth(1);
+  await carousel.scrollIntoViewIfNeeded();
+  const strip = await carouselStripCenter(page, 1);
+
+  // A sub-threshold press is a potential tap/click: the track must not move
+  // for a few pixels of movement.
+  const before = await sampleTrack(page, 1);
+  await page.mouse.move(strip.x, strip.y);
+  await page.mouse.down();
+  await page.mouse.move(strip.x - 4, strip.y);
+  const subThreshold = await sampleTrack(page, 1);
+  expect(
+    Math.abs(subThreshold.x - before.x),
+    "a sub-threshold press must not drag the track",
+  ).toBeLessThan(1);
+
+  // Past the threshold the horizontal drag commits and the track follows
+  // the pointer one-to-one (the frozen clock keeps the autonomous glide out
+  // of the measurement).
+  await page.mouse.move(strip.x - 120, strip.y, { steps: 6 });
+  const dragged = await sampleTrack(page, 1);
+  expect(
+    Math.abs(before.x - dragged.x - 120),
+    "the track must follow the pointer while dragging",
+  ).toBeLessThan(3);
+
+  // Releasing a completed drag over a card must not navigate: the gesture
+  // ends without opening the link under the pointer. (toHaveURL polls: a
+  // stray navigation would commit asynchronously after the release.)
+  await page.mouse.up();
+  await expect(page).toHaveURL((url) => url.pathname === "/");
+
+  // The glide resumes at the existing pace with the mouse still over the
+  // strip: a genuine drag release clears the hover pause for this session.
+  const resumed0 = await sampleTrack(page, 1);
+  await page.clock.runFor(2000);
+  const resumed1 = await sampleTrack(page, 1);
+  expectPace(
+    resumed0.x - resumed1.x,
+    resumed1.t - resumed0.t,
+    "glide resumes under the pointer after a drag release",
+  );
+
+  // Standard hover pause returns after the pointer leaves and re-enters the
+  // strip: park just outside the carousel, then back onto the viewport.
+  const park = await page.evaluate(() => {
+    const root = document.querySelectorAll<HTMLElement>(".carousel")[1];
+    const rect = root.getBoundingClientRect();
+    if (rect.top - 4 >= 0) return { x: 5, y: rect.top - 4 };
+    if (rect.bottom + 4 <= window.innerHeight) {
+      return { x: 5, y: rect.bottom + 4 };
+    }
+    return null;
+  });
+  if (park === null) {
+    throw new Error(
+      "no screen point outside the carousel to park the pointer at",
+    );
+  }
+  await page.mouse.move(park.x, park.y, { steps: 2 });
+  await page.mouse.move(strip.x, strip.y, { steps: 2 });
+  const hover0 = await sampleTrack(page, 1);
+  await page.clock.runFor(2000);
+  const hover1 = await sampleTrack(page, 1);
+  expect(
+    Math.abs(hover1.x - hover0.x),
+    "hover pause must still work after a drag release",
+  ).toBeLessThan(1);
+});
+
+test("carousel drag: a secondary pointer never hijacks the tracked gesture", async ({
+  page,
+}) => {
+  // Event-state regression on the tracked gesture: the drag follows the
+  // primary pointer only. A second touch pointer (the second finger of a
+  // pinch zoom) must neither end the active drag nor take it over, while a
+  // new primary pointerdown does replace a stale gesture. The gestures are
+  // dispatched as PointerEvents (the component listens on the viewport and
+  // the window), so no real second finger is needed; the frozen clock keeps
+  // the autonomous glide out of the measurements.
+  await useCarouselViewport(page);
+  await freezeCarouselClock(page);
+  await page.goto("/");
+
+  const start = await sampleTrack(page, 1);
+  await page.evaluate(() => {
+    const viewport = document.querySelectorAll<HTMLElement>(
+      ".carousel__viewport",
+    )[1];
+    const rect = viewport.getBoundingClientRect();
+    const fire = (
+      type: string,
+      pointerId: number,
+      isPrimary: boolean,
+      x: number,
+    ) => {
+      viewport.dispatchEvent(
+        new PointerEvent(type, {
+          pointerId,
+          isPrimary,
+          pointerType: "touch",
+          button: 0,
+          buttons: 1,
+          clientX: x,
+          clientY: rect.top + rect.height / 2,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    };
+    // The primary finger presses and drags 100 px left: the gesture
+    // commits and the track follows.
+    fire("pointerdown", 1, true, 600);
+    fire("pointermove", 1, true, 500);
+    // A second finger touches down far away and moves: it must be ignored
+    // entirely (it belongs to the native pinch zoom), so neither the
+    // active drag nor its tracking may change.
+    fire("pointerdown", 2, false, 200);
+    fire("pointermove", 2, false, 300);
+    // The primary finger keeps dragging 50 px further left: the track must
+    // still follow it, now 150 px from the gesture start.
+    fire("pointermove", 1, true, 450);
+    // The primary release ends the gesture cleanly.
+    fire("pointerup", 1, true, 450);
+  });
+
+  const dragged = await sampleTrack(page, 1);
+  expect(
+    Math.abs(start.x - dragged.x - 150),
+    "the track must follow the primary pointer across the secondary one",
+  ).toBeLessThan(3);
+
+  // The release ended the gesture: the glide resumes at the configured
+  // pace (this carousel glides left, so the track x shrinks). Had the
+  // secondary pointer hijacked the gesture, the drag would still be active
+  // and the track frozen.
+  const released = await sampleTrack(page, 1);
+  await page.clock.runFor(1000);
+  const afterRelease = await sampleTrack(page, 1);
+  expectPace(
+    released.x - afterRelease.x,
+    afterRelease.t - released.t,
+    "the glide resumes after the primary release",
+  );
+});
+
+test("carousel touch: horizontal drag follows the finger, vertical swipes scroll natively and taps still navigate", async ({
+  page,
+}) => {
+  // Real touch input on the phone viewport, on both projects.
+  if ((page.viewportSize()?.width ?? 0) >= 768) {
+    await page.setViewportSize({ width: 390, height: 844 });
+  }
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+  // Synthesized touch moves are processed by the renderer on frame
+  // boundaries; dispatching them back-to-back lets it coalesce the trailing
+  // ones away, so a real touch device's pacing is reproduced here. The
+  // settle is Node-side real time, which keeps working under the frozen
+  // page clock (only the page's own clock is paused, not the event loop).
+  const TOUCH_SETTLE_MS = 30;
+  const touch = async (
+    type: "touchStart" | "touchMove" | "touchEnd",
+    x: number,
+    y: number,
+  ) => {
+    await cdp.send("Input.dispatchTouchEvent", {
+      type,
+      // touchEnd must not carry any touch point (the released one is
+      // implied), touchStart/Move at least one.
+      touchPoints: type === "touchEnd" ? [] : [{ x, y }],
+    });
+    await page.waitForTimeout(TOUCH_SETTLE_MS);
+  };
+
+  await freezeCarouselClock(page);
+  await page.goto("/");
+  const carousel = page.locator(".carousel").nth(1);
+  await carousel.scrollIntoViewIfNeeded();
+  const strip = await carouselStripCenter(page, 1);
+
+  // A horizontal touch drag below the activation threshold leaves the track
+  // alone (a tap candidate), then the committed drag follows the finger.
+  const before = await sampleTrack(page, 1);
+  await touch("touchStart", strip.x, strip.y);
+  await touch("touchMove", strip.x - 3, strip.y);
+  const subThreshold = await sampleTrack(page, 1);
+  expect(
+    Math.abs(subThreshold.x - before.x),
+    "a sub-threshold touch move must not drag the track",
+  ).toBeLessThan(1);
+  for (let i = 1; i <= 6; i++) {
+    await touch("touchMove", strip.x - (100 * i) / 6, strip.y);
+  }
+  const dragged = await sampleTrack(page, 1);
+  expect(
+    Math.abs(before.x - dragged.x - 100),
+    "the track must follow the finger while dragging",
+  ).toBeLessThan(3);
+  await touch("touchEnd", 0, 0);
+  await expect(page).toHaveURL((url) => url.pathname === "/");
+
+  // The glide resumes at the existing pace after the release: touch leaves
+  // no sticky hover behind.
+  const resumed0 = await sampleTrack(page, 1);
+  await page.clock.runFor(2000);
+  const resumed1 = await sampleTrack(page, 1);
+  expectPace(
+    resumed0.x - resumed1.x,
+    resumed1.t - resumed0.t,
+    "glide resumes after a touch drag release",
+  );
+
+  // A predominantly vertical swipe is real native page scrolling (the
+  // viewport keeps pan-y available): the page scrolls, the track does not
+  // drag horizontally. The finger drags down, so the page scrolls up and
+  // scrollY decreases — the carousel sits low enough on the page that there
+  // is ample room above it. Native scrolling runs in the browser outside
+  // the virtual clock, so poll for its effect instead of stepping runFor().
+  const scrollBefore = await page.evaluate(() => window.scrollY);
+  const vertical0 = await sampleTrack(page, 1);
+  await touch("touchStart", strip.x, strip.y);
+  for (let i = 1; i <= 4; i++) {
+    await touch("touchMove", strip.x, strip.y + 35 * i);
+  }
+  await touch("touchEnd", 0, 0);
+  let scrolled = false;
+  for (let i = 0; i < 30 && !scrolled; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    scrolled = (await page.evaluate(() => window.scrollY)) < scrollBefore;
+  }
+  expect(scrolled, "a vertical touch swipe must scroll the page natively").toBe(
+    true,
+  );
+  const vertical1 = await sampleTrack(page, 1);
+  expect(
+    Math.abs(vertical1.x - vertical0.x),
+    "a vertical gesture must not drag the track",
+  ).toBeLessThan(1);
+
+  // Reduced motion keeps the glide off after a manual drag, while the drag
+  // itself still moves the track (manual navigation stays available).
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await carousel.scrollIntoViewIfNeeded();
+  const reducedStrip = await carouselStripCenter(page, 1);
+  const reduced0 = await sampleTrack(page, 1);
+  await touch("touchStart", reducedStrip.x, reducedStrip.y);
+  for (let i = 1; i <= 6; i++) {
+    await touch("touchMove", reducedStrip.x - (100 * i) / 6, reducedStrip.y);
+  }
+  await touch("touchEnd", 0, 0);
+  const reduced1 = await sampleTrack(page, 1);
+  expect(
+    Math.abs(reduced0.x - reduced1.x - 100),
+    "a manual drag must still move the track under reduced motion",
+  ).toBeLessThan(3);
+  await page.clock.runFor(2000);
+  const reduced2 = await sampleTrack(page, 1);
+  expect(
+    Math.abs(reduced2.x - reduced1.x),
+    "reduced motion must keep the glide off after a drag",
+  ).toBeLessThan(1);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+
+  // The explicit pause toggle also stays effective after a manual drag.
+  await carousel.scrollIntoViewIfNeeded();
+  const pauseToggle = carousel.locator(".carousel__pause");
+  await expect(pauseToggle).toBeVisible();
+  await pauseToggle.click();
+  await expect(pauseToggle).toHaveAttribute("aria-pressed", "true");
+  const pausedStrip = await carouselStripCenter(page, 1);
+  const paused0 = await sampleTrack(page, 1);
+  await touch("touchStart", pausedStrip.x, pausedStrip.y);
+  for (let i = 1; i <= 6; i++) {
+    await touch("touchMove", pausedStrip.x - (100 * i) / 6, pausedStrip.y);
+  }
+  await touch("touchEnd", 0, 0);
+  const paused1 = await sampleTrack(page, 1);
+  expect(
+    Math.abs(paused0.x - paused1.x - 100),
+    "a manual drag must still move the track while paused",
+  ).toBeLessThan(3);
+  await page.clock.runFor(2000);
+  const paused2 = await sampleTrack(page, 1);
+  expect(
+    Math.abs(paused2.x - paused1.x),
+    "the explicit pause must keep the glide off after a drag",
+  ).toBeLessThan(1);
+  await pauseToggle.click();
+  await expect(pauseToggle).toHaveAttribute("aria-pressed", "false");
+
+  // An ordinary tap (no movement) still activates the card link under the
+  // finger: taps are not drags.
+  //
+  // After another non-tap touch gesture (a drag or a native scroll)
+  // Chromium suppresses click synthesis for the next tap for a short
+  // real-time window: the tap's pointer/touch events still arrive, but no
+  // click is generated, so the link never activates. Settle real time here
+  // so the tap lands outside that window; 300 ms reliably clears it,
+  // including under parallel load. waitForTimeout is Node-side real time,
+  // which keeps working under the frozen page clock.
+  await page.waitForTimeout(300);
+  const tapTarget = await page.evaluate(() => {
+    const viewport = document.querySelectorAll<HTMLElement>(
+      ".carousel__viewport",
+    )[1];
+    const rect = viewport.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const link = document.elementFromPoint(x, y)?.closest("a");
+    return link ? { href: link.getAttribute("href") ?? "", x, y } : null;
+  });
+  expect(tapTarget, "a card must sit under the viewport center").not.toBeNull();
+  await touch("touchStart", tapTarget!.x, tapTarget!.y);
+  await touch("touchEnd", 0, 0);
+  const expectedPath = new URL(tapTarget!.href, page.url()).pathname;
+  await expect(page).toHaveURL(
+    (url) =>
+      url.pathname.replace(/\/$/, "") === expectedPath.replace(/\/$/, ""),
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -1740,6 +2467,8 @@ test("carousel dots and the pause toggle respond to the keyboard", async ({
   await pause.focus();
   await pause.press("Enter");
   await expect(pause).toHaveAttribute("aria-pressed", "true");
+  // The toggle stays visible while paused: it is the way back to the glide.
+  await expect(pause).toBeVisible();
   await blur();
   await page.mouse.move(5, 5, { steps: 3 });
   const p0 = await sampleTrack(page, 1);
@@ -1845,6 +2574,9 @@ test("an explicit pause survives hover, focus and a reflow", async ({
   await pause.focus();
   await pause.press("Enter");
   await expect(pause).toHaveAttribute("aria-pressed", "true");
+  // The toggle stays available (visible) while paused, so the user can
+  // always press it again to resume.
+  await expect(pause).toBeVisible();
 
   // Hover in and out, and move the focus away: none of them may release the
   // explicit pause.
@@ -2713,6 +3445,11 @@ test("reaches the OpenAI Use page from the home card without horizontal overflow
     await dotsGroup
       .locator('.carousel__dot[aria-label="OpenAI Use (Opencode plugin)"]')
       .click();
+    // The pointer dot click snaps the card into view but keeps the glide
+    // running (only keyboard-visible focus pauses the carousel), so stop
+    // the autoplay explicitly: the card must hold still for the real
+    // pointer click below.
+    await oss.locator(".carousel__pause").click();
   }
   await card.click();
   await expect(page).toHaveURL(/\/openai-use\/?$/);

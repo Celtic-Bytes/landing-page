@@ -3,12 +3,23 @@
 // children plus a discreet dot navigation and a pause toggle below it.
 // The cards always sit centered: while every card fits in the viewport (or
 // there is only one card) the track stays static, centered, and the controls
-// remain hidden. Once two or more cards overflow, the track glides left at a
-// constant SPEED_PX_PER_S on a seamless repeating loop.
-// The glide pauses while the pointer or the keyboard focus is on the
-// carousel, while the user toggles it off, under prefers-reduced-motion, or
-// while the page is hidden. The dots always snap to a card for manual
-// navigation (they also work under reduced motion).
+// remain hidden. Once two or more cards overflow, the track glides at a
+// constant SPEED_PX_PER_S in its configured `direction` on a seamless
+// repeating loop.
+// The glide pauses while the pointer is over the card viewport, while a
+// keyboard-visible focus sits on the carousel, while the user toggles it
+// off, under prefers-reduced-motion, or while the page is hidden. Enter/Space
+// on an already-focused control counts as keyboard-visible focus even
+// without a focus change; a genuine pointer click on the focused control
+// lifts that pause again (every other pause keeps precedence). The dots
+// always snap to a card for manual navigation (they also work under reduced
+// motion).
+// While the cards overflow, a horizontal pointer or touch gesture on the
+// viewport drags the track: the phase moves opposite to the pointer and
+// wraps in both directions, the gesture suspends the glide, and a genuine
+// release resumes it. Ordinary taps, clicks and keyboard activation pass
+// through untouched, and vertical panning and pinch zoom stay native. See
+// the pointer handlers below for the exact semantics.
 interface Props {
   /** Accessible label of the dots group. */
   label: string;
@@ -18,12 +29,24 @@ interface Props {
   pauseLabel: string;
   /** Translation key of the pause label, applied on language switch. */
   pauseLabelKey?: string;
+  /**
+   * Visual glide direction while the cards overflow. "right" reverses only
+   * the direction of motion: card order, tab order and dot order stay
+   * exactly as authored.
+   */
+  direction?: "left" | "right";
 }
 
-const { label, labelKey, pauseLabel, pauseLabelKey } = Astro.props;
+const {
+  label,
+  labelKey,
+  pauseLabel,
+  pauseLabelKey,
+  direction = "left",
+} = Astro.props;
 ---
 
-<div class="carousel" data-carousel>
+<div class="carousel" data-carousel data-carousel-direction={direction}>
   <div class="carousel__viewport">
     <div class="carousel__track">
       <slot />
@@ -57,6 +80,12 @@ const { label, labelKey, pauseLabel, pauseLabelKey } = Astro.props;
   /** A frame delta larger than this is clamped so a long stall never causes a catch-up leap. */
   const MAX_FRAME_MS = 100;
   /**
+   * A horizontal pointer gesture must displace at least this many CSS px
+   * (and dominate the vertical movement) before it commits to a drag, so
+   * ordinary taps and clicks pass through untouched.
+   */
+  const DRAG_THRESHOLD_PX = 8;
+  /**
    * A focused card counts as inside the viewport when it stays within this
    * many px of both viewport edges; anything else (even a partly clipped
    * card) is snapped fully into view (WCAG 2.4.7 / 2.4.11).
@@ -72,6 +101,20 @@ const { label, labelKey, pauseLabel, pauseLabelKey } = Astro.props;
     cards: HTMLElement[];
   }
 
+  /** One active pointer gesture on the viewport (while the cards overflow). */
+  interface DragState {
+    pointerId: number;
+    /** Pointer x/y when the gesture started, in client px. */
+    startX: number;
+    startY: number;
+    /** Phase at the gesture start; the drag applies displacement to it. */
+    startPhase: number;
+    /** Whether the gesture passed the activation threshold horizontally. */
+    committed: boolean;
+    /** Whether the viewport holds the pointer capture for this gesture. */
+    captured: boolean;
+  }
+
   interface Metrics {
     cardW: number;
     gap: number;
@@ -79,7 +122,8 @@ const { label, labelKey, pauseLabel, pauseLabelKey } = Astro.props;
     /** Full width of one complete sequence, including the final gap. */
     period: number;
     vpW: number;
-    /** Centering padding of the anchor position. */
+    /** Viewport offset of the anchor: centers one card while overflowing,
+     * the whole group while every card fits. */
     pad: number;
     fits: boolean;
     /** Whether the track glides at all (two or more cards overflowing). */
@@ -104,14 +148,17 @@ const { label, labelKey, pauseLabel, pauseLabelKey } = Astro.props;
     const total = cardW * n + gap * (n - 1);
     const fits = n < 2 || total <= vpW;
     const moving = !fits;
-    // How many whole cards fit side by side in the viewport right now
-    // (capped at n), used to center the initial framing.
-    const shown = Math.min(n, Math.max(1, Math.floor((vpW + gap) / unit)));
-    const shownTotal = cardW * shown + gap * (shown - 1);
-    const pad = Math.max(0, (vpW - shownTotal) / 2);
+    // Anchor of a snapped card: while the cards overflow a single card
+    // centers in the viewport, so the padding centers one card — signed
+    // and unclamped, so a generic slotted card wider than the viewport
+    // still centers (its overflow is symmetric on both sides); while every
+    // card fits, the padding centers the whole group (clamped, never
+    // negative).
+    const pad = moving ? (vpW - cardW) / 2 : Math.max(0, (vpW - total) / 2);
     const period = n * unit;
     // Repeat the whole sequence on both sides so the window is always full
-    // of the same pattern with ordinary gaps, at every phase of the cycle.
+    // of the same pattern with ordinary gaps, at every phase of the cycle
+    // and in both glide directions.
     const prefixCount = moving ? Math.ceil(pad / period) : 0;
     const suffixCount = moving ? Math.ceil((vpW - pad + gap) / period) : 0;
     return {
@@ -150,6 +197,10 @@ const { label, labelKey, pauseLabel, pauseLabelKey } = Astro.props;
     pause,
     cards,
   }: CarouselParts) {
+    // The direction only signs the per-frame glide delta; the card order,
+    // the tab order and the dot order stay exactly as authored.
+    const direction =
+      root.dataset.carouselDirection === "right" ? "right" : "left";
     const n = cards.length;
     if (n === 0) {
       // Empty slot: nothing to show or animate.
@@ -174,6 +225,21 @@ const { label, labelKey, pauseLabel, pauseLabelKey } = Astro.props;
     let rafId = 0;
     let lastNow: number | null = null;
     let activeDot = -1;
+    /** The active pointer gesture, if any (pointer drag on the viewport). */
+    let drag: DragState | null = null;
+    /**
+     * A genuine drag release resumes the glide even while the mouse still
+     * rests on the strip: the hover pause is lifted for the rest of this
+     * hover session and returns on the next leave/re-enter cycle. A
+     * non-drag press/release never sets it.
+     */
+    let suppressHoverPause = false;
+    /**
+     * Set while the click generated by a real completed drag must not
+     * navigate. Cleared on the next pointer sequence or after one click;
+     * keyboard and programmatic clicks (detail 0) always pass through.
+     */
+    let suppressDragClick = false;
 
     // One dot per original card, labeled with a short, stable product name:
     // the dedicated data attribute set by the card component, falling back
@@ -192,8 +258,16 @@ const { label, labelKey, pauseLabel, pauseLabelKey } = Astro.props;
       return btn;
     });
 
+    // The gesture suspends the autonomous glide while it is pending or
+    // active; the hover pause is lifted only for a pointer still resting on
+    // the strip after a genuine drag release (suppressHoverPause).
     const isPaused = () =>
-      hovered || focused || userPaused || reduce || document.hidden;
+      (hovered && !suppressHoverPause) ||
+      focused ||
+      userPaused ||
+      reduce ||
+      document.hidden ||
+      drag !== null;
 
     // The track is the n-card pattern repeated: prefix repeats, then the
     // originals, then suffix repeats. Rebuild only when the count or the
@@ -245,8 +319,12 @@ const { label, labelKey, pauseLabel, pauseLabelKey } = Astro.props;
       const dt = lastNow === null ? 0 : Math.min(now - lastNow, MAX_FRAME_MS);
       lastNow = now;
       if (m?.moving && !isPaused()) {
-        phase = (phase + (SPEED_PX_PER_S * dt) / 1000) % m.period;
-        apply();
+        // Left glides the pattern forward (the phase grows, the track moves
+        // left); right glides it backward (the phase shrinks, the track
+        // moves right). setPhase() normalizes into [0, period) with a safe
+        // positive modulo, so the wrap stays seamless in both directions.
+        const step = (SPEED_PX_PER_S * dt) / 1000;
+        setPhase(direction === "right" ? phase - step : phase + step);
       }
       if (!isPaused()) rafId = requestAnimationFrame(frame);
     }
@@ -268,33 +346,181 @@ const { label, labelKey, pauseLabel, pauseLabelKey } = Astro.props;
 
     function applyControlsVisibility() {
       // Dots stay available for manual navigation even under reduced motion;
-      // the pause toggle only makes sense while the glide is active.
+      // the pause toggle only makes sense while the glide is active. Neither
+      // hides while the glide is explicitly paused or hovered: the toggle is
+      // the way back to the glide, so it must stay reachable.
       dots.hidden = !m?.moving;
       pause.hidden = !m?.moving || reduce;
     }
 
     // Pause while the pointer (mouse or pen, never touch: a tap must not
-    // leave a sticky hover) or the keyboard focus is on the carousel.
-    root.addEventListener("pointerenter", (event) => {
+    // leave a sticky hover) is over the card viewport — unless the pointer
+    // rests there after a genuine drag release (suppressHoverPause). The
+    // controls below the strip do not pause on hover: clicking a dot or the
+    // toggle must not freeze the glide under the pointer.
+    viewport.addEventListener("pointerenter", (event) => {
       if (event.pointerType === "touch") return;
       hovered = true;
-      stopLoop();
+      if (!suppressHoverPause) stopLoop();
     });
-    root.addEventListener("pointerleave", (event) => {
+    viewport.addEventListener("pointerleave", (event) => {
       if (event.pointerType === "touch") return;
       hovered = false;
+      // The drag-release hover lift lasts for exactly one hover session.
+      suppressHoverPause = false;
       startLoop();
     });
-    root.addEventListener("focusin", (event) => {
-      focused = true;
+
+    // Pointer drag: while the cards overflow, a horizontal pointer gesture
+    // on the viewport drags the track (phase moves opposite to the pointer,
+    // wrapping both ways); releasing resumes the configured glide. Static
+    // carousels and secondary buttons never start one. The gesture is
+    // tracked on the window rather than on the viewport: the pointer may
+    // leave the strip mid-gesture, and some touch stacks drop the
+    // viewport's pointer capture while the events keep bubbling to the
+    // window. The viewport additionally takes the pointer capture on
+    // commit, so even a mouse release outside the page ends the gesture.
+    viewport.addEventListener("pointerdown", (event) => {
+      // Only the primary pointer drives the drag: a second touch (the
+      // second finger of a pinch zoom) must not hijack the tracked
+      // gesture — it is ignored entirely and the native zoom stays
+      // available through touch-action.
+      if (!event.isPrimary) return;
+      if (!m?.moving || event.button !== 0) return;
+      // A stale primary gesture whose release was never delivered must
+      // not block the next one: this primary pointer replaces it.
+      if (drag) endDrag();
+      // A new pointer sequence clears any leftover drag-click state.
+      suppressDragClick = false;
+      drag = {
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        startPhase: phase,
+        committed: false,
+        captured: false,
+      };
+      window.addEventListener("pointermove", onDragMove);
+      window.addEventListener("pointerup", onDragUp);
+      window.addEventListener("pointercancel", onDragCancel);
+      // No preventDefault here: that would break the native focus/click of
+      // an ordinary tap. The pending gesture already suspends the glide
+      // through isPaused().
       stopLoop();
+    });
+
+    function onDragMove(event: PointerEvent) {
+      if (!drag || event.pointerId !== drag.pointerId) return;
+      const dx = event.clientX - drag.startX;
+      if (!drag.committed) {
+        // Below the threshold the gesture is still a tap candidate; a
+        // vertical movement belongs to native scrolling, not to the drag.
+        if (Math.abs(dx) < DRAG_THRESHOLD_PX) return;
+        if (Math.abs(dx) <= Math.abs(event.clientY - drag.startY)) return;
+        drag.committed = true;
+        try {
+          // Capture so a release outside the page still ends the gesture
+          // cleanly (this also overrides the touch implicit capture on a
+          // nested link). Losing the capture later is harmless: the
+          // window listeners keep tracking the gesture.
+          viewport.setPointerCapture(event.pointerId);
+          drag.captured = true;
+        } catch {
+          // The pointer may already be gone; the drag keeps working.
+        }
+        viewport.classList.add("carousel__viewport--dragging");
+      }
+      // The phase advances opposite to the pointer displacement: dragging
+      // left moves the track left, in either configured direction.
+      setPhase(drag.startPhase - dx);
+    }
+
+    function onDragUp(event: PointerEvent) {
+      if (!drag || event.pointerId !== drag.pointerId) return;
+      const wasCommitted = drag.committed;
+      endDrag();
+      if (wasCommitted) {
+        // The click the browser generates from a real completed drag must
+        // not navigate; a hover-resting pointer gets the glide back.
+        suppressDragClick = true;
+        suppressHoverPause = true;
+      }
+      // A non-drag press/release only ends the gesture: the hover pause
+      // (and every other pause) keeps its normal precedence.
+      startLoop();
+    }
+
+    function onDragCancel(event: PointerEvent) {
+      if (!drag || event.pointerId !== drag.pointerId) return;
+      // The browser took the gesture over (e.g. native vertical scrolling):
+      // no click suppression, no hover lift — exactly like a plain tap end.
+      endDrag();
+      startLoop();
+    }
+
+    // Suppress only the click generated by a real completed drag (capture
+    // phase, consumed once). Keyboard and programmatic clicks carry
+    // detail 0 and must keep working; the flag also clears on the next
+    // pointer sequence, so a stale flag can never eat a later real click.
+    viewport.addEventListener(
+      "click",
+      (event) => {
+        if (!suppressDragClick) return;
+        suppressDragClick = false;
+        if (event.detail === 0) return;
+        event.preventDefault();
+        event.stopPropagation();
+      },
+      true,
+    );
+
+    // The native HTML5 drag of links/images would take over the pointer
+    // stream mid-gesture: suppress it while the viewport can drag. A
+    // static layout keeps the default behavior.
+    viewport.addEventListener("dragstart", (event) => {
+      if (m?.moving) event.preventDefault();
+    });
+
+    /** End the active gesture and release everything it holds. */
+    function endDrag() {
+      if (!drag) return;
+      const { pointerId, captured } = drag;
+      drag = null;
+      if (captured) {
+        try {
+          viewport.releasePointerCapture(pointerId);
+        } catch {
+          // The capture may already be gone.
+        }
+      }
+      viewport.classList.remove("carousel__viewport--dragging");
+      window.removeEventListener("pointermove", onDragMove);
+      window.removeEventListener("pointerup", onDragUp);
+      window.removeEventListener("pointercancel", onDragCancel);
+    }
+
+    // While the cards overflow, horizontal drags belong to the carousel and
+    // the viewport takes pointer gestures; vertical panning and pinch zoom
+    // stay native (touch-action). A static layout keeps the default touch
+    // behavior — no restrictions there.
+    function applyDragSurface() {
+      viewport.style.touchAction = m?.moving ? "pan-y pinch-zoom" : "";
+    }
+    // Only a keyboard-visible focus pauses: a pointer click focuses the
+    // dots or the toggle too, but that ordinary focus must never freeze the
+    // glide the user is watching — and keyboard activation (Enter/Space) of
+    // an already pointer-focused control keeps working natively, so no
+    // .blur() is forced after a pointer click.
+    root.addEventListener("focusin", (event) => {
+      const target = event.target as HTMLElement;
+      focused = target.matches(":focus-visible");
+      if (focused) stopLoop();
+      else startLoop();
       // Keyboard focus on an original the viewport edge cuts off — even
       // only partly — brings that original fully into view (WCAG 2.4.7 /
       // 2.4.11). Pointer focus (a visible card click) must never move the
       // track, and a static (non-overflowing) carousel never snaps.
-      const card = (event.target as HTMLElement).closest<HTMLElement>(
-        ".product-card",
-      );
+      const card = target.closest<HTMLElement>(".product-card");
       if (
         card &&
         cards.includes(card) &&
@@ -314,6 +540,37 @@ const { label, labelKey, pauseLabel, pauseLabelKey } = Astro.props;
         focused = false;
         startLoop();
       }
+    });
+
+    // Keyboard interaction with an already-focused control (Enter/Space
+    // activation): the focus node never changes, so no focusin fires —
+    // yet the press is a keyboard interaction and must pause the glide,
+    // even when the control had only ordinary pointer focus before. The
+    // pointer-click release below lifts it again for pointer input.
+    root.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      const target = event.target as HTMLElement;
+      if (!target.closest(".carousel__dot, .carousel__pause")) return;
+      focused = true;
+      stopLoop();
+    });
+
+    // A genuine pointer click (detail > 0; keyboard activation carries
+    // detail 0) on the control that already holds focus releases the
+    // keyboard-focus pause: Chromium keeps :focus-visible on the control
+    // and fires no focusin, so without this the glide would stay frozen
+    // after a pointer click. Focus moves are handled by focusin/focusout
+    // instead; every other pause — the explicit toggle, reduced motion,
+    // hover over the strip, an active drag, a hidden page — keeps its
+    // precedence through isPaused(). No .blur() is forced: the native
+    // focus presentation stays untouched.
+    root.addEventListener("click", (event) => {
+      if (event.detail === 0) return;
+      const target = event.target as HTMLElement;
+      if (!target.closest(".carousel__dot, .carousel__pause")) return;
+      if (document.activeElement !== target || !focused) return;
+      focused = false;
+      startLoop();
     });
 
     // Clones stay out of the tab order (tabIndex -1) but must keep working as
@@ -348,12 +605,16 @@ const { label, labelKey, pauseLabel, pauseLabelKey } = Astro.props;
     // logical phase as a fraction of the sequence, rebuild the repeats only
     // when needed and (re)decide whether the overflow still justifies moving.
     const onReflow = () => {
+      // A reflow invalidates the drag metrics (period, pad): end any active
+      // gesture instead of dragging against stale numbers.
+      if (drag) endDrag();
       const fraction = m ? phase / m.period : 0;
       m = measure(cards, viewport, track);
       if (!m) return;
       phase = m.moving ? fraction * m.period : 0;
       syncClones();
       applyControlsVisibility();
+      applyDragSurface();
       activeDot = -1; // force the dot state to refresh
       apply();
       stopLoop();
@@ -364,6 +625,7 @@ const { label, labelKey, pauseLabel, pauseLabelKey } = Astro.props;
 
     syncClones();
     applyControlsVisibility();
+    applyDragSurface();
     apply();
     startLoop();
   }
@@ -408,6 +670,14 @@ const { label, labelKey, pauseLabel, pauseLabelKey } = Astro.props;
       // No edge fade mask: fading the strip edges dims the cards and the
       // focus ring and leaves their contrast unverifiable, so the strip
       // keeps a hard, fully opaque edge.
+
+      // Only while a drag is active (the script toggles the modifier): the
+      // grabbing cursor signals the held strip, and the gesture must not
+      // select the card text under the pointer.
+      &--dragging {
+        cursor: grabbing;
+        user-select: none;
+      }
     }
 
     &__track {
@@ -417,14 +687,22 @@ const { label, labelKey, pauseLabel, pauseLabelKey } = Astro.props;
       will-change: transform;
     }
 
+    // Stacked, centered controls: the dot strip centers on the page
+    // independently of the pause toggle, which sits on its own row below.
     &__controls {
       display: flex;
+      flex-direction: column;
       align-items: center;
     }
 
     &__pause {
+      // Spacing lives on the visible children only (the hidden guards below
+      // remove the toggle and its margin entirely when not applicable).
       margin-top: 1.25rem;
-      margin-left: auto;
+      // Long translations wrap inside the toggle instead of overflowing
+      // narrow screens.
+      max-width: 100%;
+      text-align: center;
       // 24 px minimum hit area (WCAG 2.5.8) for the small toggle.
       display: inline-flex;
       // An author `display` rule outranks the UA `[hidden]` rule, so the
@@ -470,7 +748,6 @@ const { label, labelKey, pauseLabel, pauseLabelKey } = Astro.props;
     }
 
     &__dots {
-      flex: 1;
       display: flex;
       justify-content: center;
       gap: 10px;

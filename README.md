@@ -91,13 +91,25 @@ and [Playwright Test](https://playwright.dev/docs/running-tests).
 - [src/components/Carousel.astro](src/components/Carousel.astro) renders each
   home product carousel as a full-bleed track. The cards always sit centered:
   while every card fits (or there is only one) the track stays static and its
-  controls are hidden; once two or more cards overflow it glides left at a
-  constant speed on a seamless loop. The glide pauses on hover, on focus, when
-  the user toggles it off, under `prefers-reduced-motion`, and while the page
-  is hidden; the dots and a pause toggle keep manual navigation available.
-  Keyboard focus on a card the viewport edge clips snaps that card fully into
-  view (pointer focus never moves the track); each dot carries its card's
-  short product name from `data-carousel-label`.
+  controls are hidden; once two or more cards overflow it glides at a constant
+  speed on a seamless loop. The `direction` prop accepts `"left"` or
+  `"right"` and only reverses the motion — card, tab and dot order stay
+  exactly as authored — and [src/lib/products.ts](src/lib/products.ts) sets
+  it per section. The glide pauses while the pointer is over the card
+  viewport (the controls below the strip never pause it), while a
+  keyboard-visible focus sits on the carousel, when the user toggles it off,
+  under `prefers-reduced-motion`, and while the page is hidden; whenever the
+  glide is possible, the pause toggle stays reachable so the user can always
+  bring the motion back. While the cards overflow, a horizontal pointer or
+  touch gesture drags the track (the phase moves opposite to the pointer and
+  wraps both ways, suspending the glide); a genuine release resumes it, the
+  click a real drag generates never navigates, and taps, clicks and keyboard
+  activation pass through untouched, with native vertical scrolling and pinch
+  zoom (`touch-action`) left available. Selecting a dot centers its card in
+  the viewport; the dots and the pause toggle sit stacked and centered below
+  the strip, and keyboard focus on a card the viewport edge clips snaps that
+  card fully into view (pointer focus never moves the track); each dot
+  carries its card's short product name from `data-carousel-label`.
 - [src/components/Notice.astro](src/components/Notice.astro) renders a static,
   non-interactive informational notice: a lightly tinted panel with a leading
   accent rule, an optional decorative icon slot and text-only title and
@@ -152,8 +164,9 @@ descriptions, the advisory `noimageindex`, the robots scope and the generated
 sitemap, the narrow header's focus order, FAQ icon preservation and its hash
 navigation focusing the target headings, keyboard navigation,
 mobile access to Software with its application links, the home product
-carousels with their dots and pause toggle and keyboard focus snapping a
-clipped card into view, About navigation, portrait and biography with the
+carousels with their dots, pause toggle, pointer/touch drag and keyboard
+focus snapping a clipped card into view, About navigation, portrait and
+biography with the
 inline brand, the Ducktor intro and download notices, the OpenAI Use and
 System Resources pages (opening paragraphs with their single brand link,
 display forms, informational notices, screenshots and install sections with
