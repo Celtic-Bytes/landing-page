@@ -345,21 +345,34 @@ export interface Translations {
    */
   cbSkills: {
     /**
-     * Page title, used in the nav menu, as the page H1 and in the browser
-     * title. Invariant brand name: "cb-skills" in every language; the home
-     * carousel card carries its own untranslated product name instead.
+     * Page title, used in the nav menu, as the page H1, in the browser title
+     * and — as the same invariant string from `src/lib/products.ts` — on the
+     * home carousel card and its dot. Displayed brand name: "Celticbytes
+     * skills" in every language.
      */
     title: string;
     /**
-     * Hero copy: the first paragraph renders as `intro.before` + the
-     * invariant `SKILL.md` code element + `intro.after`; the second
-     * paragraph is the license sentence.
+     * Hero copy, two paragraphs. The first is plain text. The second splits
+     * around the two emphasized words `free` and `openSource`, which render
+     * as `<strong>` leaves; the other fields connect them and `after`
+     * carries the compatibility sentence that closes the paragraph.
      */
     description: {
-      /** First paragraph, split around the inline `SKILL.md` code element. */
-      intro: { before: string; after: string };
-      /** Sentence stating the MIT license. */
-      license: string;
+      /** First paragraph: what the package is (plain text). */
+      intro: string;
+      /** Second paragraph, around the two emphasized words. */
+      summary: {
+        /** Text before the first emphasized word (free). */
+        beforeFree: string;
+        /** First emphasized word (free), wrapped in `<strong>`. */
+        free: string;
+        /** Text between the emphasized words. */
+        between: string;
+        /** Second emphasized word (open source), wrapped in `<strong>`. */
+        openSource: string;
+        /** Closing text after the emphasized words, period included. */
+        after: string;
+      };
     };
     /** Heading of the skills section. */
     skillsTitle: string;
@@ -373,8 +386,13 @@ export interface Translations {
     skills: { description: string }[];
     /** Heading of the agents section. */
     agentsTitle: string;
-    /** Sentence introducing the two agent definitions. */
-    agentsLead: string;
+    /**
+     * Lead paragraphs introducing the two agent definitions, rendered in
+     * order before the agent cards: the pair workflow, a concrete
+     * remote-planning/local-execution example and the requirement to
+     * install both agents.
+     */
+    agentsLead: { workflow: string; example: string; pair: string };
     /**
      * One entry per agent, in the stable display order of the agent ids
      * declared by the page (coordinator, local-worker).

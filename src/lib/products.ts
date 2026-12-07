@@ -112,7 +112,7 @@ export const productSections: ProductSection[] = [
       },
       {
         id: "cbSkills",
-        name: "cb-skills",
+        name: "Celticbytes skills",
         href: "/cb-skills",
         // Lucide "Brain Circuit" icon (ISC), vendored with its license.
         logo: "/assets/brain-circuit.svg",

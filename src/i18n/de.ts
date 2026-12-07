@@ -20,7 +20,7 @@ export const de: Translations = {
       systemResources:
         "System Resources ist ein kostenloses Open-Source-Plugin für Opencode, das live CPU-, RAM-, Swap- und GPU-Werte im Terminal anzeigt.",
       cbSkills:
-        "cb-skills ist ein kostenloses Paket portabler Agent Skills mit MIT-Lizenz für Opencode, VS Code/Copilot und andere kompatible Clients, dazu zwei Agenten für Opencode V2.",
+        "Kostenlose, quelloffene Agent Skills für die Softwareentwicklung und zwei abgestimmte Opencode V2 Agenten, die Planung und Umsetzung trennen.",
     },
   },
   nav: {
@@ -345,16 +345,18 @@ export const de: Translations = {
     },
   },
   cbSkills: {
-    title: "cb-skills",
+    title: "Celticbytes skills",
     description: {
-      intro: {
-        before:
-          "cb-skills ist ein Paket portabler Agent Skills. Jeder Skill ist ein Ordner mit einer Datei ",
+      intro:
+        "Celticbytes skills ist ein Paket mit KI-Skills und -Agenten für die Softwareentwicklung.",
+      summary: {
+        beforeFree: "Dieses Paket ist völlig ",
+        free: "kostenlos",
+        between: " und ",
+        openSource: "Open Source",
         after:
-          " die mit jedem Client funktioniert, der das Format unterstützt, etwa Opencode, VS Code/Copilot und andere kompatible Clients.",
+          ". Die Skills funktionieren mit allen Umgebungen, die das Format Agent Skills unterstützen, wie Opencode, GitHub Copilot und Claude Code.",
       },
-      license:
-        "Dieses Projekt ist freie Software, veröffentlicht unter der MIT-Lizenz.",
     },
     skillsTitle: "Skills",
     skillsLead:
@@ -390,8 +392,13 @@ export const de: Translations = {
       },
     ],
     agentsTitle: "Agenten",
-    agentsLead:
-      "Zwei Opencode-V2-Agentdefinitionen für einen gestuften Delegations-Workflow: der coordinator und der local-worker. Sie sind Agentenprofile, keine Skills, und arbeiten nur als Paar.",
+    agentsLead: {
+      workflow:
+        "In Opencode V2 arbeiten die Agenten coordinator und local-worker zusammen: Der erste nutzt ein leistungsstarkes Modell, um den Ausführungsplan zu entwerfen; der zweite setzt ihn mit einem günstigeren oder sogar lokalen Modell um.",
+      example:
+        "Du kannst zum Beispiel ChatGPT nutzen, um den Plan zu erstellen, und Qwen lokal, um ihn auszuführen. So nutzt du ein leistungsstarkes Modell zum Planen, ohne dein ChatGPT-Kontingent für Implementierungs-Tokens zu verbrauchen, was helfen kann, dass es länger hält.",
+      pair: "Damit es funktioniert, installiere beide Agenten: Sie brauchen einander.",
+    },
     agents: [
       {
         description:

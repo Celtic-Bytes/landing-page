@@ -20,7 +20,7 @@ export const en: Translations = {
       systemResources:
         "System Resources is a free, open-source Opencode plugin showing live CPU, RAM, swap and GPU readings in the terminal.",
       cbSkills:
-        "cb-skills is a free, MIT-licensed package of portable Agent Skills for Opencode, VS Code/Copilot and other compatible clients, plus two Opencode V2 agents.",
+        "Free, open-source Agent Skills for software development, plus two coordinated Opencode V2 agents that split planning from implementation.",
     },
   },
   nav: {
@@ -341,15 +341,18 @@ export const en: Translations = {
     },
   },
   cbSkills: {
-    title: "cb-skills",
+    title: "Celticbytes skills",
     description: {
-      intro: {
-        before:
-          "cb-skills is a package of portable Agent Skills. Each skill is a folder with a ",
+      intro:
+        "Celticbytes skills is a package of artificial intelligence skills and agents for software development.",
+      summary: {
+        beforeFree: "This package is completely ",
+        free: "free",
+        between: " and ",
+        openSource: "open source",
         after:
-          " that works with any client that supports the format — Opencode, VS Code/Copilot and other compatible clients.",
+          ". The skills work with any environment that supports the Agent Skills format, such as Opencode, GitHub Copilot and Claude Code.",
       },
-      license: "This project is free software, released under the MIT license.",
     },
     skillsTitle: "Skills",
     skillsLead:
@@ -385,8 +388,13 @@ export const en: Translations = {
       },
     ],
     agentsTitle: "Agents",
-    agentsLead:
-      "Two Opencode V2 agent definitions for a phased-delegation workflow: the coordinator and the local-worker. They are agent profiles, not skills, and they work only as a pair.",
+    agentsLead: {
+      workflow:
+        "In Opencode V2, the coordinator and local-worker agents work together: the first uses a powerful model to design the execution plan; the second implements it with a cheaper model, or even a local one.",
+      example:
+        "For example, you can use ChatGPT to prepare the plan and Qwen locally to execute it. That way you get a powerful model for planning without spending your ChatGPT quota on implementation tokens, which can help it last longer.",
+      pair: "To make it work, install both agents: they need each other.",
+    },
     agents: [
       {
         description:

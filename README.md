@@ -73,17 +73,27 @@ and [Playwright Test](https://playwright.dev/docs/running-tests).
 - The Contact page links to the public LinkedIn profile while the site's own
   contact functionality is pending.
 - The [cb-skills](src/pages/cb-skills.astro) page documents two kinds of
-  content: portable Agent Skills — client-agnostic folders built around a
-  `SKILL.md` file, installed with the `npx skills add` commands the page
-  shows verbatim (the page documents them; it never executes them) — and two
-  coordinated Opencode V2 agent profiles that work only as a pair, documented
-  as Markdown files to copy by hand, with a caution to check the destination
-  before overwriting anything. Its home carousel card opts out of the
-  screenshot placeholder and paints the vendored
+  content: Agent Skills for software development — client-agnostic folders
+  built around a `SKILL.md` file, installed with the `npx skills add`
+  commands the page shows verbatim (the page documents them; it never
+  executes them) — and two coordinated Opencode V2 agent profiles that work
+  only as a pair, documented as Markdown files to copy by hand, with a
+  caution to check the destination before overwriting anything. Its
+  displayed brand is the invariant "Celticbytes skills" (page H1, Software
+  menu, browser title, home card and carousel dot; the repository slug
+  stays `cb-skills`). The hero states the package is free and open source —
+  the two words rendered as real `<strong>` leaves — and that the skills
+  work with any environment supporting the Agent Skills format (Opencode,
+  GitHub Copilot, Claude Code); the agents section leads with three short
+  paragraphs: the pair workflow, a remote-planning/local-execution example
+  and the requirement to install both agents. Its home carousel card opts
+  out of the screenshot placeholder and paints the vendored
   [Brain Circuit icon by Lucide](https://lucide.dev/icons/brain-circuit)
   (ISC) as a masked accent silhouette; the file lives at
   [public/assets/brain-circuit.svg](public/assets/brain-circuit.svg) with
-  its license notice inside. The README CTA uses its own localized label
+  its license notice inside. The page mark is a responsive square (art
+  capped at 288 px) that scales down inside narrow containers; the home
+  card logo stays 72 px. The README CTA uses its own localized label
   (`cbSkills.readmeLabel`) instead of the shared project label.
 - [src/layouts/Base.astro](src/layouts/Base.astro) provides page metadata, fonts,
   the shared header and footer, and preference initialization. It renders the
@@ -100,7 +110,10 @@ and [Playwright Test](https://playwright.dev/docs/running-tests).
   consumes unused space, while the footer keeps its natural height below the
   content. Long pages scroll normally; the footer is not fixed over them.
 - [src/components/](src/components/) contains the shared navigation, brand,
-  theme and language controls, and home-page content.
+  theme and language controls, and home-page content. On narrow screens the
+  Software popover anchors to the whole header, so its open menu starts
+  below every header control instead of covering the theme and language
+  buttons when the actions wrap onto a row of their own.
 - [src/components/Carousel.astro](src/components/Carousel.astro) renders each
   home product carousel as a full-bleed track. The cards always sit centered:
   while every card fits (or there is only one) the track stays static and its
@@ -176,7 +189,8 @@ and [Playwright Test](https://playwright.dev/docs/running-tests).
 browser language detection with its English fallback, invalid saved language
 values, the shared skip link, unique localized page titles and per-page
 descriptions, the advisory `noimageindex`, the robots scope and the generated
-sitemap, the narrow header's focus order, FAQ icon preservation and its hash
+sitemap, the narrow header's focus order and its Software popover clearing
+the header actions at 320 px, FAQ icon preservation and its hash
 navigation focusing the target headings, keyboard navigation,
 mobile access to Software with its application links, the home product
 carousels with their dots, pause toggle, pointer/touch drag and keyboard
@@ -188,12 +202,17 @@ display forms, informational notices, screenshots and install sections with
 the shared repository CTA — its command wrapping instead of scrolling on
 narrow screens — plus the Opencode logo theme swap on the page and the home
 card), the cb-skills page (reached from its home carousel card with the
-keyboard, the verbatim skill and agent id lists in their stable order with a
-representative localized description each, the verbatim install commands —
-also checked for wrapping instead of scrolling on narrow screens — the
-agents note identifiers with the overwrite caution, the localized README
-CTA, the masked Lucide mark following the theme on the page and the home
-card, and its Spanish translation pass), the contact page's LinkedIn channel
+keyboard, the invariant displayed brand on the card, its dot, the menu entry
+and the H1, the two hero paragraphs with their emphasized free/open source
+leaves, the verbatim skill and agent id lists in their stable order with a
+representative localized description each, the three agents-lead paragraphs,
+the verbatim install commands — also checked for wrapping instead of
+scrolling on narrow screens — the agents note identifiers with the
+overwrite caution, the localized README CTA, the masked Lucide mark
+following the theme on the page and the home card (the enlarged page mark
+stays contained at 320 px, the 72 px card logo unchanged), and its Spanish
+translation pass with the strong leaves surviving the reload), the contact
+page's LinkedIn channel
 (the external request is intercepted so no availability is claimed) and
 footer layout with short, empty and long content. Extend these tests when
 changing the corresponding behavior.

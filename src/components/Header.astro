@@ -99,6 +99,15 @@ import { i18n } from "../i18n";
   .site-header {
     border-bottom: 1px solid var(--color-line);
 
+    // On narrow screens the container wraps the nav and the actions onto
+    // separate rows, so the Software popover anchors to the entire header
+    // instead of the individual trigger (see .site-nav__dropdown below):
+    // the open menu then starts below every header control — even when the
+    // actions wrap onto a row of their own — instead of covering them.
+    @media (max-width: 640px) {
+      position: relative;
+    }
+
     .container {
       display: flex;
       align-items: center;
@@ -181,6 +190,13 @@ import { i18n } from "../i18n";
 
   .site-nav__dropdown {
     position: relative;
+
+    // Narrow screens: stop anchoring the menu here — the whole header
+    // becomes the positioning context instead (see .site-header above),
+    // so the menu can never overlap the wrapped header actions.
+    @media (max-width: 640px) {
+      position: static;
+    }
   }
 
   .site-nav__toggle {
@@ -258,6 +274,11 @@ import { i18n } from "../i18n";
     // labels wrap instead of stretching it into horizontal page scroll.
     @media (max-width: 640px) {
       max-width: calc(100vw - 2 * var(--gutter));
+
+      // The menu is anchored to .site-header (which spans the full width
+      // without padding): the gutter offset keeps it on the container
+      // content's left edge, where the trigger sits.
+      left: var(--gutter);
 
       a {
         white-space: normal;

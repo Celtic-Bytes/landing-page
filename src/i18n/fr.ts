@@ -20,7 +20,7 @@ export const fr: Translations = {
       systemResources:
         "System Resources est un plugin Opencode gratuit et open source qui affiche en temps réel les lectures CPU, RAM, swap et GPU dans le terminal.",
       cbSkills:
-        "cb-skills est un paquet gratuit d'Agent Skills portables sous licence MIT pour Opencode, VS Code/Copilot et d'autres clients compatibles, plus deux agents pour Opencode V2.",
+        "Des Agent Skills libres et gratuits pour le développement logiciel, plus deux agents Opencode V2 qui séparent la planification de l'implémentation.",
     },
   },
   nav: {
@@ -342,15 +342,18 @@ export const fr: Translations = {
     },
   },
   cbSkills: {
-    title: "cb-skills",
+    title: "Celticbytes skills",
     description: {
-      intro: {
-        before:
-          "cb-skills est un paquet d'Agent Skills portables. Chaque skill est un dossier avec un fichier ",
+      intro:
+        "Celticbytes skills est un paquet de skills et d'agents d'intelligence artificielle pour le développement logiciel.",
+      summary: {
+        beforeFree: "Ce paquet est entièrement ",
+        free: "gratuit",
+        between: " et ",
+        openSource: "open source",
         after:
-          " qui fonctionne avec tout client prenant en charge le format : Opencode, VS Code/Copilot et d'autres clients compatibles.",
+          ". Les skills fonctionnent avec les environnements qui prennent en charge le format Agent Skills, comme Opencode, GitHub Copilot et Claude Code.",
       },
-      license: "Ce projet est un logiciel libre, publié sous licence MIT.",
     },
     skillsTitle: "Skills",
     skillsLead:
@@ -386,8 +389,13 @@ export const fr: Translations = {
       },
     ],
     agentsTitle: "Agents",
-    agentsLead:
-      "Deux définitions d'agents Opencode V2 conçues pour un flux de délégation par phases : le coordinator et le local-worker. Ce sont des profils d'agents, pas des skills, et ils ne fonctionnent qu'en duo.",
+    agentsLead: {
+      workflow:
+        "Dans Opencode V2, les agents coordinator et local-worker travaillent ensemble : le premier utilise un modèle puissant pour concevoir le plan d'exécution ; le second l'implémente avec un modèle plus économique, voire local.",
+      example:
+        "Par exemple, vous pouvez utiliser ChatGPT pour préparer le plan et Qwen en local pour l'exécuter. Vous profitez ainsi d'un modèle puissant pour planifier sans dépenser votre quota ChatGPT en tokens d'implémentation, ce qui peut vous aider à le faire durer plus longtemps.",
+      pair: "Pour que cela fonctionne, installez les deux agents : ils ont besoin l'un de l'autre.",
+    },
     agents: [
       {
         description:

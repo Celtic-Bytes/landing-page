@@ -43,20 +43,30 @@ const agentIds = ["coordinator", "local-worker"] as const;
           {i18n.cbSkills.title}
         </h1>
         <div class="cb-skills__description">
-          <!-- The first paragraph renders as two translatable leaf spans
-               around the invariant `SKILL.md` code element, which survives
-               language switches untouched. -->
-          <p>
-            <span data-i18n="cbSkills.description.intro.before">
-              {i18n.cbSkills.description.intro.before}
-            </span>
-            <code>SKILL.md</code>
-            <span data-i18n="cbSkills.description.intro.after">
-              {i18n.cbSkills.description.intro.after}
-            </span>
+          <!-- Two plain paragraphs: the first is a text-only leaf, the
+               second carries the two emphasized words as real <strong>
+               leaves around text-only spans (the same pattern as the
+               plugin pages). No data-i18n marker sits on the marked-up
+               parent; every leaf is replaced whole on language switch. -->
+          <p data-i18n="cbSkills.description.intro">
+            {i18n.cbSkills.description.intro}
           </p>
-          <p data-i18n="cbSkills.description.license">
-            {i18n.cbSkills.description.license}
+          <p>
+            <span data-i18n="cbSkills.description.summary.beforeFree">
+              {i18n.cbSkills.description.summary.beforeFree}
+            </span>
+            <strong data-i18n="cbSkills.description.summary.free">
+              {i18n.cbSkills.description.summary.free}
+            </strong>
+            <span data-i18n="cbSkills.description.summary.between">
+              {i18n.cbSkills.description.summary.between}
+            </span>
+            <strong data-i18n="cbSkills.description.summary.openSource">
+              {i18n.cbSkills.description.summary.openSource}
+            </strong>
+            <span data-i18n="cbSkills.description.summary.after">
+              {i18n.cbSkills.description.summary.after}
+            </span>
           </p>
         </div>
       </div>
@@ -98,8 +108,16 @@ const agentIds = ["coordinator", "local-worker"] as const;
       <h2 class="cb-skills__panel-title" data-i18n="cbSkills.agentsTitle">
         {i18n.cbSkills.agentsTitle}
       </h2>
-      <p class="cb-skills__panel-lead" data-i18n="cbSkills.agentsLead">
-        {i18n.cbSkills.agentsLead}
+      <!-- Three short lead paragraphs (workflow, local-execution example,
+           pair requirement), each a text-only leaf in the panel styling. -->
+      <p class="cb-skills__panel-lead" data-i18n="cbSkills.agentsLead.workflow">
+        {i18n.cbSkills.agentsLead.workflow}
+      </p>
+      <p class="cb-skills__panel-lead" data-i18n="cbSkills.agentsLead.example">
+        {i18n.cbSkills.agentsLead.example}
+      </p>
+      <p class="cb-skills__panel-lead" data-i18n="cbSkills.agentsLead.pair">
+        {i18n.cbSkills.agentsLead.pair}
       </p>
       <ul class="cb-skills__items">
         {agentIds.map((id, index) => (
@@ -231,24 +249,27 @@ const agentIds = ["coordinator", "local-worker"] as const;
       margin: 0;
     }
 
-    // Inline code (the SKILL.md file name) inside the muted prose: main
-    // text color and monospace so it reads as a verbatim identifier.
-    code {
-      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-      font-size: 0.9em;
+    // Emphasize "free" and "open source" with the project's strong weight
+    // and the main text color (the same as the title), mirroring the
+    // plugin pages: the token switches with the theme while the rest of
+    // the block keeps its muted color.
+    strong {
+      font-weight: 600;
       color: var(--color-text);
     }
   }
 
   // Decorative accent silhouette: the radial treatment echoes the product
   // card logo column; the inner mask paints the vendored icon with the
-  // accent ink so it stays legible on both themes.
+  // accent ink so it stays legible on both themes. The square scales with
+  // its column (min(100%, cap)) so it stays centered and contained on
+  // narrow screens instead of overflowing them.
   .cb-skills__mark {
     display: grid;
     place-items: center;
     justify-self: center;
-    width: 176px;
-    height: 176px;
+    width: min(100%, 360px);
+    aspect-ratio: 1;
     border-radius: 18px;
     background: radial-gradient(
       circle at 50% 45%,
@@ -259,8 +280,9 @@ const agentIds = ["coordinator", "local-worker"] as const;
   }
 
   .cb-skills__mark-mask {
-    width: 96px;
-    height: 96px;
+    // 288px cap (the enlarged mark); shrinks with the container below it.
+    width: min(100%, 288px);
+    aspect-ratio: 1;
     background-color: var(--color-accent-ink);
     -webkit-mask-image: url("/assets/brain-circuit.svg");
     mask-image: url("/assets/brain-circuit.svg");
@@ -395,8 +417,6 @@ const agentIds = ["coordinator", "local-worker"] as const;
     }
 
     .cb-skills__mark {
-      width: 140px;
-      height: 140px;
       margin-top: 1rem;
     }
 

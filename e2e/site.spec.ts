@@ -15,6 +15,13 @@ import { type ProductId } from "../src/lib/products";
 
 const translations: Record<Language, Translations> = { en, es, fr, it, de };
 
+// The invariant displayed brand of the cb-skills product: the same exact
+// string on the home card, its carousel dot, the Software menu entry, the
+// page H1 and — through it — the browser title, in every language. The
+// repository slug ("cb-skills", the URLs and the install commands) is a
+// separate invariant and stays untouched.
+const CB_SKILLS_BRAND = "Celticbytes skills";
+
 // Structural checks shared by the two Opencode plugin pages: exactly one
 // brand link to the official site, sitting inside the first description
 // paragraph (later brand mentions stay plain text because this is the only
@@ -413,7 +420,8 @@ test("Software navigation is accessible and supports keyboard dismissal", async 
     name: translations[DEFAULT_LANGUAGE].systemResources.title,
   });
   const cbSkills = menu.getByRole("link", {
-    name: translations[DEFAULT_LANGUAGE].cbSkills.title,
+    // The exact displayed brand, invariant in every language.
+    name: CB_SKILLS_BRAND,
   });
   await expect(button).toBeVisible();
   await button.click();
@@ -508,7 +516,7 @@ test("Software navigation is accessible and supports keyboard dismissal", async 
   await cbSkills.press("Enter");
   await expect(page).toHaveURL(/\/cb-skills\/?$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    translations[DEFAULT_LANGUAGE].cbSkills.title,
+    CB_SKILLS_BRAND,
   );
 
   await page.goto("/");
@@ -798,6 +806,14 @@ test("every route carries its own localized page title", async ({
     "content",
     es.meta.pageDescriptions.about,
   );
+  // The cb-skills route follows the same pattern: its own page-specific
+  // summary in the live language, never the home description.
+  await page.goto("/cb-skills");
+  await expect(page).toHaveTitle(formatPageTitle(es.cbSkills.title));
+  await expect(descriptionMeta).toHaveAttribute(
+    "content",
+    es.meta.pageDescriptions.cbSkills,
+  );
 });
 
 test("the narrow header stacks the brand above the nav without reordering focus", async ({
@@ -830,6 +846,110 @@ test("the narrow header stacks the brand above the nav without reordering focus"
     expect(Math.abs(actions.y - nav.y)).toBeLessThan(nav.height);
     expect(actions.x).toBeGreaterThan(nav.x + nav.width);
   }
+});
+
+test("the narrow Software menu clears the header actions at 320 px", async ({
+  page,
+}) => {
+  // The audit trigger: the narrowest realistic phone width, a content
+  // page, settled language and font metrics, then the menu opened with
+  // the keyboard. At 320 px the header container wraps the actions onto
+  // a row of their own below the nav, and the Software popover used to
+  // anchor to the individual trigger, so its open menu covered the theme
+  // and language buttons.
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/cb-skills");
+  // The wrapped rows depend on the rendered text metrics: settle the
+  // font loading before measuring, like the audit did.
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+  const toggle = page.locator(".site-nav__toggle");
+  const menu = page.locator(".site-nav__menu");
+  const themeButton = page.locator(".theme-toggle__btn");
+  const langButton = page.locator(".lang-switcher__btn");
+
+  await toggle.focus();
+  await toggle.press("ArrowDown");
+  await expect(menu).toBeVisible();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+
+  // Geometry proof: the open menu must not intersect either header
+  // action, no matter which row the actions wrapped onto.
+  const menuBox = (await menu.boundingBox())!;
+  for (const [name, button] of [
+    ["theme", themeButton],
+    ["language", langButton],
+  ] as const) {
+    const box = (await button.boundingBox())!;
+    const intersects =
+      menuBox.x < box.x + box.width &&
+      menuBox.x + menuBox.width > box.x &&
+      menuBox.y < box.y + box.height &&
+      menuBox.y + menuBox.height > box.y;
+    expect(
+      intersects,
+      `the open menu must sit clear of the ${name} button`,
+    ).toBe(false);
+  }
+
+  // Hit-test proof: the centre of each action must hit the button itself
+  // (or a descendant inside it), not the open menu overlapping it.
+  const hits = await page.evaluate(() => {
+    const probe = (selector: string): { hitsSelf: boolean; top: string } => {
+      const el = document.querySelector(selector)!;
+      const rect = el.getBoundingClientRect();
+      const top = document.elementFromPoint(
+        rect.x + rect.width / 2,
+        rect.y + rect.height / 2,
+      );
+      return {
+        hitsSelf: el === top || el.contains(top),
+        top: top === null ? "none" : top.className || top.tagName,
+      };
+    };
+    return {
+      theme: probe(".theme-toggle__btn"),
+      lang: probe(".lang-switcher__btn"),
+    };
+  });
+  expect(
+    hits.theme.hitsSelf,
+    `the theme button must stay hittable (top element: ${hits.theme.top})`,
+  ).toBe(true);
+  expect(
+    hits.lang.hitsSelf,
+    `the language button must stay hittable (top element: ${hits.lang.top})`,
+  ).toBe(true);
+
+  // The menu links stay fully usable at this width: ArrowDown focused
+  // the first entry, End jumps to the last one and Escape dismisses the
+  // menu with focus back on the toggle (the full keyboard matrix is
+  // covered by the Software navigation test).
+  await expect(menu.locator("a").first()).toBeFocused();
+  await page.keyboard.press("End");
+  await expect(menu.locator("a").last()).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(toggle).toBeFocused();
+
+  // A real click on the theme toggle works while the menu state is
+  // live: the theme applies and the outside-click handler dismisses the
+  // menu (reopened here through the toggle itself).
+  await toggle.click();
+  await expect(menu).toBeVisible();
+  const themeBefore = await page.locator("html").getAttribute("data-theme");
+  await themeButton.click();
+  await expect(menu).toBeHidden();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  // The fresh test context stores no theme yet, so the attribute starts
+  // absent (the CSS default is dark) and the click applies one; with a
+  // stored theme it would flip to the other value.
+  const themeAfter = await page.locator("html").getAttribute("data-theme");
+  expect(
+    themeAfter,
+    `the theme click must apply a theme (was "${themeBefore}", now "${themeAfter}")`,
+  ).not.toBe(themeBefore);
 });
 
 test("Ducktor notices sit above the download heading in both themes", async ({
@@ -1078,10 +1198,16 @@ test("home shows the product carousels with the app cards", async ({
   await expect(
     systemResources.locator(".product-card__shot img"),
   ).toHaveAttribute("src", "/assets/system-resources-sidepanel.png");
-  // The cb-skills card sits last in the same carousel. It opts out of both
-  // the screenshot and the placeholder: a masked Lucide silhouette replaces
-  // the plain logo image and the right column is dropped entirely.
-  const cbSkills = productCardLink(page, "cb-skills", cardIncludes("cbSkills"));
+  // The cb-skills card sits last in the same carousel. Its displayed brand
+  // is the invariant "Celticbytes skills" (the dots keep it as their
+  // labels). It opts out of both the screenshot and the placeholder: a
+  // masked Lucide silhouette replaces the plain logo image and the right
+  // column is dropped entirely.
+  const cbSkills = productCardLink(
+    page,
+    CB_SKILLS_BRAND,
+    cardIncludes("cbSkills"),
+  );
   await expect(cbSkills).toHaveCount(1);
   await expect(cbSkills).toHaveAttribute("href", "/cb-skills");
   await expect(cbSkills.locator(".product-card__tagline")).toHaveText(
@@ -3891,14 +4017,15 @@ test("reaches the System Resources page from the home card and shows its content
 });
 
 // ---------------------------------------------------------------------------
-// The cb-skills product page: reached from the home carousel card with the
-// keyboard. The seven skill ids, the two agent ids and the install content
-// are invariant: the tests hardcode the commands and the README URL below,
-// independently of the production constants the page derives from its
-// repository slug. Only the surrounding copy is translated, so the content
-// checks assert the invariant structure plus one representative description
-// per group. Then the Spanish pass and the theme behavior of the masked
-// Lucide mark on the page and the home card.
+// The cb-skills product page (displayed brand CB_SKILLS_BRAND): reached from
+// the home carousel card with the keyboard. The seven skill ids, the two
+// agent ids and the install content are invariant: the tests hardcode the
+// commands and the README URL below, independently of the production
+// constants the page derives from its repository slug. Only the surrounding
+// copy is translated, so the content checks assert the invariant structure
+// plus one representative description per group. Then the Spanish pass and
+// the theme behavior and size of the masked Lucide mark on the page and the
+// home card.
 // ---------------------------------------------------------------------------
 
 // Expected invariant cb-skills content, hardcoded independently of the
@@ -3922,10 +4049,12 @@ test("cb-skills page is reached from the home card and shows its content", async
   await useCarouselViewport(page);
   await page.goto("/");
   const oss = page.locator(".carousel").nth(1);
-  const card = productCardLink(page, "cb-skills");
+  const card = productCardLink(page, CB_SKILLS_BRAND);
   const dotsGroup = oss.locator(".carousel__dots");
   if (await dotsGroup.isVisible()) {
-    const dot = dotsGroup.locator('.carousel__dot[aria-label="cb-skills"]');
+    const dot = dotsGroup.locator(
+      `.carousel__dot[aria-label="${CB_SKILLS_BRAND}"]`,
+    );
     await dot.focus();
     await dot.press("Enter");
     await expect(dot).toHaveAttribute("aria-current", "true");
@@ -3934,17 +4063,32 @@ test("cb-skills page is reached from the home card and shows its content", async
   await card.press("Enter");
   await expect(page).toHaveURL(/\/cb-skills\/?$/);
 
-  // The title is the invariant product name in every language.
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("cb-skills");
-
-  // The hero carries the invariant SKILL.md identifier inside its
-  // translatable prose, then the license sentence.
-  const description = page.locator(".cb-skills__description");
-  await expect(description.locator("p").first().locator("code")).toHaveText(
-    "SKILL.md",
+  // The displayed brand is the invariant name in every language.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    CB_SKILLS_BRAND,
   );
+
+  // The hero is two paragraphs: the plain intro text, then the summary
+  // around the two emphasized words, which are real <strong> leaves. The
+  // old SKILL.md code element is gone.
+  const description = page.locator(".cb-skills__description");
+  await expect(description.locator("p")).toHaveCount(2);
+  await expect(description.locator("p").first()).toHaveText(
+    dictionary.cbSkills.description.intro,
+  );
+  await expect(description.locator("code")).toHaveCount(0);
+  await expect(description.locator("strong")).toHaveText([
+    dictionary.cbSkills.description.summary.free,
+    dictionary.cbSkills.description.summary.openSource,
+  ]);
   await expect(description.locator("p").nth(1)).toHaveText(
-    dictionary.cbSkills.description.license,
+    [
+      dictionary.cbSkills.description.summary.beforeFree,
+      dictionary.cbSkills.description.summary.free,
+      dictionary.cbSkills.description.summary.between,
+      dictionary.cbSkills.description.summary.openSource,
+      dictionary.cbSkills.description.summary.after,
+    ].join(""),
   );
 
   // Skills panel: the seven verbatim ids in the stable display order and a
@@ -3980,6 +4124,29 @@ test("cb-skills page is reached from the home card and shows its content", async
   await expect(agentsPanel.locator(".cb-skills__item-text").first()).toHaveText(
     dictionary.cbSkills.agents[0].description,
   );
+
+  // The agents lead: three short paragraphs (workflow, local-execution
+  // example, pair requirement) in the panel styling, each a single
+  // text-only leaf, plus the invariant claims they carry: the pair names
+  // in the Opencode V2 context, the ChatGPT/Qwen example and the
+  // both-agents requirement.
+  const agentLeads = agentsPanel.locator(".cb-skills__panel-lead");
+  await expect(agentLeads).toHaveCount(3);
+  await expect(agentLeads.nth(0)).toHaveText(
+    dictionary.cbSkills.agentsLead.workflow,
+  );
+  await expect(agentLeads.nth(1)).toHaveText(
+    dictionary.cbSkills.agentsLead.example,
+  );
+  await expect(agentLeads.nth(2)).toHaveText(
+    dictionary.cbSkills.agentsLead.pair,
+  );
+  await expect(agentLeads.nth(0)).toContainText("coordinator");
+  await expect(agentLeads.nth(0)).toContainText("local-worker");
+  await expect(agentLeads.nth(0)).toContainText("Opencode V2");
+  await expect(agentLeads.nth(1)).toContainText("ChatGPT");
+  await expect(agentLeads.nth(1)).toContainText("Qwen");
+  await expect(agentLeads.nth(2)).toContainText("both agents");
 
   // Install section: heading and the two CLI commands verbatim (the test
   // constants own the canonical slug independently of the page; the page
@@ -4039,16 +4206,28 @@ test("translates the cb-skills page into Spanish and keeps the invariant identif
   await page.locator('[data-lang="es"]').click();
 
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
-  // The product name is a proper noun: the h1 stays "cb-skills".
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("cb-skills");
+  // The displayed brand is invariant: the h1 stays "Celticbytes skills".
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    CB_SKILLS_BRAND,
+  );
 
-  // The install heading, the license sentence and a representative skill
-  // description follow the live switch in the requested Spanish wording.
+  // The install heading and the hero follow the live switch in the
+  // requested Spanish wording (hardcoded, not an echo of the dictionary).
   await expect(page.locator(".cb-skills__install-title")).toHaveText(
     installTitleEs,
   );
-  await expect(page.locator(".cb-skills__description p").nth(1)).toHaveText(
-    "Este proyecto es software libre, con licencia MIT.",
+  const description = page.locator(".cb-skills__description");
+  await expect(description.locator("p").first()).toHaveText(
+    "Celticbytes skills es un paquete de skills y agentes de inteligencia artificial para el desarrollo de software.",
+  );
+  // The two emphasized words are real <strong> leaves carrying the
+  // meaningful Spanish tokens.
+  await expect(description.locator("strong")).toHaveText([
+    "gratuito",
+    "código abierto",
+  ]);
+  await expect(description.locator("p").nth(1)).toHaveText(
+    "Este paquete es totalmente gratuito y de código abierto. Las skills funcionan con los entornos que admiten el formato Agent Skills, como OpenCode, GitHub Copilot y Claude Code.",
   );
   await expect(
     page
@@ -4057,6 +4236,30 @@ test("translates the cb-skills page into Spanish and keeps the invariant identif
       .locator(".cb-skills__item-text")
       .first(),
   ).toHaveText(dictionary.cbSkills.skills[0].description);
+
+  // The three agents-lead paragraphs follow the switch too, keeping the
+  // invariant identifiers (OpenCode V2, coordinator, local-worker,
+  // ChatGPT, Qwen) and the both-agents requirement.
+  const agentLeads = page
+    .locator(".cb-skills__panel")
+    .nth(1)
+    .locator(".cb-skills__panel-lead");
+  await expect(agentLeads).toHaveCount(3);
+  await expect(agentLeads.nth(0)).toHaveText(
+    dictionary.cbSkills.agentsLead.workflow,
+  );
+  await expect(agentLeads.nth(0)).toContainText("OpenCode V2");
+  await expect(agentLeads.nth(0)).toContainText("coordinator");
+  await expect(agentLeads.nth(0)).toContainText("local-worker");
+  await expect(agentLeads.nth(1)).toHaveText(
+    dictionary.cbSkills.agentsLead.example,
+  );
+  await expect(agentLeads.nth(1)).toContainText("ChatGPT");
+  await expect(agentLeads.nth(1)).toContainText("Qwen");
+  await expect(agentLeads.nth(2)).toHaveText(
+    dictionary.cbSkills.agentsLead.pair,
+  );
+  await expect(agentLeads.nth(2)).toContainText("ambos agentes");
 
   // The localized README CTA keeps the exact upstream URL and the mark.
   const cta = page.getByRole("link", {
@@ -4072,12 +4275,17 @@ test("translates the cb-skills page into Spanish and keeps the invariant identif
     CB_SKILLS_INSTALL_ONE,
   ]);
 
-  // The choice persists across a reload.
+  // The choice persists across a reload: the language and the translated
+  // hero, strong leaves included, survive the reload.
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
   await expect(page.locator(".cb-skills__install-title")).toHaveText(
     installTitleEs,
   );
+  await expect(description.locator("strong")).toHaveText([
+    "gratuito",
+    "código abierto",
+  ]);
 });
 
 test("cb-skills masked mark follows the theme on the page and the home card", async ({
@@ -4124,10 +4332,13 @@ test("cb-skills masked mark follows the theme on the page and the home card", as
   expect(darkPage.color).toBe(darkInk);
   // Sub-pixel layout noise: compare within a tiny tolerance (the suite's
   // geometry convention), still tight enough to catch a real size change.
-  expect(darkPage.width).toBeCloseTo(96, 2);
-  expect(darkPage.height).toBeCloseTo(96, 2);
+  // The enlarged page mark reaches its 288 px cap in both configured
+  // viewports (1280 px desktop and 390 px mobile).
+  expect(darkPage.width).toBeCloseTo(288, 2);
+  expect(darkPage.height).toBeCloseTo(288, 2);
 
-  // The home card mask paints the same token with the same URL.
+  // The home card mask paints the same token with the same URL, at its own
+  // unchanged 72 px size (independent of the enlarged page mark).
   await page.goto("/");
   const darkCard = await markState(cardMask);
   expect(darkCard.mask).toContain("/assets/brain-circuit.svg");
@@ -4155,6 +4366,41 @@ test("cb-skills masked mark follows the theme on the page and the home card", as
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   const reloaded = await markState(pageMask);
   expect(reloaded.color).toBe(lightInk);
+
+  // The enlarged mark stays fully contained at the narrowest realistic
+  // phone width: the square shrinks with its column — no clipping, no
+  // horizontal page overflow — instead of overflowing the viewport.
+  await page.setViewportSize({ width: 320, height: 800 });
+  const narrow = await markState(pageMask);
+  expect(narrow.width).toBeCloseTo(narrow.height, 2);
+  const containment = await page.evaluate(() => {
+    const mark = document.querySelector<HTMLElement>(".cb-skills__mark")!;
+    const mask = document.querySelector<HTMLElement>(".cb-skills__mark-mask")!;
+    const markRect = mark.getBoundingClientRect();
+    const maskRect = mask.getBoundingClientRect();
+    return {
+      viewportWidth: document.documentElement.clientWidth,
+      markLeft: markRect.left,
+      markRight: markRect.right,
+      markWidth: markRect.width,
+      maskWidth: maskRect.width,
+      overflow:
+        Math.max(
+          document.documentElement.scrollWidth,
+          document.body.scrollWidth,
+        ) - document.documentElement.clientWidth,
+    };
+  });
+  expect(
+    containment.overflow,
+    "horizontal overflow on /cb-skills at 320 px",
+  ).toBeLessThanOrEqual(0);
+  expect(containment.markLeft).toBeGreaterThanOrEqual(0);
+  expect(containment.markRight).toBeLessThanOrEqual(containment.viewportWidth);
+  expect(
+    containment.maskWidth,
+    "the mask must stay inside the mark box",
+  ).toBeLessThanOrEqual(containment.markWidth + 1);
 });
 
 test("theme toggle swaps the Opencode logo on the System Resources page and the home card", async ({
