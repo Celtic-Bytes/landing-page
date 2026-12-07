@@ -14,7 +14,7 @@ export const en: Translations = {
       meovies:
         "Meovies organizes your movie and series library on your own machine. Free desktop software, currently in development.",
       ducktor:
-        "Ducktor translates and checks spelling with local AI. Free and open source; works offline once you download a model.",
+        "Ducktor is a free, open-source app that translates text and checks spelling with local AI. It works offline after you download a model.",
       openaiUse:
         "OpenAI Use is a free, open-source Opencode plugin with a 30-day usage summary and optional ChatGPT quota tracking.",
       systemResources:
@@ -108,27 +108,27 @@ export const en: Translations = {
       free: "free",
       joinerFree: " and ",
       openSource: "open source",
-      mid: ". The first time you install it, you will download the AI model you like best (or several). After that, it will work completely ",
+      mid: ". When you first install Ducktor, you'll need to download one or more AI models of your choice. After that, it will work completely ",
       offline: "offline",
       tail: " (no internet needed).",
       featuresLead: "It also offers other features, such as:",
       examples: [
-        "You can dictate the text and it will write it automatically.",
-        "If you wish, you can hear the translated text read aloud in the chosen language.",
+        "You can dictate text and Ducktor will transcribe it automatically.",
+        "You can listen to the translation in the language you selected.",
       ],
       closing:
         "Over time, we will keep improving this application and adding new features.",
     },
     screenshots: [
-      "Ducktor translating an English text into Spanish.",
-      "Ducktor checking the spelling of an English text, with the errors and their suggestions.",
+      "Ducktor translating text from English to Spanish.",
+      "Ducktor marking spelling errors in English text and suggesting corrections.",
     ],
     screenshotDisclaimer:
       "Screenshots may be slightly outdated due to ongoing development.",
     features: [
       {
         title: "100% offline",
-        text: "An internet connection is only needed the first time, to download the models. After that, Ducktor works without any network.",
+        text: "You only need an internet connection to download the models. After that, Ducktor works offline.",
       },
       {
         title: "Privacy first",
@@ -136,7 +136,7 @@ export const en: Translations = {
       },
       {
         title: "Translation with local AI",
-        text: "Type or dictate your text and translate it with local AI models. Your speech is transcribed locally, and you can hear the result read aloud by a local voice.",
+        text: "Type or dictate your text, then translate it with local AI models. Ducktor transcribes your speech and can read the result aloud, all on your computer.",
       },
       {
         title: "Offline spell check",
@@ -148,7 +148,7 @@ export const en: Translations = {
     notices: {
       models: {
         title: "Translation models",
-        text: "Translation quality will depend on the models you download. Over time, the options will be updated to offer more powerful and accurate models.",
+        text: "Translation quality depends on the models you download. We'll update the selection over time to offer more powerful and accurate models.",
       },
       alpha: {
         title: "Alpha version",

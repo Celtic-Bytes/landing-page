@@ -14,7 +14,7 @@ export const it: Translations = {
       meovies:
         "Meovies organizza la tua biblioteca di film e serie sul tuo computer. Applicazione desktop gratuita, ancora in sviluppo.",
       ducktor:
-        "Ducktor traduce e corregge l'ortografia con IA locale. Gratuita e open source; funziona offline una volta scaricato un modello.",
+        "Ducktor traduce testi e ne controlla l'ortografia con l'IA locale. È un'app gratuita e open source che funziona offline una volta scaricato un modello.",
       openaiUse:
         "OpenAI Use è un plugin gratuito e open source per Opencode con un riepilogo d'uso di 30 giorni e tracciamento opzionale della quota ChatGPT.",
       systemResources:
@@ -103,7 +103,7 @@ export const it: Translations = {
     title: "Ducktor",
     description: {
       intro:
-        "Ducktor è un'applicazione desktop multipiattaforma che serve per tradurre tra più lingue e controllare l'ortografia.",
+        "Ducktor è un'applicazione desktop multipiattaforma per tradurre testi tra più lingue e verificarne l'ortografia.",
       freeLead: "Questa applicazione è ",
       free: "gratuita",
       joinerFree: " e ",
@@ -113,22 +113,22 @@ export const it: Translations = {
       tail: " (senza bisogno di internet).",
       featuresLead: "Inoltre offre altre funzionalità, come ad esempio:",
       examples: [
-        "Puoi dettarle il testo e lei lo scrive automaticamente.",
+        "Puoi dettare il testo: Ducktor lo trascrive automaticamente.",
         "Se vuoi, puoi ascoltare il testo tradotto nella lingua scelta.",
       ],
       closing:
-        "Col tempo, miglioreremo questa applicazione aggiungendo nuove funzionalità.",
+        "Continueremo a migliorare l'applicazione e ad aggiungere nuove funzionalità.",
     },
     screenshots: [
-      "Ducktor che traduce un testo in inglese in spagnolo.",
-      "Ducktor che controlla l'ortografia di un testo in inglese, con gli errori e i relativi suggerimenti.",
+      "Ducktor traduce un testo dall'inglese allo spagnolo.",
+      "Ducktor evidenzia gli errori di ortografia in un testo in inglese e suggerisce come correggerli.",
     ],
     screenshotDisclaimer:
       "Gli screenshot potrebbero essere leggermente datati a causa dello sviluppo in corso.",
     features: [
       {
         title: "100% offline",
-        text: "Una connessione internet serve solo la prima volta, per scaricare i modelli. Dopo, Ducktor funziona senza alcuna rete.",
+        text: "Ti serve una connessione a Internet per scaricare i modelli. Dopodiché Ducktor funziona offline.",
       },
       {
         title: "Privacy prima di tutto",
@@ -136,7 +136,7 @@ export const it: Translations = {
       },
       {
         title: "Traduzione con IA locale",
-        text: "Scrivi o detti il tuo testo e traducilo con modelli di IA locali. La tua voce viene trascritta in locale e puoi ascoltare il risultato letto ad alta voce con una voce locale.",
+        text: "Scrivi o detta il testo, poi traducilo con modelli di IA locali. Ducktor trascrive la tua voce e può leggerti il risultato ad alta voce: tutto sul tuo computer.",
       },
       {
         title: "Correzione ortografica offline",
@@ -144,14 +144,14 @@ export const it: Translations = {
       },
     ],
     status:
-      "Ducktor è in fase alpha: è stato testato su Linux. Sono disponibili versioni per Windows e macOS, ma non ancora completamente testate.",
+      "Ducktor è in fase alfa: l'applicazione è stata testata su Linux. Le versioni per Windows e macOS sono disponibili, ma non sono ancora state testate a fondo.",
     notices: {
       models: {
         title: "Modelli di traduzione",
         text: "La qualità delle traduzioni dipenderà dai modelli che scaricherai. Col passare del tempo le opzioni verranno aggiornate per offrire modelli più potenti e precisi.",
       },
       alpha: {
-        title: "Versione alpha",
+        title: "Versione alfa",
       },
     },
     downloadTitle: "Scarica",
@@ -163,8 +163,8 @@ export const it: Translations = {
           { label: "rpm", ariaLabel: "Scarica rpm per Linux" },
           { label: "tar.xz", ariaLabel: "Scarica tar.xz per Linux" },
           {
-            label: "AppImage (portable)",
-            ariaLabel: "Scarica AppImage (portable) per Linux",
+            label: "AppImage (portatile)",
+            ariaLabel: "Scarica AppImage (portatile) per Linux",
           },
           { label: "flatpak", ariaLabel: "Scarica flatpak per Linux" },
         ],
@@ -173,8 +173,8 @@ export const it: Translations = {
         name: "Windows",
         packages: [
           {
-            label: "zip (portable)",
-            ariaLabel: "Scarica zip (portable) per Windows",
+            label: "zip (portatile)",
+            ariaLabel: "Scarica zip (portatile) per Windows",
           },
         ],
       },
@@ -184,8 +184,8 @@ export const it: Translations = {
           { label: "dmg", ariaLabel: "Scarica dmg per macOS" },
           { label: "pkg", ariaLabel: "Scarica pkg per macOS" },
           {
-            label: "zip (portable)",
-            ariaLabel: "Scarica zip (portable) per macOS",
+            label: "zip (portatile)",
+            ariaLabel: "Scarica zip (portatile) per macOS",
           },
         ],
       },

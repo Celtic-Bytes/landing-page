@@ -14,7 +14,7 @@ export const fr: Translations = {
       meovies:
         "Meovies organise votre bibliothèque de films et séries sur votre propre machine. Logiciel de bureau gratuit, encore en développement.",
       ducktor:
-        "Ducktor traduit et corrige l'orthographe grâce à l'IA locale. Gratuit et open source ; fonctionne hors ligne une fois un modèle téléchargé.",
+        "Ducktor traduit et vérifie l'orthographe avec une IA locale. Gratuite et open source, l'application fonctionne hors ligne après le téléchargement d'un modèle.",
       openaiUse:
         "OpenAI Use est un plugin Opencode gratuit et open source avec un résumé d'utilisation sur 30 jours et un suivi optionnel du quota ChatGPT.",
       systemResources:
@@ -53,7 +53,7 @@ export const fr: Translations = {
     },
     ducktor: {
       tagline:
-        "Traducteur et correcteur orthographique hors ligne propulsé par l'IA locale. Vos mots ne quittent jamais votre ordinateur.",
+        "Traduction et correction orthographique hors ligne grâce à l'IA locale. Vos mots restent sur votre ordinateur.",
     },
     openaiUse: {
       tagline:
@@ -109,28 +109,27 @@ export const fr: Translations = {
       free: "gratuite",
       joinerFree: " et ",
       openSource: "open source",
-      mid: ". La première fois que vous l'installez, vous téléchargerez le modèle d'IA qui vous plaît le plus (ou plusieurs). Ensuite, elle fonctionnera entièrement ",
+      mid: ". À la première installation, vous devrez télécharger un ou plusieurs modèles d'IA de votre choix. Ensuite, l'application fonctionnera entièrement ",
       offline: "hors ligne",
-      tail: " (sans besoin d'internet).",
-      featuresLead:
-        "Elle offre également d'autres fonctionnalités, telles que :",
+      tail: " (sans connexion à Internet).",
+      featuresLead: "Voici quelques autres fonctionnalités :",
       examples: [
-        "Vous pouvez lui dicter le texte pour qu'il l'écrive automatiquement.",
+        "Vous pouvez dicter du texte : Ducktor le transcrit automatiquement.",
         "Si vous le souhaitez, vous pouvez écouter le texte traduit dans la langue choisie.",
       ],
       closing:
         "Avec le temps, nous continuerons à améliorer cette application et à ajouter de nouvelles fonctionnalités.",
     },
     screenshots: [
-      "Ducktor traduisant un texte anglais en espagnol.",
-      "Ducktor vérifiant l'orthographe d'un texte anglais, avec les erreurs et leurs suggestions.",
+      "Ducktor traduit un texte de l'anglais vers l'espagnol.",
+      "Ducktor repère les fautes d'orthographe dans un texte en anglais et propose des corrections.",
     ],
     screenshotDisclaimer:
-      "Les captures d'écran peuvent être légèrement obsolètes en raison du développement en cours.",
+      "Ducktor évolue : les captures d'écran peuvent ne pas refléter la dernière version.",
     features: [
       {
         title: "100 % hors ligne",
-        text: "Une connexion internet n'est nécessaire qu'une première fois, pour télécharger les modèles. Ensuite, Ducktor fonctionne sans aucun réseau.",
+        text: "Une connexion à Internet est nécessaire pour télécharger les modèles. Ducktor fonctionne ensuite hors ligne.",
       },
       {
         title: "La confidentialité d'abord",
@@ -138,7 +137,7 @@ export const fr: Translations = {
       },
       {
         title: "Traduction par IA locale",
-        text: "Tapez ou dictez votre texte et traduisez-le avec des modèles d'IA locaux. Votre voix est transcrite localement, et vous pouvez écouter le résultat à voix haute avec une voix locale.",
+        text: "Saisissez ou dictez votre texte, puis traduisez-le avec des modèles d'IA locaux. Ducktor transcrit votre voix et peut vous lire le résultat à voix haute. Tout se passe sur votre ordinateur.",
       },
       {
         title: "Correction orthographique hors ligne",
@@ -150,7 +149,7 @@ export const fr: Translations = {
     notices: {
       models: {
         title: "Modèles de traduction",
-        text: "La qualité des traductions dépendra des modèles que vous téléchargerez. Avec le temps, les options seront mises à jour pour proposer des modèles plus performants et plus précis.",
+        text: "La qualité des traductions dépend des modèles que vous téléchargez. Au fil du temps, nous proposerons des modèles plus performants et plus précis.",
       },
       alpha: {
         title: "Version alpha",

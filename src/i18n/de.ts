@@ -14,7 +14,7 @@ export const de: Translations = {
       meovies:
         "Meovies organisiert deine Film- und Serienbibliothek auf deinem eigenen Rechner. Kostenlose Desktop-Software, noch in Entwicklung.",
       ducktor:
-        "Ducktor übersetzt und prüft die Rechtschreibung mit lokaler KI. Kostenlos und Open Source; funktioniert offline, sobald ein Modell heruntergeladen ist.",
+        "Ducktor übersetzt Texte und prüft die Rechtschreibung mit lokaler KI. Das Programm ist kostenlos und quelloffen. Nach dem Modelldownload funktioniert es offline.",
       openaiUse:
         "OpenAI Use ist ein kostenloses Open-Source-Plugin für Opencode mit 30-Tage-Nutzungszusammenfassung und optionaler Anzeige der ChatGPT-Quota.",
       systemResources:
@@ -53,7 +53,7 @@ export const de: Translations = {
     },
     ducktor: {
       tagline:
-        "Offline-Übersetzer und Rechtschreibkorrektor mit lokaler KI. Deine Worte verlassen deinen Computer nie.",
+        "Offline übersetzen und die Rechtschreibung prüfen – mit lokaler KI. Deine Worte bleiben auf deinem Computer.",
     },
     openaiUse: {
       tagline:
@@ -108,13 +108,13 @@ export const de: Translations = {
       freeLead: "Diese Anwendung ist ",
       free: "kostenlos",
       joinerFree: " und ",
-      openSource: "quelleffen",
-      mid: ". Beim ersten Mal musst du nach der Installation das KI-Modell deiner Wahl (oder mehrere) herunterladen. Danach funktioniert sie vollständig ",
+      openSource: "quelloffen",
+      mid: ". Bei der ersten Einrichtung musst du ein oder mehrere KI-Modelle deiner Wahl herunterladen. Danach funktioniert die Anwendung vollständig ",
       offline: "offline",
       tail: " (ohne Internetverbindung).",
       featuresLead: "Außerdem bietet sie weitere Funktionen, zum Beispiel:",
       examples: [
-        "Du kannst ihr Text diktieren und sie schreibt ihn automatisch.",
+        "Du kannst Text diktieren. Ducktor schreibt automatisch mit.",
         "Wenn du möchtest, kannst du den übersetzten Text in der gewählten Sprache anhören.",
       ],
       closing:
@@ -122,14 +122,14 @@ export const de: Translations = {
     },
     screenshots: [
       "Ducktor übersetzt einen englischen Text ins Spanische.",
-      "Ducktor prüft die Rechtschreibung eines englischen Texts, mit den Fehlern und ihren Vorschlägen.",
+      "Ducktor prüft einen englischen Text auf Rechtschreibfehler und zeigt Korrekturvorschläge an.",
     ],
     screenshotDisclaimer:
       "Die Screenshots können durch die laufende Entwicklung etwas veraltet sein.",
     features: [
       {
         title: "100 % offline",
-        text: "Eine Internetverbindung wird nur beim ersten Mal benötigt, um die Modelle herunterzuladen. Danach funktioniert Ducktor ganz ohne Netz.",
+        text: "Eine Internetverbindung brauchst du nur zum Herunterladen der Modelle. Danach funktioniert Ducktor offline.",
       },
       {
         title: "Privatsphäre zuerst",
@@ -137,11 +137,11 @@ export const de: Translations = {
       },
       {
         title: "Übersetzung mit lokaler KI",
-        text: "Tippe oder diktiere deinen Text und übersetze ihn mit lokalen KI-Modellen. Deine Sprache wird lokal transkribiert, und du kannst dir das Ergebnis von einer lokalen Stimme vorlesen lassen.",
+        text: "Schreib oder diktiere deinen Text und übersetze ihn mit lokalen KI-Modellen. Ducktor transkribiert deine Spracheingabe und kann dir das Ergebnis vorlesen. Alles läuft auf deinem Computer.",
       },
       {
         title: "Offline-Rechtschreibprüfung",
-        text: "Prüfe die Rechtschreibung deiner Texte auf Englisch, Spanisch, Französisch, Deutsch und Italienisch mit lokalen Wörterbüchern. Falsch geschriebene Wörter werden unterstrichen, mit Vorschlägen, die du mit einem Klick anwenden kannst.",
+        text: "Prüfe mit lokalen Wörterbüchern die Rechtschreibung in englischen, spanischen, französischen, deutschen und italienischen Texten. Ducktor unterstreicht falsch geschriebene Wörter und zeigt Korrekturvorschläge an, die du mit einem Klick übernehmen kannst.",
       },
     ],
     status:
@@ -149,7 +149,7 @@ export const de: Translations = {
     notices: {
       models: {
         title: "Übersetzungsmodelle",
-        text: "Die Qualität der Übersetzungen hängt von den Modellen ab, die du herunterlädst. Im Laufe der Zeit werden die Optionen aktualisiert, um leistungsfähigere und präzisere Modelle anzubieten.",
+        text: "Die Qualität der Übersetzungen hängt von den Modellen ab, die du herunterlädst. Mit der Zeit wird die Auswahl um leistungsfähigere und präzisere Modelle erweitert.",
       },
       alpha: {
         title: "Alpha-Version",
