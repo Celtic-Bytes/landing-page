@@ -409,24 +409,22 @@ export interface Translations {
     /** Heading of the agent install summary. */
     agentsInstallTitle: string;
     /**
-     * Agent install summary, rendered around the invariant inline code
-     * elements `coordinator.md`, `local-worker.md`, `.opencode/agents/`,
-     * `~/.config/opencode/agents/` and `agents.local-worker.model`, in
-     * that order.
+     * Agent install summary, rendered as three paragraphs: the first and
+     * the last are plain text, the middle one wraps the invariant inline
+     * code elements `.opencode/agents/` and `~/.config/opencode/agents/`,
+     * in that order.
      */
     agentsInstall: {
-      /** Lead sentence, ending right before the first file name. */
+      /** First paragraph: manual copying into the harness agents folder. */
       lead: string;
-      /** Text between the two agent file names. */
-      copyJoiner: string;
-      /** Text between the second file name and the project path. */
-      copyFromRevision: string;
-      /** Text between the project path and the global path. */
+      /** Middle paragraph, before the project path code element. */
+      projectIntro: string;
+      /** Middle paragraph, between the two path code elements. */
       projectJoiner: string;
-      /** Text between the global path and the config key. */
-      globalJoiner: string;
-      /** Closing sentence, starting right after the config key. */
-      modelTail: string;
+      /** Middle paragraph, after the global path code element. */
+      globalTail: string;
+      /** Last paragraph: both agents are needed by each other. */
+      pairNote: string;
       /**
        * Concise caution rendered below the note: copying the agent files
        * must never silently overwrite files that already exist at the

@@ -162,33 +162,34 @@ const agentIds = ["coordinator", "local-worker"] as const;
         >
           {i18n.cbSkills.agentsInstallTitle}
         </h3>
-        <!-- The agents note renders as translatable leaf spans around the
-             five invariant inline code elements (file names, paths and the
-             config key), in the fixed order documented in types.ts. -->
+        <!-- The agents note renders as three translatable paragraphs: the
+             first and the last are text-only leaves; the middle one wraps
+             the two invariant path code elements, in the fixed order
+             documented in types.ts. -->
+        <p
+          class="cb-skills__agents-note"
+          data-i18n="cbSkills.agentsInstall.lead"
+        >
+          {i18n.cbSkills.agentsInstall.lead}
+        </p>
         <p class="cb-skills__agents-note">
-          <span data-i18n="cbSkills.agentsInstall.lead">
-            {i18n.cbSkills.agentsInstall.lead}
-          </span>
-          <code>coordinator.md</code>
-          <span data-i18n="cbSkills.agentsInstall.copyJoiner">
-            {i18n.cbSkills.agentsInstall.copyJoiner}
-          </span>
-          <code>local-worker.md</code>
-          <span data-i18n="cbSkills.agentsInstall.copyFromRevision">
-            {i18n.cbSkills.agentsInstall.copyFromRevision}
+          <span data-i18n="cbSkills.agentsInstall.projectIntro">
+            {i18n.cbSkills.agentsInstall.projectIntro}
           </span>
           <code>.opencode/agents/</code>
           <span data-i18n="cbSkills.agentsInstall.projectJoiner">
             {i18n.cbSkills.agentsInstall.projectJoiner}
           </span>
           <code>~/.config/opencode/agents/</code>
-          <span data-i18n="cbSkills.agentsInstall.globalJoiner">
-            {i18n.cbSkills.agentsInstall.globalJoiner}
+          <span data-i18n="cbSkills.agentsInstall.globalTail">
+            {i18n.cbSkills.agentsInstall.globalTail}
           </span>
-          <code>agents.local-worker.model</code>
-          <span data-i18n="cbSkills.agentsInstall.modelTail">
-            {i18n.cbSkills.agentsInstall.modelTail}
-          </span>
+        </p>
+        <p
+          class="cb-skills__agents-note"
+          data-i18n="cbSkills.agentsInstall.pairNote"
+        >
+          {i18n.cbSkills.agentsInstall.pairNote}
         </p>
         <!-- Copying with cp silently overwrites existing files: the
              caution below the note asks the reader to check the
@@ -268,7 +269,7 @@ const agentIds = ["coordinator", "local-worker"] as const;
     display: grid;
     place-items: center;
     justify-self: center;
-    width: min(100%, 300px);
+    width: min(100%, 250px);
     aspect-ratio: 1;
     border-radius: 18px;
     background: radial-gradient(

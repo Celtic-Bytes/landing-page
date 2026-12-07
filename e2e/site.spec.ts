@@ -4160,17 +4160,27 @@ test("cb-skills page is reached from the home card and shows its content", async
     CB_SKILLS_INSTALL_ONE,
   ]);
 
-  // The agents note keeps its five invariant code elements (file names,
-  // paths and the config key) in the fixed order documented in types.ts,
+  // The agents note keeps its three paragraphs — the plain lead, the
+  // paths paragraph around the two invariant path code elements in the
+  // fixed order documented in types.ts, and the plain pair reminder —
   // and the caution below it warns against overwriting existing agent
   // files.
   const note = install.locator(".cb-skills__agents-note");
+  await expect(note).toHaveCount(3);
+  await expect(note.nth(0)).toHaveText(dictionary.cbSkills.agentsInstall.lead);
+  await expect(note.nth(1)).toHaveText(
+    dictionary.cbSkills.agentsInstall.projectIntro +
+      ".opencode/agents/" +
+      dictionary.cbSkills.agentsInstall.projectJoiner +
+      "~/.config/opencode/agents/" +
+      dictionary.cbSkills.agentsInstall.globalTail,
+  );
+  await expect(note.nth(2)).toHaveText(
+    dictionary.cbSkills.agentsInstall.pairNote,
+  );
   await expect(note.locator("code")).toHaveText([
-    "coordinator.md",
-    "local-worker.md",
     ".opencode/agents/",
     "~/.config/opencode/agents/",
-    "agents.local-worker.model",
   ]);
   await expect(install.locator(".cb-skills__agents-caution")).toHaveText(
     dictionary.cbSkills.agentsInstall.caution,
@@ -4336,20 +4346,20 @@ test("cb-skills masked mark follows the theme on the page and the home card", as
   // geometry convention), still tight enough to catch a real size change.
   // The drawing fills its shell: the mask measures exactly the shell's
   // square box, so there is no dead margin inside the responsive square.
-  // The shell itself keeps the explicit 300 px cap on desktop and shrinks
+  // The shell itself keeps the explicit 250 px cap on desktop and shrinks
   // below it with the column on narrow screens.
   expect(darkShell.width).toBeCloseTo(darkShell.height, 2);
   expect(darkPage.width).toBeCloseTo(darkShell.width, 2);
   expect(darkPage.height).toBeCloseTo(darkShell.height, 2);
   if ((page.viewportSize()?.width ?? 0) > 640) {
     // Desktop: the shell reaches its cap.
-    expect(darkShell.width).toBeCloseTo(300, 2);
-    expect(darkShell.height).toBeCloseTo(300, 2);
+    expect(darkShell.width).toBeCloseTo(250, 2);
+    expect(darkShell.height).toBeCloseTo(250, 2);
   } else {
     // Mobile: the shell is responsive and never exceeds the cap; at this
     // width the column may still be wider than the cap, so the shell can
     // measure exactly the cap.
-    expect(darkShell.width).toBeLessThanOrEqual(300);
+    expect(darkShell.width).toBeLessThanOrEqual(250);
   }
 
   // The home card mask paints the same token with the same URL, at its own

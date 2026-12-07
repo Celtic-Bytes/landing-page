@@ -416,13 +416,13 @@ export const de: Translations = {
     installOneLabel: "Einen Skill installieren",
     agentsInstallTitle: "Die Agenten installieren",
     agentsInstall: {
-      lead: "Diese beiden Agentendefinitionen sind nur für Opencode V2. Kopiere beide Dateien ",
-      copyJoiner: " und ",
-      copyFromRevision: " derselben Revision nach ",
+      lead: "Die Agenten werden installiert, indem du die Dateien manuell in den Agentenordner deines Harness kopierst (Opencode, Claude, etc.).",
+      projectIntro: "In Opencode kannst du sie in ",
       projectJoiner: " für eine Projektinstallation oder nach ",
-      globalJoiner: " für eine globale Installation und setze danach ",
-      modelTail:
-        " in deiner Konfiguration auf ein lokales Chat-Modell, das Tools unterstützt.",
+      globalTail:
+        " für eine globale Installation kopieren. Weitere Informationen darüber findest du im README des Projekts.",
+      pairNote:
+        "Denke daran, dass du beide Agenten (coordinator und local-worker) kopieren musst, da sie einander zum Funktionieren brauchen.",
       caution:
         "Prüfe vor dem Kopieren, dass keine der beiden Dateien im Ziel bereits existiert.",
     },

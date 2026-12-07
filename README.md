@@ -92,7 +92,7 @@ and [Playwright Test](https://playwright.dev/docs/running-tests).
   (ISC) as a masked accent silhouette; the file lives at
   [public/assets/brain-circuit.svg](public/assets/brain-circuit.svg) with
   its license notice inside. The page mark is a responsive square that the
-  drawing fills up to a 300 px cap, scaling down inside narrow containers;
+  drawing fills up to a 250 px cap, scaling down inside narrow containers;
   the home card logo stays 72 px. The README CTA uses its own localized
   label (`cbSkills.readmeLabel`) instead of the shared project label.
 - [src/layouts/Base.astro](src/layouts/Base.astro) provides page metadata, fonts,
@@ -207,10 +207,11 @@ and the H1, the two hero paragraphs with their emphasized free/open source
 leaves, the verbatim skill and agent id lists in their stable order with a
 representative localized description each, the three agents-lead paragraphs,
 the verbatim install commands — also checked for wrapping instead of
-scrolling on narrow screens — the agents note identifiers with the
-overwrite caution, the localized README CTA, the masked Lucide mark
-following the theme on the page and the home card (the drawing fills the
-responsive square up to the 300 px cap and stays contained at 320 px, the
+scrolling on narrow screens — the three agents-note paragraphs with their
+two path identifiers and the overwrite caution, the localized README CTA,
+the masked Lucide mark following the theme on the page and the home card
+(the drawing fills the responsive square up to the 250 px cap and stays
+contained at 320 px, the
 72 px card logo unchanged), and its Spanish
 translation pass with the strong leaves surviving the reload), the contact
 page's LinkedIn channel
