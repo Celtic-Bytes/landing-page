@@ -11,20 +11,21 @@ $accent-bright: #e0bd5e;
 // accent itself on dark, a deep gold on light (4.5:1+ on white).
 $accent-ink-light: #806019;
 $text-muted: #9aa4ad;
-// Product card badges: free / open source / with ads / for developers /
-// in development. The in-development pink keeps a hue of its own so the
-// badge never reads like the green, blue, orange or violet ones.
+// Product card badges: free / open source / with ads / for developers.
 $badge-free: #57c98b;
 $badge-oss: #6aa9ff;
 $badge-ads: #f0a04b;
 $badge-dev: #c5a3ff;
-$badge-wip: #f9a8d4;
+// Status ribbon for products under active development: a bright yellow
+// that reads as a construction/status color, with the shared dark ink
+// (--color-on-accent) on top. Identical in both themes, so there is no
+// light-theme variant.
+$status-in-development: #ffe81f;
 // Darker badge variants for the light theme.
 $badge-free-light: #177245;
 $badge-oss-light: #2563a8;
 $badge-ads-light: #a35b12;
 $badge-dev-light: #6d28d9;
-$badge-wip-light: #be185d;
 
 :root {
   // Dark theme (default — also what renders before JavaScript runs).
@@ -38,13 +39,14 @@ $badge-wip-light: #be185d;
   // accent already reads on the dark background, so it doubles as the ink.
   --color-accent-ink: #{$accent};
   --color-text-muted: #{$text-muted};
-  // Product card badges (free / open source / with ads / for developers /
-  // in development).
+  // Product card badges (free / open source / with ads / for developers).
   --color-badge-free: #{$badge-free};
   --color-badge-oss: #{$badge-oss};
   --color-badge-ads: #{$badge-ads};
   --color-badge-dev: #{$badge-dev};
-  --color-badge-wip: #{$badge-wip};
+  // In-development status ribbon: same value in both themes (declared here
+  // once; the light theme does not override it).
+  --color-status-in-development: #{$status-in-development};
   // Text/icons placed on top of the accent color.
   --color-on-accent: #1b1e22;
   --shadow-panel: 0 10px 30px rgba(0, 0, 0, 0.35);
@@ -75,7 +77,8 @@ $badge-wip-light: #be185d;
   --color-badge-oss: #{$badge-oss-light};
   --color-badge-ads: #{$badge-ads-light};
   --color-badge-dev: #{$badge-dev-light};
-  --color-badge-wip: #{$badge-wip-light};
+  // --color-status-in-development is intentionally not overridden: the
+  // status ribbon keeps the same yellow and dark ink in both themes.
   --shadow-panel: 0 10px 30px rgba(27, 30, 34, 0.12);
   color-scheme: light;
 }

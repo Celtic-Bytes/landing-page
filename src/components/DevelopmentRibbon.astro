@@ -1,0 +1,147 @@
+---
+// Shared "in development" status ribbon: the sole owner of the option-D
+// visual design — flush bright-yellow band with the shared dark ink,
+// decorative Lucide construction icon left of the centered text, and
+// static diagonal stripe end caps fading into the solid center. The same
+// band is used inside product cards (ProductCard passes its
+// `developmentStatus` prop) and standalone on product pages (`standalone`
+// adds role="status" plus slightly larger legible body metrics). The
+// component is copy-agnostic: every visible string is a prop; it imports
+// no i18n dictionary and no product data.
+interface Props {
+  label: string;
+  /** Translation key of the label, applied on language switch. */
+  i18nKey?: string;
+  /**
+   * Standalone surface (product page notice): adds role="status" so screen
+   * readers announce it, and slightly larger font/padding with rounded
+   * corners. The icon, background, ink, stripe pattern and widths stay
+   * identical to the in-card variant.
+   */
+  standalone?: boolean;
+}
+
+const { label, i18nKey, standalone = false } = Astro.props;
+---
+
+<!-- Decorative icon + text-only translation leaf; no controls, no tab
+     stop. The text leaf is the only data-i18n node, so language switches
+     replace its textContent and the icon survives. -->
+<span
+  class:list={[
+    "development-ribbon",
+    { "development-ribbon--standalone": standalone },
+  ]}
+  role={standalone ? "status" : undefined}
+>
+  <img
+    class="development-ribbon__icon"
+    src="/assets/construction.svg"
+    alt=""
+    width="17"
+    height="17"
+  />
+  <span class="development-ribbon__text" data-i18n={i18nKey}>
+    {label}
+  </span>
+</span>
+
+<style lang="scss">
+  .development-ribbon {
+    // Stripe end-cap width. The horizontal padding is never smaller than
+    // the caps, so the solid center always has room for the text and long
+    // messages never overpaint the stripes (narrow phones wrap instead).
+    --development-ribbon-cap: 72px;
+
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 0.5rem var(--development-ribbon-cap);
+    background-color: var(--color-status-in-development);
+    color: var(--color-on-accent);
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    // Stripes are decorative pseudo-elements: clip them to the band (also
+    // rounds them on the standalone variant).
+    overflow: hidden;
+
+    // Subtle static diagonal construction stripes only at the ends, fading
+    // into the solid center behind the centered content. Static: no motion,
+    // both themes (the ink token is theme-independent).
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: var(--development-ribbon-cap);
+      pointer-events: none;
+      background-image: repeating-linear-gradient(
+        45deg,
+        color-mix(in srgb, var(--color-on-accent) 16%, transparent) 0 7px,
+        transparent 7px 14px
+      );
+    }
+
+    // Alpha masks: opaque currentColor (the dark ink) fading to clear. No
+    // palette literals — the mask only reads the alpha channel.
+    &::before {
+      left: 0;
+      -webkit-mask-image: linear-gradient(
+        to right,
+        currentColor 55%,
+        transparent
+      );
+      mask-image: linear-gradient(to right, currentColor 55%, transparent);
+    }
+
+    &::after {
+      right: 0;
+      -webkit-mask-image: linear-gradient(
+        to left,
+        currentColor 55%,
+        transparent
+      );
+      mask-image: linear-gradient(to left, currentColor 55%, transparent);
+    }
+
+    // Decorative icon and the text-only translation leaf: both sit above
+    // the end stripes. The icon file is the vendored Lucide "construction"
+    // mark (ISC); its currentColor stroke renders dark on the yellow in
+    // every theme. Same intrinsic and used size on both surfaces.
+    &__icon {
+      position: relative;
+      width: 17px;
+      height: 17px;
+      flex: none;
+    }
+
+    // Long messages wrap inside the solid center instead of stretching the
+    // band or overpainting the stripe ends.
+    &__text {
+      position: relative;
+      min-width: 0;
+      text-align: center;
+    }
+
+    // Standalone surface (product pages): same band, slightly larger legible
+    // body font/padding and rounded corners.
+    &--standalone {
+      border-radius: 10px;
+      padding-block: 0.75rem;
+      font-size: 0.9rem;
+    }
+  }
+
+  @media (max-width: 420px) {
+    // Narrow phones: shorter stripe end caps so the centered content keeps
+    // more solid yellow around it.
+    .development-ribbon {
+      --development-ribbon-cap: 40px;
+    }
+  }
+</style>

@@ -136,6 +136,26 @@ and [Playwright Test](https://playwright.dev/docs/running-tests).
   the strip, and keyboard focus on a card the viewport edge clips snaps that
   card fully into view (pointer focus never moves the track); each dot
   carries its card's short product name from `data-carousel-label`.
+- [src/components/DevelopmentRibbon.astro](src/components/DevelopmentRibbon.astro)
+  is the sole owner of the shared "in development" status design: a flush
+  bright-yellow band with dark ink, static diagonal stripe end caps fading
+  toward the centered content, and a decorative construction icon left of
+  the text — the same visual in both themes, on every surface using it.
+  [src/components/ProductCard.astro](src/components/ProductCard.astro) renders
+  it as an optional top row: `Products` enables it from the optional
+  `ProductEntry.inDevelopment` flag with the shared `products.inDevelopment`
+  copy (currently only the Meovies card sets it), and the card keeps the
+  ribbon as the last child of the link, so the accessible name still starts
+  with the product name and includes the status. The Meovies page reuses the
+  same component in standalone mode for its warning above the hero (a
+  `role="status"` band with slightly larger body metrics); its localized
+  `meovies.warning` copy is unchanged. The icon is the vendored
+  [Construction icon by Lucide](https://lucide.dev/icons/construction)
+  (ISC) at
+  [public/assets/construction.svg](public/assets/construction.svg) with its
+  license notice inside, rendered as a plain decorative `<img>` so it needs
+  no mask support and no network access. Browser tests cover both surfaces
+  in both themes at the desktop and 320 px mobile viewports.
 - [src/components/Notice.astro](src/components/Notice.astro) renders a static,
   non-interactive informational notice: a lightly tinted panel with a leading
   accent rule, an optional decorative icon slot and text-only title and

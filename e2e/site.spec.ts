@@ -540,7 +540,9 @@ test("Software navigation is accessible and supports keyboard dismissal", async 
     ).toHaveCount(1);
   }
 
-  await expect(page.locator(".meovies__warning")).toHaveText(
+  // The warning is the shared in-development ribbon (standalone mode):
+  // the only role="status" in main, carrying the dictionary text.
+  await expect(page.locator("main").getByRole("status")).toHaveText(
     meoviesDictionary.warning,
   );
   await expect(
@@ -1165,7 +1167,12 @@ test("home shows the product carousels with the app cards", async ({
     dictionary.products[id].tagline,
     dictionary.products.seeDetails,
   ];
-  const meovies = productCardLink(page, "Meovies", cardIncludes("meovies"));
+  // Meovies is under active development: its link's accessible name also
+  // carries the status ribbon text while still starting with the name.
+  const meovies = productCardLink(page, "Meovies", [
+    ...cardIncludes("meovies"),
+    dictionary.products.inDevelopment,
+  ]);
   await expect(meovies).toHaveCount(1);
   await expect(meovies).toHaveAttribute("href", "/meovies");
   const ducktor = productCardLink(page, "Ducktor", cardIncludes("ducktor"));
@@ -1249,10 +1256,15 @@ test("home shows the product carousels with the app cards", async ({
     dictionary.products.forDevelopers,
     dictionary.products.forDevelopers,
   ]);
-  // Meovies is under active development: only its card carries the
-  // dedicated in-development badge, and its label follows the language.
-  await expect(cards.locator(".badge--wip")).toHaveCount(1);
-  await expect(meovies.locator(".badge--wip")).toHaveText(
+  // Meovies is under active development: the old pink WIP badge is gone and
+  // only its card carries the reusable in-development status ribbon, whose
+  // text follows the language (the accessible-name query above already
+  // required the status inside the link's name).
+  await expect(cards.locator(".badge--wip")).toHaveCount(0);
+  await expect(cards.locator(".product-card__development-status")).toHaveCount(
+    1,
+  );
+  await expect(cards.locator(".product-card__development-status")).toHaveText(
     dictionary.products.inDevelopment,
   );
 
@@ -1347,6 +1359,234 @@ test("home shows the product carousels with the app cards", async ({
     }, i);
     expect(snapped, `snapped card (carousel ${i})`).toBeLessThan(1);
   }
+});
+
+test("Meovies status ribbon: layout, contrast, icon, languages and navigation", async ({
+  page,
+}) => {
+  // The mobile project narrows to 320 px so the compact stripe end caps
+  // apply (the desktop project stays at 1280 px with the full-width caps).
+  if ((page.viewportSize()?.width ?? 0) < 768) {
+    await page.setViewportSize({ width: 320, height: 800 });
+  }
+  await page.goto("/");
+
+  // The original Meovies card (the carousel's aria-hidden clones stay out)
+  // and the shared ribbon component inside its placement wrapper.
+  const meoviesCard = page.locator(
+    "main a.product-card[href='/meovies']:not([aria-hidden])",
+  );
+  await expect(meoviesCard).toHaveCount(1);
+  const ribbon = meoviesCard.locator(".development-ribbon");
+  await expect(ribbon).toHaveCount(1);
+
+  // The stripe end caps keep their authored width for the current viewport
+  // (72 px, or 40 px at viewports of 420 px and below).
+  const expectedCapWidth = (page.viewportSize()?.width ?? 0) <= 420 ? 40 : 72;
+
+  // Shared style probe over the real rendered ribbon: computed ink and
+  // yellow, stripe cap widths, stripe pattern and fade masks, and the
+  // horizontal padding (never smaller than the caps, so long messages wrap
+  // in the solid center instead of overpainting the stripes). Reused on
+  // both surfaces, so the card and the page are compared against the same
+  // real pixels rather than the tokens a rule happens to reference.
+  const readRibbonStyle = (selector: string) =>
+    page.evaluate((scope) => {
+      const el = document.querySelector<HTMLElement>(scope)!;
+      const style = getComputedStyle(el);
+      const before = getComputedStyle(el, "::before");
+      const after = getComputedStyle(el, "::after");
+      return {
+        color: style.color,
+        background: style.backgroundColor,
+        paddingLeft: parseFloat(style.paddingLeft),
+        paddingRight: parseFloat(style.paddingRight),
+        capBefore: parseFloat(before.width),
+        capAfter: parseFloat(after.width),
+        stripes: before.backgroundImage,
+        maskBefore: before.maskImage,
+        maskAfter: after.maskImage,
+      };
+    }, selector);
+
+  // Card layout: the ribbon is the card's top row — flush inside the
+  // border, spanning the full card width, above the logo/body/shot content.
+  const layout = await page.evaluate(() => {
+    const card = document.querySelector<HTMLAnchorElement>(
+      "main a.product-card[href='/meovies']:not([aria-hidden])",
+    )!;
+    const ribbon = card.querySelector<HTMLElement>(".development-ribbon")!;
+    const ribbonRect = ribbon.getBoundingClientRect();
+    const cardRect = card.getBoundingClientRect();
+    const cardStyle = getComputedStyle(card);
+    const borderLeft = parseFloat(cardStyle.borderLeftWidth);
+    const borderTop = parseFloat(cardStyle.borderTopWidth);
+    const contentTops = [
+      ".product-card__logo",
+      ".product-card__body",
+      ".product-card__shot",
+    ]
+      .map((selector) => card.querySelector(selector))
+      .filter((el): el is HTMLElement => el !== null)
+      .map((el) => el.getBoundingClientRect().top);
+    return {
+      insetLeft: ribbonRect.left - (cardRect.left + borderLeft),
+      insetTop: ribbonRect.top - (cardRect.top + borderTop),
+      insetRight: cardRect.right - borderLeft - ribbonRect.right,
+      fullWidth:
+        Math.abs(ribbonRect.width - (cardRect.width - 2 * borderLeft)) < 1,
+      aboveContent: ribbonRect.bottom <= Math.min(...contentTops) + 0.5,
+    };
+  });
+  expect(Math.abs(layout.insetLeft), "ribbon flush left").toBeLessThan(1.5);
+  expect(Math.abs(layout.insetTop), "ribbon flush top").toBeLessThan(1.5);
+  expect(Math.abs(layout.insetRight), "ribbon flush right").toBeLessThan(1.5);
+  expect(layout.fullWidth).toBe(true);
+  expect(layout.aboveContent, "ribbon above the card content").toBe(true);
+
+  // The home ribbon reads dark ink on the bright yellow, comfortably above
+  // the 4.5:1 WCAG AA threshold for normal text. Fresh contexts carry no
+  // stored theme: dark is the CSS default.
+  const homeSelector =
+    "main a.product-card[href='/meovies']:not([aria-hidden]) .development-ribbon";
+  const homeRibbonDark = await readRibbonStyle(homeSelector);
+  expect(homeRibbonDark.capBefore, "left stripe cap").toBe(expectedCapWidth);
+  expect(homeRibbonDark.capAfter, "right stripe cap").toBe(expectedCapWidth);
+  expect(homeRibbonDark.paddingLeft).toBeGreaterThanOrEqual(expectedCapWidth);
+  expect(homeRibbonDark.paddingRight).toBeGreaterThanOrEqual(expectedCapWidth);
+  // The stripe pattern and fade masks are actually applied (not "none").
+  expect(homeRibbonDark.stripes, "stripe pattern applied").not.toBe("none");
+  expect(homeRibbonDark.maskBefore, "left fade mask applied").not.toBe("none");
+  expect(homeRibbonDark.maskAfter, "right fade mask applied").not.toBe("none");
+  expect(
+    contrastRatio(homeRibbonDark.color, homeRibbonDark.background),
+    `home ribbon contrast: ${homeRibbonDark.color} on ${homeRibbonDark.background}`,
+  ).toBeGreaterThanOrEqual(4.5);
+
+  // The decorative icon: the vendored Lucide construction mark loads as an
+  // image with an empty alt, and the ribbon holds no controls or tab stops.
+  const icon = ribbon.locator("img.development-ribbon__icon");
+  await expect(icon).toHaveAttribute("src", "/assets/construction.svg");
+  await expect(icon).toHaveAttribute("alt", "");
+  expect(
+    await icon.evaluate((img) => {
+      const image = img as HTMLImageElement;
+      return image.complete && image.naturalWidth > 0;
+    }),
+    "construction.svg loaded",
+  ).toBe(true);
+  await expect(
+    ribbon.locator("a, button, input, select, textarea, [tabindex]"),
+  ).toHaveCount(0);
+
+  // Same visual in the light theme: identical computed values, caps and
+  // contrast (the tokens are theme-independent).
+  await page.locator(".theme-toggle__btn").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  const homeRibbonLight = await readRibbonStyle(homeSelector);
+  expect(homeRibbonLight.color, "ink identical in both themes").toBe(
+    homeRibbonDark.color,
+  );
+  expect(homeRibbonLight.background, "yellow identical in both themes").toBe(
+    homeRibbonDark.background,
+  );
+  expect(homeRibbonLight.capBefore).toBe(expectedCapWidth);
+  expect(homeRibbonLight.capAfter).toBe(expectedCapWidth);
+  expect(
+    contrastRatio(homeRibbonLight.color, homeRibbonLight.background),
+    `home ribbon light contrast`,
+  ).toBeGreaterThanOrEqual(4.5);
+  // Back to the default dark theme for the rest of the test.
+  await page.locator(".theme-toggle__btn").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+  // Every supported language updates the ribbon text; the decorative icon
+  // and the status inside the accessible name survive the switches.
+  for (const language of supportedLanguages) {
+    await page.locator(".lang-switcher__btn").click();
+    await page.locator(`[data-lang="${language.code}"]`).click();
+    const dictionary = translations[language.code];
+    await expect(page.locator("html")).toHaveAttribute("lang", language.code);
+    await expect(ribbon.locator(".development-ribbon__text")).toHaveText(
+      dictionary.products.inDevelopment,
+    );
+    await expect(icon, "icon survives the language switch").toHaveCount(1);
+    await expect(
+      productCardLink(page, "Meovies", [
+        dictionary.products.seeDetails,
+        dictionary.products.inDevelopment,
+      ]),
+    ).toHaveCount(1);
+  }
+
+  // A manual choice persists across reloads: Spanish (exact wording, not a
+  // dictionary echo) survives on the card.
+  await page.locator(".lang-switcher__btn").click();
+  await page.locator('[data-lang="es"]').click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  await expect(ribbon.locator(".development-ribbon__text")).toHaveText(
+    "En desarrollo",
+  );
+
+  // The card navigates to its page with Enter (a focused card inside the
+  // carousel is never lost, and the key event goes to the focused link).
+  const meoviesLink = productCardLink(page, "Meovies", ["En desarrollo"]);
+  await expect(meoviesLink).toHaveCount(1);
+  await meoviesLink.focus();
+  await meoviesLink.press("Enter");
+  await page.waitForURL(/\/meovies$/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
+  // The page carries the same shared ribbon in standalone mode: the only
+  // role="status" in main, with the unchanged exact Spanish warning.
+  const pageRibbon = page.locator("main .development-ribbon");
+  await expect(pageRibbon).toHaveCount(1);
+  await expect(page.locator("main").getByRole("status")).toHaveCount(1);
+  await expect(pageRibbon).toHaveText(
+    "En desarrollo — Meovies aún no está listo para el uso público.",
+  );
+  await expect(
+    pageRibbon.locator("img.development-ribbon__icon"),
+  ).toHaveAttribute("src", "/assets/construction.svg");
+
+  // Live language switches on the page: the ribbon text follows the
+  // dictionary and the icon survives. The loop ends with the longest
+  // warning (German): it must stay inside the band with no page overflow.
+  for (const language of supportedLanguages) {
+    await page.locator(".lang-switcher__btn").click();
+    await page.locator(`[data-lang="${language.code}"]`).click();
+    await expect(page.locator("html")).toHaveAttribute("lang", language.code);
+    await expect(pageRibbon.locator(".development-ribbon__text")).toHaveText(
+      translations[language.code].meovies.warning,
+    );
+    await expect(
+      pageRibbon.locator("img.development-ribbon__icon"),
+    ).toHaveCount(1);
+  }
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth,
+    ),
+    "no horizontal overflow with the longest warning",
+  ).toBe(true);
+
+  // The standalone ribbon matches the home ribbon at the same viewport
+  // width in both themes: identical ink, yellow, padding, caps, stripe
+  // pattern and fade masks (the same component drives both surfaces).
+  const pageRibbonDark = await readRibbonStyle("main .development-ribbon");
+  expect(pageRibbonDark, "page ribbon matches home in dark").toEqual(
+    homeRibbonDark,
+  );
+  await page.locator(".theme-toggle__btn").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  const pageRibbonLight = await readRibbonStyle("main .development-ribbon");
+  expect(pageRibbonLight, "page ribbon matches home in light").toEqual(
+    homeRibbonLight,
+  );
 });
 
 // ---------------------------------------------------------------------------

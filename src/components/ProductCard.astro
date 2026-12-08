@@ -1,16 +1,25 @@
 ---
-// Reusable product card for the carousels: logo | name + tagline + badges
-// + CTA | screenshot (or a discreet placeholder when none exists yet, or no
-// right column at all when the placeholder is opted out). The card is
-// copy-agnostic: every visible string is passed as a prop, so it works with
-// any dictionary section.
-export type BadgeTone = "free" | "oss" | "ads" | "dev" | "wip";
+// Reusable product card for the carousels: optional full-width status row
+// on top, then logo | name + tagline + badges + CTA | screenshot (or a
+// discreet placeholder when none exists yet, or no right column at all when
+// the placeholder is opted out). The card is copy-agnostic: every visible
+// string is passed as a prop, so it works with any dictionary section.
+import DevelopmentRibbon from "./DevelopmentRibbon.astro";
+
+export type BadgeTone = "free" | "oss" | "ads" | "dev";
 
 export interface ProductBadge {
   label: string;
   /** Translation key of the label, applied on language switch. */
   i18nKey?: string;
   tone: BadgeTone;
+}
+
+/** Optional "in development" status shown as the card's top row. */
+export interface DevelopmentStatus {
+  label: string;
+  /** Translation key of the label, applied on language switch. */
+  i18nKey?: string;
 }
 
 interface Props {
@@ -50,6 +59,14 @@ interface Props {
    */
   showScreenshotPlaceholder?: boolean;
   badges: ProductBadge[];
+  /**
+   * Optional status row spanning the top of the card (e.g. "in
+   * development"). Rendered as the last child of the card link — the
+   * accessible name still starts with the product name and includes the
+   * status — but pinned to grid row 1 so it visually sits above the
+   * logo/body/shot columns.
+   */
+  developmentStatus?: DevelopmentStatus;
   ctaLabel: string;
   /** Translation key of the CTA label, applied on language switch. */
   ctaKey?: string;
@@ -72,6 +89,7 @@ const {
   screenshot = null,
   showScreenshotPlaceholder = true,
   badges,
+  developmentStatus,
   ctaLabel,
   ctaKey,
   noShotLabel = "",
@@ -180,10 +198,23 @@ const {
       </span>
     </span>
   ) : null}
+  {
+    // Optional status row (e.g. "in development"). Last in the DOM so the
+    // link's accessible name keeps starting with the product name and only
+    // then includes the status. The wrapper owns ONLY the card grid
+    // placement (top row, full width); the shared DevelopmentRibbon owns
+    // the whole visual design (see its component styles).
+    developmentStatus ? (
+      <span class="product-card__development-status">
+        <DevelopmentRibbon {...developmentStatus} />
+      </span>
+    ) : null
+  }
 </a>
 
 <style lang="scss">
-  // Three columns: logo | name + tagline + badges + CTA | screenshot.
+  // Optional status row on top (grid row 1, full width), then three
+  // columns: logo | name + tagline + badges + CTA | screenshot.
   .product-card {
     display: grid;
     grid-template-columns: 120px minmax(0, 1fr) 240px;
@@ -215,6 +246,17 @@ const {
     // two columns (logo | body); the right column is omitted entirely.
     &--no-shot {
       grid-template-columns: 120px minmax(0, 1fr);
+    }
+
+    // In-development status row (grid row 1, full width): the wrapper owns
+    // ONLY the card grid placement; the shared DevelopmentRibbon component
+    // owns the visual design (background, ink, stripes, icon, text). Its
+    // definite placement keeps the row above the logo/body/shot columns,
+    // which auto-place into the row below; on the stacked phone layout it
+    // stays the first row.
+    &__development-status {
+      grid-row: 1;
+      grid-column: 1 / -1;
     }
 
     &__logo {
@@ -407,16 +449,6 @@ const {
       background-color: color-mix(
         in srgb,
         var(--color-badge-dev) 8%,
-        transparent
-      );
-    }
-
-    &--wip {
-      color: var(--color-badge-wip);
-      border-color: color-mix(in srgb, var(--color-badge-wip) 40%, transparent);
-      background-color: color-mix(
-        in srgb,
-        var(--color-badge-wip) 8%,
         transparent
       );
     }

@@ -9,8 +9,7 @@ export type ProductId =
   "meovies" | "ducktor" | "openaiUse" | "systemResources" | "cbSkills";
 
 /** Badge labels available in the dictionaries (`products.<key>`). */
-export type BadgeKey =
-  "free" | "withAds" | "openSource" | "forDevelopers" | "inDevelopment";
+export type BadgeKey = "free" | "withAds" | "openSource" | "forDevelopers";
 
 export interface ProductEntry {
   id: ProductId;
@@ -44,6 +43,12 @@ export interface ProductEntry {
    */
   showScreenshotPlaceholder?: boolean;
   badges: BadgeKey[];
+  /**
+   * Product is under active development: the home card renders the shared
+   * "in development" status ribbon (copy from `products.inDevelopment`)
+   * instead of a badge. Optional; no card shows it by default.
+   */
+  inDevelopment?: boolean;
 }
 
 export interface ProductSection {
@@ -69,7 +74,9 @@ export const productSections: ProductSection[] = [
         logo: "/assets/meovies.svg",
         // No screenshot yet — the card shows a placeholder instead.
         screenshot: null,
-        badges: ["free", "withAds", "inDevelopment"],
+        badges: ["free", "withAds"],
+        // Under active development: the card shows the status ribbon.
+        inDevelopment: true,
       },
     ],
   },

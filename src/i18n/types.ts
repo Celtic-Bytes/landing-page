@@ -56,7 +56,8 @@ export interface Translations {
     openSource: string;
     /** Badge label: software for developers. */
     forDevelopers: string;
-    /** Badge label: product under active development. */
+    /** Status ribbon label: product under active development (rendered by
+     * ProductCard's optional `developmentStatus`, not as a badge). */
     inDevelopment: string;
     /** Link text on every product card. */
     seeDetails: string;
