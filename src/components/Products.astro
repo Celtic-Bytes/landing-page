@@ -35,6 +35,12 @@ function badge(key: BadgeKey) {
         i18nKey: "products.forDevelopers",
         tone: "dev" as const,
       };
+    case "inDevelopment":
+      return {
+        label: i18n.products.inDevelopment,
+        i18nKey: "products.inDevelopment",
+        tone: "wip" as const,
+      };
   }
 }
 ---

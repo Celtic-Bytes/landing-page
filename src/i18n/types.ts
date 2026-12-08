@@ -56,6 +56,8 @@ export interface Translations {
     openSource: string;
     /** Badge label: software for developers. */
     forDevelopers: string;
+    /** Badge label: product under active development. */
+    inDevelopment: string;
     /** Link text on every product card. */
     seeDetails: string;
     /** Placeholder shown on cards that have no screenshot yet. */

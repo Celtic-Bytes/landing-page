@@ -11,16 +11,20 @@ $accent-bright: #e0bd5e;
 // accent itself on dark, a deep gold on light (4.5:1+ on white).
 $accent-ink-light: #806019;
 $text-muted: #9aa4ad;
-// Product card badges: free / open source / with ads / for developers.
+// Product card badges: free / open source / with ads / for developers /
+// in development. The in-development pink keeps a hue of its own so the
+// badge never reads like the green, blue, orange or violet ones.
 $badge-free: #57c98b;
 $badge-oss: #6aa9ff;
 $badge-ads: #f0a04b;
 $badge-dev: #c5a3ff;
+$badge-wip: #f9a8d4;
 // Darker badge variants for the light theme.
 $badge-free-light: #177245;
 $badge-oss-light: #2563a8;
 $badge-ads-light: #a35b12;
 $badge-dev-light: #6d28d9;
+$badge-wip-light: #be185d;
 
 :root {
   // Dark theme (default — also what renders before JavaScript runs).
@@ -34,11 +38,13 @@ $badge-dev-light: #6d28d9;
   // accent already reads on the dark background, so it doubles as the ink.
   --color-accent-ink: #{$accent};
   --color-text-muted: #{$text-muted};
-  // Product card badges (free / open source / with ads / for developers).
+  // Product card badges (free / open source / with ads / for developers /
+  // in development).
   --color-badge-free: #{$badge-free};
   --color-badge-oss: #{$badge-oss};
   --color-badge-ads: #{$badge-ads};
   --color-badge-dev: #{$badge-dev};
+  --color-badge-wip: #{$badge-wip};
   // Text/icons placed on top of the accent color.
   --color-on-accent: #1b1e22;
   --shadow-panel: 0 10px 30px rgba(0, 0, 0, 0.35);
@@ -69,6 +75,7 @@ $badge-dev-light: #6d28d9;
   --color-badge-oss: #{$badge-oss-light};
   --color-badge-ads: #{$badge-ads-light};
   --color-badge-dev: #{$badge-dev-light};
+  --color-badge-wip: #{$badge-wip-light};
   --shadow-panel: 0 10px 30px rgba(27, 30, 34, 0.12);
   color-scheme: light;
 }

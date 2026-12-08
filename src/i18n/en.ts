@@ -45,6 +45,7 @@ export const en: Translations = {
     withAds: "With ads",
     openSource: "Open source",
     forDevelopers: "For developers",
+    inDevelopment: "In development",
     seeDetails: "See details",
     noScreenshot: "Screenshot coming soon",
     dotsAria: "Show a product",

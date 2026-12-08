@@ -4,7 +4,7 @@
 // right column at all when the placeholder is opted out). The card is
 // copy-agnostic: every visible string is passed as a prop, so it works with
 // any dictionary section.
-export type BadgeTone = "free" | "oss" | "ads" | "dev";
+export type BadgeTone = "free" | "oss" | "ads" | "dev" | "wip";
 
 export interface ProductBadge {
   label: string;
@@ -407,6 +407,16 @@ const {
       background-color: color-mix(
         in srgb,
         var(--color-badge-dev) 8%,
+        transparent
+      );
+    }
+
+    &--wip {
+      color: var(--color-badge-wip);
+      border-color: color-mix(in srgb, var(--color-badge-wip) 40%, transparent);
+      background-color: color-mix(
+        in srgb,
+        var(--color-badge-wip) 8%,
         transparent
       );
     }

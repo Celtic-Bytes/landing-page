@@ -1249,6 +1249,12 @@ test("home shows the product carousels with the app cards", async ({
     dictionary.products.forDevelopers,
     dictionary.products.forDevelopers,
   ]);
+  // Meovies is under active development: only its card carries the
+  // dedicated in-development badge, and its label follows the language.
+  await expect(cards.locator(".badge--wip")).toHaveCount(1);
+  await expect(meovies.locator(".badge--wip")).toHaveText(
+    dictionary.products.inDevelopment,
+  );
 
   // Ducktor, OpenAI Use and System Resources have screenshots; Meovies shows
   // the placeholder; the cb-skills card shows neither (masked logo only).

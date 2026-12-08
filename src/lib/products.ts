@@ -9,7 +9,8 @@ export type ProductId =
   "meovies" | "ducktor" | "openaiUse" | "systemResources" | "cbSkills";
 
 /** Badge labels available in the dictionaries (`products.<key>`). */
-export type BadgeKey = "free" | "withAds" | "openSource" | "forDevelopers";
+export type BadgeKey =
+  "free" | "withAds" | "openSource" | "forDevelopers" | "inDevelopment";
 
 export interface ProductEntry {
   id: ProductId;
@@ -68,7 +69,7 @@ export const productSections: ProductSection[] = [
         logo: "/assets/meovies.svg",
         // No screenshot yet — the card shows a placeholder instead.
         screenshot: null,
-        badges: ["free", "withAds"],
+        badges: ["free", "withAds", "inDevelopment"],
       },
     ],
   },
