@@ -67,7 +67,7 @@ export const it: Translations = {
     },
     cbSkills: {
       tagline:
-        "Agent Skills portatili per Opencode e altri client compatibili, più due agenti coordinati.",
+        "Celticbytes skills è un pacchetto di skill e agenti di intelligenza artificiale per lo sviluppo software.",
     },
   },
   meovies: {
