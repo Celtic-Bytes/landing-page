@@ -373,6 +373,10 @@ export const en: Translations = {
       },
       {
         description:
+          "Automatically benchmark different llama.cpp configurations and recommend the best one for your model and your computer.",
+      },
+      {
+        description:
           "Teach any topic in a short, informative lesson based on reliable sources, with a rule for saving it as Markdown.",
       },
       {

@@ -4264,7 +4264,7 @@ test("reaches the System Resources page from the home card and shows its content
 
 // ---------------------------------------------------------------------------
 // The cb-skills product page (displayed brand CB_SKILLS_BRAND): reached from
-// the home carousel card with the keyboard. The seven skill ids, the two
+// the home carousel card with the keyboard. The eight skill ids, the two
 // agent ids and the install content are invariant: the tests hardcode the
 // commands and the README URL below, independently of the production
 // constants the page derives from its repository slug. Only the surrounding
@@ -4337,7 +4337,7 @@ test("cb-skills page is reached from the home card and shows its content", async
     ].join(""),
   );
 
-  // Skills panel: the seven verbatim ids in the stable display order and a
+  // Skills panel: the eight verbatim ids in the stable display order and a
   // representative translated description.
   const panels = page.locator(".cb-skills__panel");
   const skillsPanel = panels.nth(0);
@@ -4348,6 +4348,7 @@ test("cb-skills page is reached from the home card and shows its content", async
     "goal-loop",
     "improve-seo",
     "improve-a11y",
+    "improve-llamacpp-config",
     "teach-me",
     "pr-message",
     "make-prototype",
@@ -4356,6 +4357,23 @@ test("cb-skills page is reached from the home card and shows its content", async
   await expect(skillsPanel.locator(".cb-skills__item-text").first()).toHaveText(
     dictionary.cbSkills.skills[0].description,
   );
+
+  // The llama.cpp card is matched by its invariant heading rather than by
+  // its position, so a description inserted into the wrong slot cannot
+  // pass: the exact English description must be visible under that heading.
+  const llamacppCard = skillsPanel.locator(".cb-skills__item").filter({
+    has: page.getByRole("heading", {
+      level: 3,
+      name: "improve-llamacpp-config",
+      exact: true,
+    }),
+  });
+  await expect(llamacppCard).toHaveCount(1);
+  const llamacppText = llamacppCard.locator(".cb-skills__item-text");
+  await expect(llamacppText).toHaveText(
+    "Automatically benchmark different llama.cpp configurations and recommend the best one for your model and your computer.",
+  );
+  await expect(llamacppText).toBeVisible();
 
   // Agents panel: the two verbatim agent ids in order and a representative
   // translated description.
@@ -4457,6 +4475,9 @@ test("translates the cb-skills page into Spanish and keeps the invariant identif
   // The requested Spanish wording, hardcoded (not an echo of the
   // dictionary).
   const installTitleEs = "Instalación";
+  // The requested wording for the llama.cpp card, also hardcoded.
+  const llamacppDescriptionEs =
+    "Prueba automáticamente distintas configuraciones de llama.cpp y te recomienda la mejor para tu modelo y tu ordenador.";
   await page.goto("/cb-skills");
   await page.locator(".lang-switcher__btn").click();
   await page.locator('[data-lang="es"]').click();
@@ -4492,6 +4513,23 @@ test("translates the cb-skills page into Spanish and keeps the invariant identif
       .locator(".cb-skills__item-text")
       .first(),
   ).toHaveText(dictionary.cbSkills.skills[0].description);
+
+  // The llama.cpp card shows the exact requested Spanish sentence, matched
+  // by its invariant heading rather than by its position.
+  const llamacppCardEs = page
+    .locator(".cb-skills__panel")
+    .nth(0)
+    .locator(".cb-skills__item")
+    .filter({
+      has: page.getByRole("heading", {
+        level: 3,
+        name: "improve-llamacpp-config",
+        exact: true,
+      }),
+    });
+  await expect(llamacppCardEs.locator(".cb-skills__item-text")).toHaveText(
+    llamacppDescriptionEs,
+  );
 
   // The three agents-lead paragraphs follow the switch too, keeping the
   // invariant identifiers (this-project attribution, coordinator,
@@ -4542,6 +4580,10 @@ test("translates the cb-skills page into Spanish and keeps the invariant identif
     "gratuito",
     "código abierto",
   ]);
+  // The llama.cpp card keeps the same Spanish sentence across the reload.
+  await expect(llamacppCardEs.locator(".cb-skills__item-text")).toHaveText(
+    llamacppDescriptionEs,
+  );
 });
 
 test("cb-skills masked mark follows the theme on the page and the home card", async ({

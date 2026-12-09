@@ -95,6 +95,11 @@ and [Playwright Test](https://playwright.dev/docs/running-tests).
   drawing fills up to a 250 px cap, scaling down inside narrow containers;
   the home card logo stays 72 px. The README CTA uses its own localized
   label (`cbSkills.readmeLabel`) instead of the shared project label.
+  Each skill appears as a card pairing its invariant id with a one-line
+  description translated in every language; the list includes
+  `improve-llamacpp-config`, which benchmarks candidate llama.cpp
+  configurations and recommends the best tested one, applying a live change
+  only with explicit approval.
 - [src/layouts/Base.astro](src/layouts/Base.astro) provides page metadata, fonts,
   the shared header and footer, and preference initialization. It renders the
   shared skip link as the first tab stop, targeting the main region, the

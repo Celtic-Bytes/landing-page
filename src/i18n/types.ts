@@ -383,8 +383,8 @@ export interface Translations {
     skillsLead: string;
     /**
      * One entry per skill, in the stable display order of the skill ids
-     * declared by the page (goal-loop, improve-seo, improve-a11y,
-     * teach-me, pr-message, make-prototype, plan-handoff).
+     * declared by the cb-skills page, which owns that list; keep this
+     * array index-aligned with it when skills are added or reordered.
      */
     skills: { description: string }[];
     /** Heading of the agents section. */

@@ -373,6 +373,10 @@ export const it: Translations = {
       },
       {
         description:
+          "Testa automaticamente diverse configurazioni di llama.cpp e ti consiglia la migliore per il tuo modello e il tuo computer.",
+      },
+      {
+        description:
           "Insegna qualsiasi argomento attraverso una breve lezione didattica basata su fonti affidabili, con una regola per salvarla in Markdown.",
       },
       {

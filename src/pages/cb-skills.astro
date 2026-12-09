@@ -23,6 +23,7 @@ const skillIds = [
   "goal-loop",
   "improve-seo",
   "improve-a11y",
+  "improve-llamacpp-config",
   "teach-me",
   "pr-message",
   "make-prototype",
@@ -322,9 +323,8 @@ const agentIds = ["coordinator", "local-worker"] as const;
     color: var(--color-text-muted);
   }
 
-  // Skill and agent cards: two columns on desktop; an odd card count (the
-  // seven skills) lets the last card span the full row instead of leaving
-  // an empty column.
+  // Skill and agent cards: two columns on desktop; an odd card count lets
+  // the last card span the full row instead of leaving an empty column.
   .cb-skills__items {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
