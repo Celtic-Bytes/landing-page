@@ -731,6 +731,11 @@ test("every route carries its own localized page title", async ({
       formatPageTitle(en.systemResources.title),
       en.meta.pageDescriptions.systemResources,
     ],
+    [
+      "/support",
+      formatPageTitle(en.support.title),
+      en.meta.pageDescriptions.support,
+    ],
   ];
 
   // Every route must describe itself: all expected descriptions are
@@ -867,6 +872,7 @@ test("the narrow Software menu clears the header actions at 320 px", async ({
 
   const toggle = page.locator(".site-nav__toggle");
   const menu = page.locator(".site-nav__menu");
+  const supportLink = page.locator(".site-header__support");
   const themeButton = page.locator(".theme-toggle__btn");
   const langButton = page.locator(".lang-switcher__btn");
 
@@ -875,10 +881,12 @@ test("the narrow Software menu clears the header actions at 320 px", async ({
   await expect(menu).toBeVisible();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
 
-  // Geometry proof: the open menu must not intersect either header
-  // action, no matter which row the actions wrapped onto.
+  // Geometry proof: the open menu must not intersect any header action —
+  // the support heart included — no matter which row the actions wrapped
+  // onto.
   const menuBox = (await menu.boundingBox())!;
   for (const [name, button] of [
+    ["support heart", supportLink],
     ["theme", themeButton],
     ["language", langButton],
   ] as const) {
@@ -910,10 +918,15 @@ test("the narrow Software menu clears the header actions at 320 px", async ({
       };
     };
     return {
+      support: probe(".site-header__support"),
       theme: probe(".theme-toggle__btn"),
       lang: probe(".lang-switcher__btn"),
     };
   });
+  expect(
+    hits.support.hitsSelf,
+    `the support heart must stay hittable (top element: ${hits.support.top})`,
+  ).toBe(true);
   expect(
     hits.theme.hitsSelf,
     `the theme button must stay hittable (top element: ${hits.theme.top})`,
@@ -5080,12 +5093,14 @@ test("about page is reachable by keyboard and shows the biography with its portr
   expect(brand.inlineWeight).toBe(brand.headerWeight);
   expect(brand.emColor).toBe(brand.headerEmColor);
 
-  // The footer lists its links in the stable order FAQ, About, Contact.
+  // The footer lists its links in the stable order FAQ, About, Contact,
+  // Support.
   const footerLinks = page.locator(".site-footer a.site-footer__link");
-  await expect(footerLinks).toHaveCount(3);
+  await expect(footerLinks).toHaveCount(4);
   await expect(footerLinks.nth(0)).toHaveAttribute("href", "/faq");
   await expect(footerLinks.nth(1)).toHaveAttribute("href", "/about");
   await expect(footerLinks.nth(2)).toHaveAttribute("href", "/contact");
+  await expect(footerLinks.nth(3)).toHaveAttribute("href", "/support");
 
   // Closing prompt and the centered CTA journey to /contact.
   await expect(page.locator(".content-page__prompt")).toHaveText(
@@ -5251,6 +5266,7 @@ test("only about carries the advisory noimageindex and robots scopes the portrai
     "/ducktor",
     "/openai-use",
     "/system-resources",
+    "/support",
   ];
   for (const url of routes) {
     await page.goto(url);
@@ -5380,3 +5396,717 @@ for (const content of ["short", "empty", "long"]) {
     }
   });
 }
+
+// ---------------------------------------------------------------------------
+// Support page (/support): the voluntary-contribution preview shared by
+// every celticbytes app and website. No payment is live: the page renders
+// the construction ribbon, an amount group (presets 2–100 EUR with 5 as the
+// suggested default, plus the custom "other" amount), a payment-method group
+// (card, PayPal, bank transfer — preview names, no initial selection) and a
+// single natively disabled CTA. There is no form, no anchor and no payment
+// path with or without JavaScript, and arbitrary query input changes
+// nothing. The Spanish pass checks the localized copy, the currency-
+// formatted labels, persistence and the 320 px layout in both themes.
+// ---------------------------------------------------------------------------
+
+/**
+ * Expected preset amount label: the page formats the presets with
+ * Intl.NumberFormat (EUR, no fractional digits, no grouping) in the active
+ * language, so the tests compute the same string instead of hardcoding the
+ * locale-specific spacing (e.g. the non-breaking space in "5 €").
+ */
+function eurLabel(language: string, amount: number): string {
+  return new Intl.NumberFormat(language, {
+    style: "currency",
+    currency: "EUR",
+    useGrouping: false,
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
+
+/** The preset amounts and the "other" option, in DOM order. */
+const AMOUNT_VALUES = ["2", "5", "10", "20", "50", "100", "other"] as const;
+const PRESET_AMOUNTS = [2, 5, 10, 20, 50, 100] as const;
+
+test("support page: footer keyboard journey, amount and method preview and skip-link order", async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  // The footer carries the localized Support link after Contact, and the
+  // keyboard follows it to the new route (focus + Enter, like the Meovies
+  // card journey).
+  const footerSupport = page.locator(".site-footer a[href='/support']");
+  await expect(footerSupport).toHaveText(en.footer.support);
+  await footerSupport.focus();
+  await footerSupport.press("Enter");
+  await page.waitForURL(/\/support\/?$/);
+
+  // The page introduces itself with its own H1 and the live metadata
+  // matches the dictionary.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    en.support.title,
+  );
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    en.meta.pageDescriptions.support,
+  );
+  await expect(page.locator(".content-page__lead")).toHaveText(
+    en.support.intro,
+  );
+  await expect(page.locator(".support__voluntary")).toHaveText(
+    en.support.voluntary,
+  );
+  // The static preview notice sits before the choices: payments are not
+  // enabled and the choices are only a preview.
+  await expect(page.locator("main .support__notice")).toHaveText(
+    en.support.previewNotice,
+  );
+
+  // The construction ribbon is the only role="status" in main, with the
+  // localized warning and the decorative construction icon (empty alt, no
+  // translation marker) loaded.
+  const ribbon = page.locator("main .development-ribbon");
+  await expect(ribbon).toHaveCount(1);
+  await expect(page.locator("main").getByRole("status")).toHaveCount(1);
+  await expect(ribbon.locator(".development-ribbon__text")).toHaveText(
+    en.support.warning,
+  );
+  const icon = ribbon.locator("img.development-ribbon__icon");
+  await expect(icon).toHaveAttribute("src", "/assets/construction.svg");
+  await expect(icon).toHaveAttribute("alt", "");
+  expect(
+    await icon.evaluate((img) => (img as HTMLImageElement).naturalWidth),
+    "construction.svg loaded",
+  ).toBeGreaterThan(0);
+
+  // Amount group: a named radio group with exactly the preset sequence
+  // 2, 5, 10, 20, 50, 100 EUR plus "other" in DOM order; the labels carry
+  // the EUR currency format of the active language and 5 is checked as the
+  // suggested default.
+  const amountGroup = page.getByRole("group", {
+    name: en.support.amountsTitle,
+    exact: true,
+  });
+  await expect(amountGroup).toHaveCount(1);
+  const amountRadios = amountGroup.getByRole("radio");
+  await expect(amountRadios).toHaveCount(7);
+  expect(
+    await amountRadios.evaluateAll((radios) =>
+      radios.map((radio) => (radio as HTMLInputElement).value),
+    ),
+    "the preset sequence and the other option",
+  ).toEqual([...AMOUNT_VALUES]);
+  const amountLabels = amountGroup.locator(".support__amount");
+  await expect(amountLabels).toHaveCount(PRESET_AMOUNTS.length);
+  for (let index = 0; index < PRESET_AMOUNTS.length; index += 1) {
+    await expect(amountLabels.nth(index)).toHaveText(
+      eurLabel("en", PRESET_AMOUNTS[index]),
+    );
+  }
+  await expect(
+    amountGroup.getByRole("radio", {
+      name: en.support.otherAmount,
+      exact: true,
+    }),
+  ).toHaveCount(1);
+  const suggestedPreset = amountGroup.getByRole("radio", {
+    name: eurLabel("en", 5),
+    exact: true,
+  });
+  await expect(suggestedPreset).toBeChecked();
+  for (const value of AMOUNT_VALUES.filter((value) => value !== "5")) {
+    await expect(
+      amountGroup.locator(`input[name="support-amount"][value="${value}"]`),
+    ).not.toBeChecked();
+  }
+
+  // Method group: a named radio group with card, PayPal and bank transfer
+  // in DOM order — the stable integration seam — and no initial selection.
+  const methodGroup = page.getByRole("group", {
+    name: en.support.methodsTitle,
+    exact: true,
+  });
+  await expect(methodGroup).toHaveCount(1);
+  const methodRadios = methodGroup.getByRole("radio");
+  await expect(methodRadios).toHaveCount(3);
+  expect(
+    await methodRadios.evaluateAll((radios) =>
+      radios.map((radio) => (radio as HTMLInputElement).value),
+    ),
+    "the method values are the stable integration seam",
+  ).toEqual(["card", "paypal", "transfer"]);
+  const methodLabels = [
+    en.support.methods.card,
+    en.support.methods.paypal,
+    en.support.methods.transfer,
+  ];
+  for (let index = 0; index < methodLabels.length; index += 1) {
+    await expect(methodRadios.nth(index)).toHaveAccessibleName(
+      methodLabels[index],
+    );
+  }
+  for (const radio of await methodRadios.all()) {
+    await expect(radio).not.toBeChecked();
+  }
+
+  // The custom amount input stays hidden while a preset is selected.
+  await expect(page.locator("#support-custom-amount")).toBeHidden();
+
+  // One disabled CTA with the preview status right below it, and no
+  // payment path anywhere: no form, no anchors in main, no external link.
+  const cta = page.locator("main button.support__cta");
+  await expect(cta).toHaveCount(1);
+  await expect(cta).toBeDisabled();
+  await expect(cta).toHaveText(en.support.contribute);
+  await expect(page.locator("main .support__cta-status")).toHaveText(
+    en.support.ctaStatus,
+  );
+  await expect(page.locator("main a")).toHaveCount(0);
+  await expect(page.locator("main a[href^='http']")).toHaveCount(0);
+  await expect(page.locator("form")).toHaveCount(0);
+  // The CTA keeps the 44 px touch target.
+  const ctaHeight = await cta.evaluate((button) => {
+    const rect = button.getBoundingClientRect();
+    return rect.height;
+  });
+  expect(ctaHeight).toBeGreaterThanOrEqual(44);
+
+  // Keyboard journey: the skip link lands on main, the next Tab enters the
+  // amount group at the selected preset (the suggested 5 EUR), the arrows
+  // move within the group and the following Tab exits to the first method
+  // radio (the group has no selection, so its first option takes the tab
+  // stop). The custom input is hidden and must stay out of the way.
+  await page.keyboard.press("Tab");
+  const skip = page.locator(".skip-link");
+  await expect(skip).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("main")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(suggestedPreset).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  const nextPreset = amountGroup.getByRole("radio", {
+    name: eurLabel("en", 10),
+    exact: true,
+  });
+  await expect(nextPreset).toBeFocused();
+  await expect(nextPreset).toBeChecked();
+  await page.keyboard.press("ArrowLeft");
+  await expect(suggestedPreset).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(methodRadios.nth(0)).toBeFocused();
+
+  // The next Tab skips the hidden custom input and the disabled CTA: with
+  // no other focusable element in main, focus continues to the first
+  // footer control (the wordmark link) instead of any payment control.
+  await page.keyboard.press("Tab");
+  const afterMethod = await page.evaluate(() => {
+    const active = document.activeElement;
+    return {
+      isDisabledButton: active instanceof HTMLButtonElement && active.disabled,
+      isFooterWordmark: Boolean(active?.matches(".site-footer .wordmark")),
+      href:
+        active instanceof HTMLAnchorElement
+          ? active.getAttribute("href")
+          : null,
+    };
+  });
+  expect(afterMethod.isDisabledButton, "Tab must skip the disabled CTA").toBe(
+    false,
+  );
+  expect(
+    afterMethod.isFooterWordmark,
+    "focus continues to the first footer control",
+  ).toBe(true);
+  expect(afterMethod.href).toBe("/");
+});
+
+test("support page: Spanish localization persists and holds at 320 px in both themes", async ({
+  page,
+}) => {
+  await page.goto("/support");
+
+  // Switch to Spanish through the switcher: title, description, footer
+  // link, heading, copy, group legends, currency-formatted amount labels,
+  // method names and the CTA all follow the dictionary.
+  await page.locator(".lang-switcher__btn").click();
+  await page.locator('[data-lang="es"]').click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  await expect(page).toHaveTitle(formatPageTitle(es.support.title));
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    es.meta.pageDescriptions.support,
+  );
+  await expect(page.locator(".site-footer a[href='/support']")).toHaveText(
+    es.footer.support,
+  );
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    es.support.title,
+  );
+  await expect(page.locator(".content-page__lead")).toHaveText(
+    es.support.intro,
+  );
+  await expect(page.locator(".support__voluntary")).toHaveText(
+    es.support.voluntary,
+  );
+  await expect(page.locator("main .support__notice")).toHaveText(
+    es.support.previewNotice,
+  );
+  const ribbon = page.locator("main .development-ribbon");
+  await expect(ribbon.locator(".development-ribbon__text")).toHaveText(
+    es.support.warning,
+  );
+  // The decorative icon survives the language switch.
+  await expect(ribbon.locator("img.development-ribbon__icon")).toHaveAttribute(
+    "src",
+    "/assets/construction.svg",
+  );
+  // The two groups keep their Spanish legends, the preset labels follow
+  // the Spanish currency format, and the option/method names, the CTA and
+  // the status are translated.
+  const amountGroupEs = page.getByRole("group", {
+    name: es.support.amountsTitle,
+    exact: true,
+  });
+  await expect(amountGroupEs).toHaveCount(1);
+  await expect(
+    page.getByRole("group", {
+      name: es.support.methodsTitle,
+      exact: true,
+    }),
+  ).toHaveCount(1);
+  const amountLabelsEs = amountGroupEs.locator(".support__amount");
+  await expect(amountLabelsEs).toHaveCount(PRESET_AMOUNTS.length);
+  for (let index = 0; index < PRESET_AMOUNTS.length; index += 1) {
+    await expect(amountLabelsEs.nth(index)).toHaveText(
+      eurLabel("es", PRESET_AMOUNTS[index]),
+    );
+  }
+  await expect(
+    page.getByRole("radio", { name: es.support.otherAmount, exact: true }),
+  ).toHaveCount(1);
+  for (const label of [
+    es.support.methods.card,
+    es.support.methods.paypal,
+    es.support.methods.transfer,
+  ]) {
+    await expect(
+      page.getByRole("radio", { name: label, exact: true }),
+    ).toHaveCount(1);
+  }
+  await expect(page.locator("main button.support__cta")).toHaveText(
+    es.support.contribute,
+  );
+  await expect(page.locator("main .support__cta-status")).toHaveText(
+    es.support.ctaStatus,
+  );
+  // The header heart link follows the language too: its accessible name is
+  // the localized nav.support, carried by the aria-label while the
+  // decorative SVG stays untouched inside.
+  const heartEs = page.locator(".site-header").getByRole("link", {
+    name: es.nav.support,
+    exact: true,
+  });
+  await expect(heartEs).toHaveCount(1);
+  await expect(heartEs).toHaveAttribute("href", "/support");
+  await expect(heartEs.locator("svg")).toHaveCount(1);
+  await expect(heartEs.locator("svg")).toHaveAttribute("aria-hidden", "true");
+
+  // The choice persists on reload: the localized metadata, heading, ribbon
+  // text (with its icon), currency-formatted amount labels, group legends,
+  // method names and the CTA stay Spanish.
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  await expect(page).toHaveTitle(formatPageTitle(es.support.title));
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    es.meta.pageDescriptions.support,
+  );
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    es.support.title,
+  );
+  await expect(ribbon.locator(".development-ribbon__text")).toHaveText(
+    es.support.warning,
+  );
+  await expect(ribbon.locator("img.development-ribbon__icon")).toHaveCount(1);
+  await expect(amountLabelsEs).toHaveCount(PRESET_AMOUNTS.length);
+  await expect(amountLabelsEs.nth(1)).toHaveText(eurLabel("es", 5));
+  await expect(
+    page.getByRole("radio", { name: es.support.methods.card, exact: true }),
+  ).toHaveCount(1);
+  await expect(page.locator("main button.support__cta")).toHaveText(
+    es.support.contribute,
+  );
+  // The heart keeps its Spanish name and its SVG across the reload.
+  await expect(heartEs).toHaveCount(1);
+  await expect(heartEs.locator("svg")).toHaveCount(1);
+
+  // 320 px with the localized (longer) copy in place: no horizontal
+  // overflow in either theme.
+  await page.setViewportSize({ width: 320, height: 800 });
+  const overflow = () =>
+    page.evaluate(
+      () =>
+        Math.max(
+          document.documentElement.scrollWidth,
+          document.body.scrollWidth,
+        ) - document.documentElement.clientWidth,
+    );
+  expect(
+    await overflow(),
+    "horizontal overflow on /support (dark)",
+  ).toBeLessThanOrEqual(0);
+  // The heart stays fully visible and hittable at 320 px: its own row
+  // keeps the fixed 44x44 px target (the page-level overflow is checked
+  // above for both themes). This runs before the custom-input pass below
+  // because selecting a radio scrolls the page and moves the header off
+  // the top of the viewport.
+  const heartBox = await page.locator(".site-header__support").boundingBox();
+  expect(heartBox).not.toBeNull();
+  expect(heartBox!.width).toBeGreaterThanOrEqual(44);
+  expect(heartBox!.height).toBeGreaterThanOrEqual(44);
+  const heartHit = await page.evaluate(() => {
+    const el = document.querySelector<HTMLElement>(".site-header__support")!;
+    const rect = el.getBoundingClientRect();
+    const top = document.elementFromPoint(
+      rect.x + rect.width / 2,
+      rect.y + rect.height / 2,
+    );
+    return el === top || el.contains(top);
+  });
+  expect(heartHit, "the heart must stay hittable at 320 px").toBe(true);
+  // The custom amount block also holds at 320 px: reveal it through the
+  // native "other" radio (CSS-only) and re-check, then go back to a
+  // preset and scroll to the top so the theme flip below runs in the
+  // default state with the header in place.
+  await page.locator('input[name="support-amount"][value="other"]').check();
+  await expect(page.locator("#support-custom-amount")).toBeVisible();
+  expect(
+    await overflow(),
+    "horizontal overflow on /support with the custom input (dark)",
+  ).toBeLessThanOrEqual(0);
+  await page.locator('input[name="support-amount"][value="5"]').check();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.locator(".theme-toggle__btn").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  expect(
+    await overflow(),
+    "horizontal overflow on /support (light)",
+  ).toBeLessThanOrEqual(0);
+});
+
+test("support page: custom amount preview, validation and correction", async ({
+  page,
+}) => {
+  await page.goto("/support");
+
+  const input = page.locator("#support-custom-amount");
+  const error = page.locator("#support-custom-error");
+  const otherRadio = page.locator(
+    'input[name="support-amount"][value="other"]',
+  );
+
+  // The custom input is hidden while a preset is selected and revealed by
+  // the "other" radio through native selection (CSS-only, no JS needed).
+  await expect(input).toBeHidden();
+  await otherRadio.check();
+  await expect(input).toBeVisible();
+  await expect(input).toHaveAttribute("inputmode", "decimal");
+  // The hint names the minimum and the accepted decimal separators.
+  await expect(page.locator("#support-custom-hint")).toHaveText(
+    en.support.customHint,
+  );
+  // Revealing the field alone never flashes an error.
+  await expect(error).toBeEmpty();
+  await expect(input).not.toHaveAttribute("aria-invalid");
+
+  // The blank field's only boundary is its border: it must keep at least
+  // 3:1 contrast against the adjacent panel (WCAG 1.4.11) in both themes,
+  // checked over the actually rendered computed colors.
+  const boundaryContrast = async () => {
+    const colors = await page.evaluate(() => {
+      const input = document.querySelector<HTMLInputElement>(
+        "#support-custom-amount",
+      )!;
+      const panel = document.querySelector<HTMLElement>(".support__panel")!;
+      return {
+        border: getComputedStyle(input).borderTopColor,
+        panel: getComputedStyle(panel).backgroundColor,
+      };
+    });
+    return contrastRatio(colors.border, colors.panel);
+  };
+  expect(
+    await boundaryContrast(),
+    "custom input border vs panel (dark)",
+  ).toBeGreaterThanOrEqual(3);
+
+  // The error is a polite atomic live region (deliberately no status
+  // role: the construction ribbon stays the only status in main), stays
+  // mounted while "other" is selected, and takes no space while empty.
+  await expect(error).toHaveAttribute("aria-live", "polite");
+  await expect(error).toHaveAttribute("aria-atomic", "true");
+  await expect(error).not.toHaveAttribute("role");
+  await expect(page.locator("main").getByRole("status")).toHaveCount(1);
+  expect(
+    await error.evaluate((el) => el.getBoundingClientRect().height),
+    "empty live region takes no space",
+  ).toBe(0);
+
+  // Leaving the field blank is invalid on blur: the error is localized and
+  // linked through aria-invalid.
+  await input.focus();
+  await input.blur();
+  await expect(input).toHaveAttribute("aria-invalid", "true");
+  await expect(error).toHaveText(en.support.customError);
+  // The message occupies layout once shown (the live region was mounted).
+  expect(
+    await error.evaluate((el) => el.getBoundingClientRect().height),
+    "shown error occupies layout",
+  ).toBeGreaterThan(0);
+
+  // The state is correctable: typing a valid value clears the error live.
+  await input.fill("2,50");
+  await expect(input).not.toHaveAttribute("aria-invalid");
+  await expect(error).toBeEmpty();
+
+  // Below the minimum is invalid on blur.
+  await input.fill("1");
+  await input.blur();
+  await expect(input).toHaveAttribute("aria-invalid", "true");
+
+  // Exponent notation and more than two fractional digits are invalid.
+  await input.fill("1e3");
+  await input.blur();
+  await expect(input).toHaveAttribute("aria-invalid", "true");
+  await input.fill("2.500");
+  await input.blur();
+  await expect(input).toHaveAttribute("aria-invalid", "true");
+
+  // A point decimal is valid and blurring a valid value stays clean.
+  await input.fill("2.50");
+  await expect(error).toBeEmpty();
+  await input.blur();
+  await expect(input).not.toHaveAttribute("aria-invalid");
+
+  // No stale error reaches the hidden input, and the edit survives: an
+  // invalid value followed by switching to a preset clears the error
+  // state; toggling back keeps the typed value without an error.
+  await input.fill("abc");
+  await input.blur();
+  await expect(input).toHaveAttribute("aria-invalid", "true");
+  await page.locator('input[name="support-amount"][value="20"]').check();
+  await expect(input).toBeHidden();
+  await expect(input).not.toHaveAttribute("aria-invalid");
+  await expect(error).toBeEmpty();
+  await otherRadio.check();
+  await expect(input).toHaveValue("abc");
+  await expect(input).not.toHaveAttribute("aria-invalid");
+
+  // With both choices valid the CTA stays disabled, the selected method
+  // is checked, and there is still no form to pay through.
+  await input.fill("20");
+  await expect(error).toBeEmpty();
+  await page.locator('input[name="support-method"][value="paypal"]').check();
+  await expect(
+    page.locator('input[name="support-method"][value="paypal"]'),
+  ).toBeChecked();
+  await expect(page.locator("main button.support__cta")).toBeDisabled();
+  await expect(page.locator("form")).toHaveCount(0);
+
+  // Light theme: the blank field's boundary keeps its >= 3:1 contrast
+  // against the panel too.
+  await page.locator(".theme-toggle__btn").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  expect(
+    await boundaryContrast(),
+    "custom input border vs panel (light)",
+  ).toBeGreaterThanOrEqual(3);
+});
+
+test("support page: no payment path with JavaScript disabled or query input", async ({
+  browser,
+}) => {
+  // A context without JavaScript: the static page must render the preview
+  // and keep every payment path closed — no form, no checkout link, the
+  // single CTA natively disabled.
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto("/support");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    en.support.title,
+  );
+  await expect(page.locator("form")).toHaveCount(0);
+  await expect(page.locator("main a[href^='http']")).toHaveCount(0);
+  await expect(page.locator("main button.support__cta[disabled]")).toHaveCount(
+    1,
+  );
+  // Native radio selection works without JS: "other" reveals the custom
+  // input through the CSS relational selector alone.
+  await page.locator('input[name="support-amount"][value="other"]').check();
+  await expect(page.locator("#support-custom-amount")).toBeVisible();
+
+  // Arbitrary amount/method/query input changes nothing: the page stays
+  // the same static preview with the suggested preset still selected.
+  await page.goto(
+    "/support?amount=100000&method=card&cta=https://example.com/checkout",
+  );
+  await expect(page.locator("form")).toHaveCount(0);
+  await expect(page.locator("main a[href^='http']")).toHaveCount(0);
+  await expect(
+    page.locator('input[name="support-amount"][value="5"]'),
+  ).toBeChecked();
+  await expect(page.locator("main button.support__cta[disabled]")).toHaveCount(
+    1,
+  );
+  await context.close();
+});
+
+test("support page: header heart link reaches /support from anywhere", async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  // One icon-only header link, named by nav.support: a native anchor to
+  // /support whose accessible name is the aria-label (no visible text),
+  // with the decorative heart hidden from the accessibility tree and out
+  // of the tab order. No text marker sits on the icon.
+  const heart = page.locator(".site-header").getByRole("link", {
+    name: en.nav.support,
+    exact: true,
+  });
+  await expect(heart).toHaveCount(1);
+  await expect(heart).toHaveAttribute("href", "/support");
+  await expect(heart).toHaveAttribute("data-i18n-aria-label", "nav.support");
+  await expect(heart).not.toHaveAttribute("data-i18n");
+  await expect(heart.locator("svg")).toHaveCount(1);
+  await expect(heart.locator("svg")).toHaveAttribute("aria-hidden", "true");
+  await expect(heart.locator("svg")).toHaveAttribute("focusable", "false");
+
+  // Real Tab walk through the header from the document start: skip link,
+  // logo, wordmark, Software, About, heart, theme, language. Walking to
+  // About and pressing Tab twice proves the About -> heart -> theme
+  // adjacency in the real tab order (DOM order = visual order).
+  const about = page.locator('.site-nav > a[href="/about"]');
+  let reachedAbout = false;
+  for (let press = 0; press < 10; press += 1) {
+    await page.keyboard.press("Tab");
+    reachedAbout = await about.evaluate((el) => el === document.activeElement);
+    if (reachedAbout) break;
+  }
+  expect(reachedAbout, "Tab must reach the About nav link").toBe(true);
+
+  await page.keyboard.press("Tab");
+  await expect(heart).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.locator(".theme-toggle__btn")).toBeFocused();
+
+  // Enter on the focused heart navigates to /support with plain anchor
+  // behavior; Shift+Tab returns focus so the same key press is exercised
+  // from the heart itself.
+  await page.keyboard.press("Shift+Tab");
+  await expect(heart).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.waitForURL(/\/support\/?$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    en.support.title,
+  );
+
+  // The native route link stays active while contributions stay
+  // preview-only: the header anchor is enabled and the page still renders
+  // the single disabled CTA.
+  await expect(heart).toBeEnabled();
+  await expect(page.locator("main button.support__cta[disabled]")).toHaveCount(
+    1,
+  );
+
+  // Focus visibility, target size and icon contrast in both themes: with
+  // the heart keyboard-focused, the inherited :focus-visible ring is on,
+  // the link never shrinks below the fixed 44x44 px target, and the
+  // accent-ink icon keeps at least 3:1 against the page background (WCAG
+  // 1.4.11) in each theme, with a different ink per theme.
+  const probeHeart = () =>
+    page.evaluate(() => {
+      const el = document.querySelector<HTMLElement>(".site-header__support")!;
+      const cs = getComputedStyle(el);
+      const rect = el.getBoundingClientRect();
+      // Effective background: the header paints none, so walk up to the
+      // first opaque ancestor (the page background).
+      const parse = (value: string) => {
+        const m = value.match(
+          /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/,
+        );
+        return m
+          ? {
+              r: Number(m[1]),
+              g: Number(m[2]),
+              b: Number(m[3]),
+              a: m[4] === undefined ? 1 : Number(m[4]),
+            }
+          : null;
+      };
+      let node: HTMLElement | null = el;
+      let bg: [number, number, number] | null = null;
+      while (node && bg === null) {
+        const c = parse(getComputedStyle(node).backgroundColor);
+        if (c && c.a > 0.95) bg = [c.r, c.g, c.b];
+        node = node.parentElement;
+      }
+      return {
+        color: cs.color,
+        background: bg
+          ? `rgb(${bg[0]}, ${bg[1]}, ${bg[2]})`
+          : "rgb(255, 255, 255)",
+        outlineStyle: cs.outlineStyle,
+        outlineWidth: cs.outlineWidth,
+        width: rect.width,
+        height: rect.height,
+      };
+    });
+
+  // Keyboard-focus the heart from a fresh load in the dark theme (the
+  // default) and probe it.
+  await page.goto("/");
+  for (let press = 0; press < 12; press += 1) {
+    await page.keyboard.press("Tab");
+    const onHeart = await page.evaluate(
+      () => document.activeElement?.matches(".site-header__support") ?? false,
+    );
+    if (onHeart) break;
+  }
+  await expect(heart).toBeFocused();
+  const dark = await probeHeart();
+  expect(
+    contrastRatio(dark.color, dark.background),
+    "heart icon contrast on dark",
+  ).toBeGreaterThanOrEqual(3);
+  expect(
+    dark.width,
+    "the heart target keeps its 44 px width",
+  ).toBeGreaterThanOrEqual(44);
+  expect(
+    dark.height,
+    "the heart target keeps its 44 px height",
+  ).toBeGreaterThanOrEqual(44);
+  expect(
+    dark.outlineStyle,
+    "the focused heart must show the inherited focus ring",
+  ).not.toBe("none");
+  expect(parseFloat(dark.outlineWidth)).toBeGreaterThanOrEqual(2);
+
+  // Light theme: flip it, Shift+Tab back to the heart (the theme button
+  // owns focus after the click) and probe again.
+  await page.locator(".theme-toggle__btn").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.keyboard.press("Shift+Tab");
+  await expect(heart).toBeFocused();
+  const light = await probeHeart();
+  expect(
+    contrastRatio(light.color, light.background),
+    "heart icon contrast on light",
+  ).toBeGreaterThanOrEqual(3);
+  expect(light.color, "the icon ink follows the theme").not.toBe(dark.color);
+  expect(light.width).toBeGreaterThanOrEqual(44);
+  expect(light.height).toBeGreaterThanOrEqual(44);
+  expect(light.outlineStyle).not.toBe("none");
+});

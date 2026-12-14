@@ -21,6 +21,8 @@ export const en: Translations = {
         "System Resources is a free, open-source Opencode plugin showing live CPU, RAM, swap and GPU readings in the terminal.",
       cbSkills:
         "Free, open-source Agent Skills for software development, plus two coordinated Opencode V2 agents that split planning from implementation.",
+      support:
+        "Support celticbytes with a voluntary contribution: help develop and maintain free apps and tools. Contributions unlock no features or perks.",
     },
   },
   nav: {
@@ -30,6 +32,7 @@ export const en: Translations = {
     software: "Software",
     meovies: "Meovies",
     ducktor: "Ducktor",
+    support: "Support celticbytes",
   },
   skip: {
     target: "Skip to main content",
@@ -485,11 +488,39 @@ export const en: Translations = {
     linkedIn: "Find me on LinkedIn",
     opensInNewTab: "Opens in a new tab",
   },
+  support: {
+    title: "Support",
+    intro:
+      "The celticbytes projects are free, and keeping them free and maintained takes real work. If you find them useful, a voluntary contribution helps cover the costs of development and maintenance.",
+    voluntary:
+      "Contributions are entirely voluntary and help us develop and maintain these projects. They unlock no features, rewards or perks of any kind: every app stays free for everyone, exactly as it is today.",
+    warning:
+      "This page is under construction — contributions cannot be made yet.",
+    previewNotice:
+      "Payments are not enabled yet: the amount and the method below are only a preview of how contributing will work.",
+    amountsTitle: "Choose an amount",
+    otherAmount: "Other amount",
+    customAmountLabel: "Your amount",
+    customHint:
+      "Minimum 2 EUR. You can use a comma or a point as the decimal separator.",
+    customError:
+      "Enter an amount of at least 2 EUR, with up to two decimal places.",
+    methodsTitle: "Payment method",
+    methods: {
+      card: "Card",
+      paypal: "PayPal",
+      transfer: "Bank transfer",
+    },
+    contribute: "Contribute",
+    ctaStatus:
+      "Preview only: choosing an amount or a method never charges anything and never opens a payment page.",
+  },
   footer: {
     copyright: "© 2026 celticbytes. All rights reserved.",
     about: "About me",
     faq: "FAQ",
     contact: "Contact",
+    support: "Support",
   },
   theme: {
     toggleToLight: "Switch to light theme",

@@ -21,6 +21,8 @@ export const it: Translations = {
         "System Resources è un plugin gratuito e open source per Opencode che mostra letture live di CPU, RAM, swap e GPU nel terminale.",
       cbSkills:
         "Agent Skills gratuiti e open source per lo sviluppo software, più due agenti Opencode V2 coordinati che separano pianificazione e implementazione.",
+      support:
+        "Sostieni celticbytes con una contribuzione volontaria: aiuta a sviluppare e mantenere applicazioni e strumenti gratuiti. Le contribuzioni non sbloccano funzioni né vantaggi.",
     },
   },
   nav: {
@@ -30,6 +32,7 @@ export const it: Translations = {
     software: "Software",
     meovies: "Meovies",
     ducktor: "Ducktor",
+    support: "Sostieni celticbytes",
   },
   skip: {
     target: "Vai al contenuto principale",
@@ -486,11 +489,39 @@ export const it: Translations = {
     linkedIn: "Trovatemi su LinkedIn",
     opensInNewTab: "Si apre in una nuova scheda",
   },
+  support: {
+    title: "Sostienici",
+    intro:
+      "I progetti celticbytes sono gratuiti, e mantenerli gratuiti e aggiornati richiede un lavoro vero. Se ti sono utili, una contribuzione volontaria ci aiuta a coprire i costi di sviluppo e manutenzione.",
+    voluntary:
+      "Le contribuzioni sono totalmente volontarie e ci aiutano a sviluppare e mantenere questi progetti. Non sbloccano funzioni, premi né alcun vantaggio: tutte le applicazioni resteranno gratuite per tutti, esattamente come oggi.",
+    warning:
+      "Questa pagina è in costruzione: al momento non è possibile contribuire.",
+    previewNotice:
+      "I pagamenti non sono ancora attivi: l'importo e il metodo qui sotto sono solo un'anteprima di come funzionerà la contribuzione.",
+    amountsTitle: "Scegli un importo",
+    otherAmount: "Altro importo",
+    customAmountLabel: "Il tuo importo",
+    customHint:
+      "Minimo 2 EUR. Puoi usare la virgola o il punto come separatore decimale.",
+    customError:
+      "Inserisci un importo di almeno 2 EUR, con al massimo due decimali.",
+    methodsTitle: "Metodo di pagamento",
+    methods: {
+      card: "Carta",
+      paypal: "PayPal",
+      transfer: "Bonifico bancario",
+    },
+    contribute: "Contribuisci",
+    ctaStatus:
+      "Solo un'anteprima: scegliere un importo o un metodo non addebita mai nulla e non apre alcuna pagina di pagamento.",
+  },
   footer: {
     copyright: "© 2026 celticbytes. Tutti i diritti riservati.",
     about: "Chi sono",
     faq: "FAQ",
     contact: "Contatto",
+    support: "Sostienici",
   },
   theme: {
     toggleToLight: "Passa al tema chiaro",

@@ -21,6 +21,8 @@ export const es: Translations = {
         "System Resources es un plugin gratuito y de código abierto para Opencode que muestra en tiempo real las lecturas de CPU, RAM, swap y GPU en la terminal.",
       cbSkills:
         "Skills de código abierto para desarrollar software y dos agentes para OpenCode V2 que separan la planificación de la implementación.",
+      support:
+        "Apoya celticbytes con una contribución voluntaria: ayuda a desarrollar y mantener aplicaciones y herramientas gratuitas. Las contribuciones no desbloquean funciones ni ventajas.",
     },
   },
   nav: {
@@ -30,6 +32,7 @@ export const es: Translations = {
     software: "Software",
     meovies: "Meovies",
     ducktor: "Ducktor",
+    support: "Apoyar a celticbytes",
   },
   skip: {
     target: "Saltar al contenido principal",
@@ -486,11 +489,39 @@ export const es: Translations = {
     linkedIn: "Encuéntrame en LinkedIn",
     opensInNewTab: "Se abre en una pestaña nueva",
   },
+  support: {
+    title: "Apoyo",
+    intro:
+      "Los proyectos de celticbytes son gratuitos, y mantenerlos gratuitos y al día requiere un trabajo real. Si te resultan útiles, una contribución voluntaria nos ayuda a cubrir los costes de desarrollo y mantenimiento.",
+    voluntary:
+      "Las contribuciones son totalmente voluntarias y nos ayudan a desarrollar y mantener estos proyectos. No desbloquean funciones, recompensas ni ningún tipo de ventaja: todas las aplicaciones seguirán siendo gratuitas para todo el mundo, tal y como son hoy.",
+    warning:
+      "Esta página está en construcción: todavía no se puede contribuir.",
+    previewNotice:
+      "Todavía no se pueden realizar pagos: el importe y el método de abajo son solo una vista previa de cómo funcionará la contribución.",
+    amountsTitle: "Elige un importe",
+    otherAmount: "Otro importe",
+    customAmountLabel: "Tu importe",
+    customHint:
+      "Mínimo 2 EUR. Puedes usar coma o punto como separador decimal.",
+    customError:
+      "Escribe un importe de al menos 2 EUR, con hasta dos decimales.",
+    methodsTitle: "Método de pago",
+    methods: {
+      card: "Tarjeta",
+      paypal: "PayPal",
+      transfer: "Transferencia bancaria",
+    },
+    contribute: "Aportar",
+    ctaStatus:
+      "Solo una vista previa: elegir un importe o un método nunca cobra nada ni abre ninguna página de pago.",
+  },
   footer: {
     copyright: "© 2026 celticbytes. Todos los derechos reservados.",
     about: "Sobre mí",
     faq: "Preguntas frecuentes",
     contact: "Contacto",
+    support: "Apoyo",
   },
   theme: {
     toggleToLight: "Cambiar al tema claro",

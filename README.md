@@ -72,6 +72,36 @@ and [Playwright Test](https://playwright.dev/docs/running-tests).
   each route's own content.
 - The Contact page links to the public LinkedIn profile while the site's own
   contact functionality is pending.
+- The Support page ([src/pages/support.astro](src/pages/support.astro)) is
+  the shared place for voluntary contributions to every celticbytes app and
+  website; no payment is live yet. It renders a compact preview panel in
+  place of a checkout: an amount radio group with the presets 2, 5, 10, 20,
+  50 and 100 EUR (5 is the suggested default), an "other" option that
+  reveals a local-only free amount input (2 EUR minimum, decimal comma or
+  point, validated only as a preview) and a payment-method group — card,
+  PayPal and bank transfer, with no initial selection. The methods are
+  preview names only: the page has no form, no checkout link, no processor
+  branding, no bank details and no way to pay; the shared construction
+  ribbon (same `DevelopmentRibbon` as the Meovies notice) states that the
+  page is under construction and a single natively disabled CTA closes the
+  panel. Preset labels format with `Intl.NumberFormat` (EUR, no fractional
+  digits) in the active language. The shared header also links to the page
+  from every route with an icon-only heart (accessible name `nav.support`,
+  fixed 44x44 px target, accent-ink icon, inherited focus ring), so
+  /support stays discoverable and reachable — including on mobile — while
+  contributions stay preview-only; browser tests cover its keyboard order,
+  Enter navigation, radio and custom-input behavior, the disabled CTA, the
+  no-JavaScript smoke, the 320 px hit target and localization. Future
+  integration: the radio values are the seam — presets carry their exact
+  EUR value, the custom input carries the free text and the methods use the
+  stable values `card`, `paypal` and `transfer` — and whatever processor is
+  chosen must honor both the exact amount and the selected method (do not
+  assume one generic URL can carry them: hosted-link query parameters, like
+  Stripe Payment Links', cannot pass an arbitrary amount or method) and
+  must validate the amount again server-side or at the provider before
+  accepting money. Never commit secrets or account identifiers.
+  Contributions are voluntary and unlock no features or perks; the page
+  never promises payment availability, timing or taxes.
 - The [cb-skills](src/pages/cb-skills.astro) page documents two kinds of
   content: Agent Skills for software development — client-agnostic folders
   built around a `SKILL.md` file, installed with the `npx skills add`
@@ -240,9 +270,18 @@ contained at 320 px, the
 72 px card logo unchanged), and its Spanish
 translation pass with the strong leaves surviving the reload), the contact
 page's LinkedIn channel
-(the external request is intercepted so no availability is claimed) and
-footer layout with short, empty and long content. Extend these tests when
-changing the corresponding behavior.
+(the external request is intercepted so no availability is claimed), the
+support page (keyboard journey from the footer, construction ribbon, amount
+presets with the suggested default and the custom "other" amount, the three
+preview methods with no initial selection, custom-input visibility and
+validation, the single disabled CTA with no form or payment link, skip-link
+and radio keyboard order, the no-JavaScript smoke with arbitrary query
+input, the Spanish pass with persistence and the 320 px layout in both
+themes), the header heart link to it (accessible name,
+About → heart → theme tab order, Enter navigation, 44 px target and hit
+test at 320 px, focus ring and icon contrast in both themes, Spanish name
+persistence) and footer layout with short, empty and long content.
+Extend these tests when changing the corresponding behavior.
 [scripts/check-docs.mjs](scripts/check-docs.mjs) checks that all npm scripts are
 documented, cited scripts exist and local Markdown link targets in this README
 and [AGENTS.md](AGENTS.md) exist. It does not verify external URLs or the meaning

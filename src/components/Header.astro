@@ -89,6 +89,59 @@ import { i18n } from "../i18n";
       </a>
     </nav>
     <div class="site-header__actions">
+      <!-- Support discovery link: an icon-only native anchor with a
+           localized accessible name (nav.support), so /support is reachable
+           and announced from every page — including mobile — even while
+           every donation option on the page is inactive. The heart is a
+           decorative inline SVG (aria-hidden, focusable="false"); the
+           anchor carries the name, so no text marker touches the icon. -->
+      <a
+        class="site-header__support"
+        href="/support"
+        aria-label={i18n.nav.support}
+        data-i18n-aria-label="nav.support"
+      >
+        <!--
+          Heart icon from the Lucide icon set.
+
+          Icon source, vendored from:
+          https://raw.githubusercontent.com/lucide-icons/lucide/main/icons/heart.svg
+          (the upstream shape is preserved; it is inlined in the header
+          instead of shipped as a separate asset, and the 24-unit viewBox
+          keeps a safe inset around the stroked path)
+
+          ISC License
+
+          Copyright (c) 2026 Lucide Icons and Contributors
+
+          Permission to use, copy, modify, and/or distribute this software for any
+          purpose with or without fee is hereby granted, provided that the above
+          copyright notice and this permission notice appear in all copies.
+
+          THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+          WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+          MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+          ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+          WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+          ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+          OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+        -->
+        <svg
+          class="site-header__support-icon"
+          viewBox="0 0 24 24"
+          width="20"
+          height="20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+        </svg>
+      </a>
       <ThemeToggle />
       <LanguageSwitcher />
     </div>
@@ -161,6 +214,46 @@ import { i18n } from "../i18n";
     display: flex;
     align-items: center;
     gap: 0.75rem;
+  }
+
+  // The support discovery link: a pill sibling of the theme/language
+  // buttons with a fixed 44x44 px hit area (WCAG 2.5.5 target size), even
+  // though the heart itself is 20 px. The accent-ink stroke keeps the
+  // icon readable on both themes (>= 3:1 against the page background);
+  // the focus ring is the global :focus-visible outline inherited from
+  // the theme tokens. Normal flex flow: DOM order is the visual order and
+  // the <= 640 px wrapping of the actions row stays untouched.
+  .site-header__support {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    min-width: 44px;
+    min-height: 44px;
+    border: 1px solid var(--color-line);
+    border-radius: 999px;
+    background-color: transparent;
+    color: var(--color-accent-ink);
+    text-decoration: none;
+    transition:
+      border-color 0.15s ease,
+      background-color 0.15s ease;
+
+    // Clear hover in both themes: the shared accent border tint plus a
+    // soft accent wash inside the pill.
+    &:hover {
+      border-color: color-mix(in srgb, var(--color-accent) 60%, transparent);
+      background-color: color-mix(
+        in srgb,
+        var(--color-accent) 12%,
+        transparent
+      );
+    }
+  }
+
+  .site-header__support-icon {
+    display: block;
+    flex: none;
   }
 
   .site-nav {

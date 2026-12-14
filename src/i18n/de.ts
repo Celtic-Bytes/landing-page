@@ -21,6 +21,8 @@ export const de: Translations = {
         "System Resources ist ein kostenloses Open-Source-Plugin für Opencode, das live CPU-, RAM-, Swap- und GPU-Werte im Terminal anzeigt.",
       cbSkills:
         "Kostenlose, quelloffene Agent Skills für die Softwareentwicklung und zwei abgestimmte Opencode V2 Agenten, die Planung und Umsetzung trennen.",
+      support:
+        "Unterstütze celticbytes mit einem freiwilligen Beitrag: hilf mit, kostenlose Anwendungen und Werkzeuge zu entwickeln und zu warten. Beiträge schalten keine Funktionen oder Vorteile frei.",
     },
   },
   nav: {
@@ -30,6 +32,7 @@ export const de: Translations = {
     software: "Software",
     meovies: "Meovies",
     ducktor: "Ducktor",
+    support: "Celticbytes unterstützen",
   },
   skip: {
     target: "Zum Hauptinhalt springen",
@@ -489,11 +492,38 @@ export const de: Translations = {
     linkedIn: "Findet mich auf LinkedIn",
     opensInNewTab: "Öffnet in einem neuen Tab",
   },
+  support: {
+    title: "Unterstützung",
+    intro:
+      "Die Projekte von celticbytes sind kostenlos, und für ihre Entwicklung und Wartung braucht es echte Arbeit. Wenn sie dir nützlich sind, hilft ein freiwilliger Beitrag, diese Kosten zu decken.",
+    voluntary:
+      "Beiträge sind völlig freiwillig und helfen uns bei der Entwicklung und Wartung dieser Projekte. Sie schalten keine Funktionen, keine Prämien und keine Vorteile frei: Alle Anwendungen bleiben für alle kostenlos, genau wie heute.",
+    warning: "Diese Seite ist im Aufbau — derzeit sind keine Beiträge möglich.",
+    previewNotice:
+      "Zahlungen sind noch nicht aktiviert: Der Betrag und die Methode unten sind nur eine Vorschau des künftigen Beitragsablaufs.",
+    amountsTitle: "Wähle einen Betrag",
+    otherAmount: "Anderer Betrag",
+    customAmountLabel: "Dein Betrag",
+    customHint:
+      "Mindestens 2 EUR. Du kannst Komma oder Punkt als Dezimaltrennzeichen verwenden.",
+    customError:
+      "Gib einen Betrag von mindestens 2 EUR an, mit höchstens zwei Nachkommastellen.",
+    methodsTitle: "Zahlungsmethode",
+    methods: {
+      card: "Karte",
+      paypal: "PayPal",
+      transfer: "Banküberweisung",
+    },
+    contribute: "Beitragen",
+    ctaStatus:
+      "Nur eine Vorschau: Einen Betrag oder eine Methode auszuwählen lädt nichts ab und öffnet keine Zahlungsseite.",
+  },
   footer: {
     copyright: "© 2026 celticbytes. Alle Rechte vorbehalten.",
     about: "Über mich",
     faq: "FAQ",
     contact: "Kontakt",
+    support: "Unterstützung",
   },
   theme: {
     toggleToLight: "Zum hellen Modus wechseln",

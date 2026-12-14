@@ -21,6 +21,8 @@ export const fr: Translations = {
         "System Resources est un plugin Opencode gratuit et open source qui affiche en temps réel les lectures CPU, RAM, swap et GPU dans le terminal.",
       cbSkills:
         "Des Agent Skills libres et gratuits pour le développement logiciel, plus deux agents Opencode V2 qui séparent la planification de l'implémentation.",
+      support:
+        "Soutenez celticbytes par une contribution volontaire : aidez à développer et à maintenir des applications et des outils gratuits. Les contributions ne débloquent aucune fonctionnalité ni aucun avantage.",
     },
   },
   nav: {
@@ -30,6 +32,7 @@ export const fr: Translations = {
     software: "Logiciels",
     meovies: "Meovies",
     ducktor: "Ducktor",
+    support: "Soutenir celticbytes",
   },
   skip: {
     target: "Aller au contenu principal",
@@ -487,11 +490,39 @@ export const fr: Translations = {
     linkedIn: "Retrouvez-moi sur LinkedIn",
     opensInNewTab: "S'ouvre dans un nouvel onglet",
   },
+  support: {
+    title: "Soutien",
+    intro:
+      "Les projets celticbytes sont gratuits, et les maintenir gratuits et à jour demande un vrai travail. S'ils vous sont utiles, une contribution volontaire nous aide à couvrir les coûts de développement et de maintenance.",
+    voluntary:
+      "Les contributions sont entièrement volontaires et nous aident à développer et à maintenir ces projets. Elles ne débloquent aucune fonctionnalité, aucune récompense ni aucun avantage : toutes les applications resteront gratuites pour tout le monde, exactement comme aujourd'hui.",
+    warning:
+      "Cette page est en construction : aucune contribution n'est encore possible.",
+    previewNotice:
+      "Les paiements ne sont pas encore actifs : le montant et le mode de paiement ci-dessous ne sont qu'un aperçu du futur processus de contribution.",
+    amountsTitle: "Choisissez un montant",
+    otherAmount: "Autre montant",
+    customAmountLabel: "Votre montant",
+    customHint:
+      "Minimum 2 EUR. Vous pouvez utiliser la virgule ou le point comme séparateur décimal.",
+    customError:
+      "Saisissez un montant d'au moins 2 EUR, avec au plus deux décimales.",
+    methodsTitle: "Mode de paiement",
+    methods: {
+      card: "Carte",
+      paypal: "PayPal",
+      transfer: "Virement bancaire",
+    },
+    contribute: "Contribuer",
+    ctaStatus:
+      "Aperçu uniquement : choisir un montant ou un mode de paiement ne débite jamais rien et n'ouvre aucune page de paiement.",
+  },
   footer: {
     copyright: "© 2026 celticbytes. Tous droits réservés.",
     about: "À propos de moi",
     faq: "FAQ",
     contact: "Contact",
+    support: "Soutien",
   },
   theme: {
     toggleToLight: "Passer au thème clair",

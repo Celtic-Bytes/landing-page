@@ -23,6 +23,7 @@ export interface Translations {
       openaiUse: string;
       systemResources: string;
       cbSkills: string;
+      support: string;
     };
   };
   nav: {
@@ -32,6 +33,12 @@ export interface Translations {
     software: string;
     meovies: string;
     ducktor: string;
+    /**
+     * Accessible label of the icon-only heart link in the shared header:
+     * it must name the destination's purpose so the link works without a
+     * visible text label (WCAG 4.1.2 / 2.4.6).
+     */
+    support: string;
   };
   /** Bypass blocks (WCAG 2.4.1): the link that skips past the header. */
   skip: {
@@ -479,11 +486,77 @@ export interface Translations {
     /** Screen-reader-only note that the LinkedIn link opens in a new tab. */
     opensInNewTab: string;
   };
+  /**
+   * Support page (/support): voluntary contributions shared by every
+   * celticbytes app and website. No payment is live yet: the page lets
+   * visitors preview an amount and a payment method, and the single CTA
+   * stays disabled. The copy states the voluntary nature, the preview-only
+   * state and the absence of benefits, and never promises payment
+   * methods, availability, timing or taxes. The preset amounts and the
+   * three method labels are the seam a future integration must honor
+   * (exact amount + selected method, re-validated before accepting money);
+   * see the README.
+   */
+  support: {
+    /** Page title: the page H1 and the browser title. */
+    title: string;
+    /** Introduction paragraph below the H1. */
+    intro: string;
+    /** Voluntary/no-benefits statement under the introduction. */
+    voluntary: string;
+    /**
+     * Standalone construction warning (DevelopmentRibbon), rendered while
+     * contributions cannot be made yet: it must say the page is under
+     * construction and contributions cannot be made yet.
+     */
+    warning: string;
+    /**
+     * Static notice rendered before the choices: payments are not enabled
+     * yet, so the amount and method choices are only a preview. It carries
+     * no placeholder copy and no money details.
+     */
+    previewNotice: string;
+    /** Legend (accessible group name) of the amount radio group. */
+    amountsTitle: string;
+    /** Label of the "other" amount radio, which reveals the custom input. */
+    otherAmount: string;
+    /** Visible label of the custom amount input. */
+    customAmountLabel: string;
+    /**
+     * Hint under the custom amount input: the minimum amount and the
+     * accepted decimal separators. The currency stays the invariant EUR.
+     */
+    customHint: string;
+    /**
+     * Error shown for an invalid custom amount (blank, nonnumeric,
+     * exponent notation, below the minimum or more than two fractional
+     * digits); linked to the input through aria-describedby and
+     * aria-invalid, and announced politely (aria-live on a mounted
+     * element, no status role) when it appears on blur.
+     */
+    customError: string;
+    /** Legend (accessible group name) of the payment-method radio group. */
+    methodsTitle: string;
+    /**
+     * Payment-method labels: card, PayPal and bank transfer. Preview names
+     * only — they name no processor brand and imply no confirmed
+     * availability.
+     */
+    methods: { card: string; paypal: string; transfer: string };
+    /** Label of the single contribution CTA, which stays disabled. */
+    contribute: string;
+    /**
+     * Status near the CTA: the choices are a preview only — nothing is
+     * charged and nothing navigates.
+     */
+    ctaStatus: string;
+  };
   footer: {
     copyright: string;
     about: string;
     faq: string;
     contact: string;
+    support: string;
   };
   theme: {
     /** Accessible label of the toggle while in dark mode. */
