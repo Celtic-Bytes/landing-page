@@ -15,6 +15,15 @@ import { type ProductId } from "../src/lib/products";
 
 const translations: Record<Language, Translations> = { en, es, fr, it, de };
 
+// Independent literals for the tracked internal support entry. Hardcoded
+// here — deliberately never imported from src/lib/support.ts — so a
+// regression in the shared constant fails these tests instead of silently
+// following the code under test. The header heart and the footer link both
+// navigate to this exact href.
+const TRACKED_SUPPORT_HREF = "/support?client_reference_id=landing_celticbytes";
+const TRACKED_SUPPORT_QUERY = "?client_reference_id=landing_celticbytes";
+const TRACKED_SUPPORT_SOURCE = "landing_celticbytes";
+
 // The invariant displayed brand of the cb-skills product: the same exact
 // string on the home card, its carousel dot, the Software menu entry, the
 // page H1 and — through it — the browser title, in every language. The
@@ -5108,7 +5117,10 @@ test("about page is reachable by keyboard and shows the biography with its portr
   await expect(footerLinks.nth(0)).toHaveAttribute("href", "/faq");
   await expect(footerLinks.nth(1)).toHaveAttribute("href", "/about");
   await expect(footerLinks.nth(2)).toHaveAttribute("href", "/contact");
-  await expect(footerLinks.nth(3)).toHaveAttribute("href", "/support");
+  await expect(footerLinks.nth(3)).toHaveAttribute(
+    "href",
+    TRACKED_SUPPORT_HREF,
+  );
 
   // Closing prompt and the centered CTA journey to /contact.
   await expect(page.locator(".content-page__prompt")).toHaveText(
@@ -5407,14 +5419,18 @@ for (const content of ["short", "empty", "long"]) {
 
 // ---------------------------------------------------------------------------
 // Support page (/support): the voluntary-contribution preview shared by
-// every celticbytes app and website. No payment is live: the page renders
-// the construction ribbon, an amount group (presets 2–100 EUR with 5 as the
-// suggested default, plus the custom "other" amount), a payment-method group
-// (card, PayPal, bank transfer — preview names, no initial selection) and a
-// single natively disabled CTA. There is no form, no anchor and no payment
-// path with or without JavaScript, and arbitrary query input changes
-// nothing. The Spanish pass checks the localized copy, the currency-
-// formatted labels, persistence and the 320 px layout in both themes.
+// every celticbytes app and website (default build). No payment is live:
+// the page renders the construction ribbon, an amount group (presets 2–100
+// EUR with 5 as the suggested default, plus the custom "other" amount), a
+// payment-method group (card, PayPal, bank transfer — preview names, no
+// initial selection) and a single natively disabled CTA. There is no form,
+// no anchor and no payment path with or without JavaScript, and arbitrary
+// query input — including a valid attribution source — changes nothing.
+// The header heart and the footer link carry the tracked internal href
+// (the independent literals at the top of this file). The Spanish pass
+// checks the localized copy, the currency-formatted labels, persistence
+// and the 320 px layout in both themes. The opt-in "configured Stripe
+// checkout" tests below cover the hosted-checkout build instead.
 // ---------------------------------------------------------------------------
 
 /**
@@ -5532,13 +5548,19 @@ test("support page: footer keyboard journey, amount and method preview and skip-
   await page.goto("/");
 
   // The footer carries the localized Support link after Contact, and the
-  // keyboard follows it to the new route (focus + Enter, like the Meovies
-  // card journey).
-  const footerSupport = page.locator(".site-footer a[href='/support']");
+  // keyboard follows it to the tracked support URL (focus + Enter, like
+  // the Meovies card journey).
+  const footerSupport = page.locator(
+    `.site-footer a[href='${TRACKED_SUPPORT_HREF}']`,
+  );
   await expect(footerSupport).toHaveText(en.footer.support);
   await footerSupport.focus();
   await footerSupport.press("Enter");
-  await page.waitForURL(/\/support\/?$/);
+  await page.waitForURL(/\/support\/?(\?.*)?$/);
+  expect(
+    new URL(page.url()).search,
+    "the footer link carries the tracked source",
+  ).toBe(TRACKED_SUPPORT_QUERY);
 
   // The page introduces itself with its own H1 and the live metadata
   // matches the dictionary.
@@ -5735,9 +5757,9 @@ test("support page: Spanish localization persists and holds at 320 px in both th
     "content",
     es.meta.pageDescriptions.support,
   );
-  await expect(page.locator(".site-footer a[href='/support']")).toHaveText(
-    es.footer.support,
-  );
+  await expect(
+    page.locator(`.site-footer a[href='${TRACKED_SUPPORT_HREF}']`),
+  ).toHaveText(es.footer.support);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     es.support.title,
   );
@@ -5806,7 +5828,7 @@ test("support page: Spanish localization persists and holds at 320 px in both th
     exact: true,
   });
   await expect(heartEs).toHaveCount(1);
-  await expect(heartEs).toHaveAttribute("href", "/support");
+  await expect(heartEs).toHaveAttribute("href", TRACKED_SUPPORT_HREF);
   await expect(heartEs.locator("svg")).toHaveCount(1);
   await expect(heartEs.locator("svg")).toHaveAttribute("aria-hidden", "true");
 
@@ -6048,21 +6070,45 @@ test("support page: no payment path with JavaScript disabled or query input", as
   await context.close();
 });
 
+test("support page: a valid source with fake checkout query input never unlocks the preview build", async ({
+  page,
+}) => {
+  // JavaScript enabled and a valid attribution source in the URL, together
+  // with fake checkout/amount/method parameters: the default build has no
+  // payment configuration, so the page must stay the disabled preview —
+  // the source only attributes a contribution, it never activates one.
+  await page.goto(
+    "/support?client_reference_id=External_App-42&amount=100000&method=card&cta=https://example.com/checkout",
+  );
+  await expect(page.locator("main .development-ribbon")).toHaveCount(1);
+  await expect(page.locator("main .support__notice")).toHaveCount(1);
+  await expect(page.locator("main a[href]")).toHaveCount(0);
+  await expect(page.locator("form")).toHaveCount(0);
+  await expect(page.locator("main button.support__cta[disabled]")).toHaveCount(
+    1,
+  );
+  // The suggested preset stays selected and no checkout element exists.
+  await expect(
+    page.locator('input[name="support-amount"][value="5"]'),
+  ).toBeChecked();
+  await expect(page.locator("[data-support-checkout]")).toHaveCount(0);
+});
+
 test("support page: header heart link reaches /support from anywhere", async ({
   page,
 }) => {
   await page.goto("/");
 
   // One icon-only header link, named by nav.support: a native anchor to
-  // /support whose accessible name is the aria-label (no visible text),
-  // with the decorative heart hidden from the accessibility tree and out
-  // of the tab order. No text marker sits on the icon.
+  // the tracked support href whose accessible name is the aria-label (no
+  // visible text), with the decorative heart hidden from the accessibility
+  // tree and out of the tab order. No text marker sits on the icon.
   const heart = page.locator(".site-header").getByRole("link", {
     name: en.nav.support,
     exact: true,
   });
   await expect(heart).toHaveCount(1);
-  await expect(heart).toHaveAttribute("href", "/support");
+  await expect(heart).toHaveAttribute("href", TRACKED_SUPPORT_HREF);
   await expect(heart).toHaveAttribute("data-i18n-aria-label", "nav.support");
   await expect(heart).not.toHaveAttribute("data-i18n");
   await expect(heart.locator("svg")).toHaveCount(1);
@@ -6087,13 +6133,17 @@ test("support page: header heart link reaches /support from anywhere", async ({
   await page.keyboard.press("Tab");
   await expect(page.locator(".theme-toggle__btn")).toBeFocused();
 
-  // Enter on the focused heart navigates to /support with plain anchor
-  // behavior; Shift+Tab returns focus so the same key press is exercised
-  // from the heart itself.
+  // Enter on the focused heart navigates to the tracked support URL with
+  // plain anchor behavior; Shift+Tab returns focus so the same key press
+  // is exercised from the heart itself.
   await page.keyboard.press("Shift+Tab");
   await expect(heart).toBeFocused();
   await page.keyboard.press("Enter");
-  await page.waitForURL(/\/support\/?$/);
+  await page.waitForURL(/\/support\/?(\?.*)?$/);
+  expect(
+    new URL(page.url()).search,
+    "the heart link carries the tracked source",
+  ).toBe(TRACKED_SUPPORT_QUERY);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     en.support.title,
   );
@@ -6191,6 +6241,318 @@ test("support page: header heart link reaches /support from anywhere", async ({
   ).toBeGreaterThanOrEqual(3);
   expect(light.color, "the icon ink follows the theme").not.toBe(dark.color);
   expect(light.outlineStyle).not.toBe("none");
+});
+
+// ---------------------------------------------------------------------------
+// Configured Stripe checkout (opt-in — grep "configured Stripe checkout"):
+// skipped by default; build with the synthetic fixture, then run the grep
+// subset (the same Playwright webServer serves that build; nothing here
+// mocks the build configuration, and the external-navigation test
+// intercepts the synthetic Stripe origin, so no real traffic ever leaves
+// the machine):
+//
+//   STRIPE_SUPPORT_PAYMENT_LINK=https://buy.stripe.com/test_synthetic npm run build
+//   STRIPE_SUPPORT_PAYMENT_LINK=https://buy.stripe.com/test_synthetic npm run test:e2e -- --grep 'configured Stripe checkout'
+//
+// The fail-closed test additionally runs against the exact invalid
+// fixture "https://buy.stripe.com/test_synthetic?" (trailing "?" — a bare
+// URL shape the validator must reject). The gates below compare the
+// environment to the fixtures directly, never through the production
+// validator, so a validator regression cannot silently skip it.
+// ---------------------------------------------------------------------------
+
+const SYNTHETIC_STRIPE_PAYMENT_LINK = "https://buy.stripe.com/test_synthetic";
+const SYNTHETIC_INVALID_STRIPE_PAYMENT_LINK =
+  "https://buy.stripe.com/test_synthetic?";
+const configuredCheckoutEnv = process.env.STRIPE_SUPPORT_PAYMENT_LINK;
+const isConfiguredStripeBuild =
+  configuredCheckoutEnv === SYNTHETIC_STRIPE_PAYMENT_LINK;
+const isInvalidConfiguredBuild =
+  configuredCheckoutEnv === SYNTHETIC_INVALID_STRIPE_PAYMENT_LINK;
+
+test.describe("configured Stripe checkout", () => {
+  test.skip(
+    !isConfiguredStripeBuild,
+    "opt-in: build with STRIPE_SUPPORT_PAYMENT_LINK=" +
+      SYNTHETIC_STRIPE_PAYMENT_LINK +
+      " first (see the README support section)",
+  );
+
+  test("forwards a valid external source verbatim and never any other query input", async ({
+    page,
+  }) => {
+    // Any uncaught exception fails the run here: the configured page must
+    // stay free of runtime failures.
+    const pageErrors: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(String(error)));
+
+    await page.goto(
+      "/support?client_reference_id=External_App-42&amount=100000&method=card&redirect_url=https://example.com/checkout",
+    );
+
+    // The checkout link is armed with exactly the configured base plus the
+    // source (case preserved): the fake amount/method/redirect query never
+    // reaches it.
+    const link = page.locator("[data-support-checkout-link]");
+    await expect(link).toHaveAttribute(
+      "href",
+      `${SYNTHETIC_STRIPE_PAYMENT_LINK}?client_reference_id=External_App-42`,
+    );
+    // One same-tab link whose accessible name comes from its visible text.
+    await expect(
+      page.getByRole("link", { name: en.support.contribute, exact: true }),
+    ).toHaveCount(1);
+    await expect(link).toHaveText(en.support.contribute);
+    await expect(link).toHaveAttribute("referrerpolicy", "no-referrer");
+    // The link keeps the shared pill's 44 px touch target.
+    expect(
+      (await link.boundingBox())!.height,
+      "the checkout link keeps its 44 px target",
+    ).toBeGreaterThanOrEqual(44);
+
+    // No simulated preview anywhere: no ribbon, no preview notice, no
+    // inputs, no form — and the fallback is gone once the link is armed.
+    await expect(page.locator("main .development-ribbon")).toHaveCount(0);
+    await expect(page.locator("main .support__notice")).toHaveCount(0);
+    await expect(page.locator("main input")).toHaveCount(0);
+    await expect(page.locator("form")).toHaveCount(0);
+    await expect(page.locator("[data-support-checkout-fallback]")).toBeHidden();
+    expect(pageErrors, "no runtime failures on the configured page").toEqual(
+      [],
+    );
+  });
+
+  test("accepts a 200-character source at the documented limit", async ({
+    page,
+  }) => {
+    const longSource = "Landing_App_200".padEnd(200, "x");
+    await page.goto(`/support?client_reference_id=${longSource}`);
+    await expect(page.locator("[data-support-checkout-link]")).toHaveAttribute(
+      "href",
+      `${SYNTHETIC_STRIPE_PAYMENT_LINK}?client_reference_id=${longSource}`,
+    );
+  });
+
+  test("the internal landing entry arms the tracked reference via keyboard", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    // Both entry links carry the tracked href (the same independent
+    // literal the default-build tests assert).
+    await expect(page.locator(".site-header__support")).toHaveAttribute(
+      "href",
+      TRACKED_SUPPORT_HREF,
+    );
+    await expect(
+      page.locator(`.site-footer a[href='${TRACKED_SUPPORT_HREF}']`),
+    ).toHaveCount(1);
+
+    // Keyboard entry: focus the heart and press Enter — the real anchor
+    // navigation lands on the tracked URL ...
+    const heart = page.locator(".site-header__support");
+    await heart.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForURL(/\/support\/?(\?.*)?$/);
+    // ... with the internal reference intact ...
+    expect(new URL(page.url()).search).toBe(TRACKED_SUPPORT_QUERY);
+    // ... and the configured checkout link arms with that reference: one
+    // of the two entry links provably goes to the configured target.
+    await expect(page.locator("[data-support-checkout-link]")).toHaveAttribute(
+      "href",
+      `${SYNTHETIC_STRIPE_PAYMENT_LINK}?client_reference_id=${TRACKED_SUPPORT_SOURCE}`,
+    );
+  });
+
+  test("missing, blank, invalid, duplicate, oversized and encoded sources are omitted", async ({
+    page,
+  }) => {
+    const link = page.locator("[data-support-checkout-link]");
+    const cases: Array<[string, string]> = [
+      ["blank", "/support?client_reference_id="],
+      ["encoded whitespace", "/support?client_reference_id=app%20one"],
+      ["encoded newline", "/support?client_reference_id=app%0Aone"],
+      ["plus decodes to whitespace", "/support?client_reference_id=app+one"],
+      ["invalid character", "/support?client_reference_id=app!one"],
+      [
+        "duplicate",
+        "/support?client_reference_id=app_1&client_reference_id=app_2",
+      ],
+      ["201 characters", `/support?client_reference_id=${"a".repeat(201)}`],
+      [
+        "invalid character after a valid one",
+        "/support?client_reference_id=app.one",
+      ],
+    ];
+    for (const [label, url] of cases) {
+      await page.goto(url);
+      // Invalid sources are omitted, not guessed or truncated: the link
+      // stays the bare configured base (the checkout itself remains
+      // offered — attribution is best effort).
+      await expect(
+        link,
+        `${label}: the source must be omitted`,
+      ).toHaveAttribute("href", SYNTHETIC_STRIPE_PAYMENT_LINK);
+    }
+
+    // A later direct visit does not reuse the previous source: nothing is
+    // stored anywhere, so the plain route arms the bare base again.
+    await page.goto("/support?client_reference_id=External_App-42");
+    await expect(link).toHaveAttribute(
+      "href",
+      `${SYNTHETIC_STRIPE_PAYMENT_LINK}?client_reference_id=External_App-42`,
+    );
+    await page.goto("/support");
+    await expect(
+      link,
+      "the previous source must not be reused",
+    ).toHaveAttribute("href", SYNTHETIC_STRIPE_PAYMENT_LINK);
+  });
+
+  test("keyboard activation opens the synthetic checkout URL (intercepted — no real Stripe traffic)", async ({
+    page,
+  }) => {
+    // Intercept the synthetic Stripe origin before any navigation: the
+    // test asserts the real request URL and fulfills it locally, so no
+    // request ever reaches a real Stripe host.
+    const requestedUrls: string[] = [];
+    await page.route(
+      (url) => url.hostname === "buy.stripe.com",
+      (route) => {
+        requestedUrls.push(route.request().url());
+        return route.fulfill({
+          status: 200,
+          contentType: "text/html; charset=utf-8",
+          body: "<!doctype html><html><head><title>synthetic checkout</title></head><body>synthetic checkout</body></html>",
+        });
+      },
+    );
+
+    await page.goto("/support?client_reference_id=External_App-42");
+    const link = page.locator("[data-support-checkout-link]");
+    const expectedUrl = `${SYNTHETIC_STRIPE_PAYMENT_LINK}?client_reference_id=External_App-42`;
+    await expect(link).toHaveAttribute("href", expectedUrl);
+
+    // Real keyboard activation of the focused link: the browser starts a
+    // same-tab navigation to the armed URL.
+    await link.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForURL(/buy\.stripe\.com/);
+
+    // Exactly one request, to exactly the armed URL: nothing else (amount,
+    // method, return URL, extra parameters) went with it.
+    expect(requestedUrls).toEqual([expectedUrl]);
+  });
+
+  test("the configured copy is localized and persists across the reload", async ({
+    page,
+  }) => {
+    await page.goto("/support?client_reference_id=External_App-42");
+    await expect(page.locator(".support__checkout-intro")).toHaveText(
+      en.support.checkoutIntro,
+    );
+
+    // Switch to Spanish through the switcher: the explanation and the CTA
+    // label follow the dictionary; the armed link keeps its href.
+    await page.locator(".lang-switcher__btn").click();
+    await page.locator('[data-lang="es"]').click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    await expect(page.locator(".support__checkout-intro")).toHaveText(
+      es.support.checkoutIntro,
+    );
+    await expect(page.locator("[data-support-checkout-link]")).toHaveText(
+      es.support.contribute,
+    );
+    await expect(page.locator("[data-support-checkout-link]")).toHaveAttribute(
+      "href",
+      `${SYNTHETIC_STRIPE_PAYMENT_LINK}?client_reference_id=External_App-42`,
+    );
+
+    // The choice persists on reload: Spanish copy and the armed link with
+    // the same source (the URL keeps its query across the reload).
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    await expect(page.locator(".support__checkout-intro")).toHaveText(
+      es.support.checkoutIntro,
+    );
+    await expect(page.locator("[data-support-checkout-link]")).toHaveAttribute(
+      "href",
+      `${SYNTHETIC_STRIPE_PAYMENT_LINK}?client_reference_id=External_App-42`,
+    );
+    await expect(page.locator("[data-support-checkout-fallback]")).toBeHidden();
+  });
+
+  test("a no-JavaScript context leaves no payment href and keeps the fallback readable", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    // Even with a valid source in the URL the static HTML never carries a
+    // payment href: the wrapper stays hidden and the link has no href.
+    await page.goto("/support?client_reference_id=External_App-42");
+    await expect(page.locator("[data-support-checkout]")).toBeHidden();
+    await expect(page.locator("[data-support-checkout-link]")).toHaveCount(1);
+    await expect(
+      page.locator("[data-support-checkout-link]"),
+    ).not.toHaveAttribute("href");
+    await expect(page.locator("main a[href]")).toHaveCount(0);
+    await expect(page.locator("form")).toHaveCount(0);
+    // The localized fallback is the visible, readable option.
+    const fallback = page.locator("[data-support-checkout-fallback]");
+    await expect(fallback).toBeVisible();
+    await expect(fallback).toHaveText(en.support.checkoutUnavailable);
+    await context.close();
+  });
+
+  test("the configured page holds at 320 px in both themes", async ({
+    page,
+  }) => {
+    await page.goto("/support?client_reference_id=External_App-42");
+    await page.setViewportSize({ width: 320, height: 800 });
+    const overflow = () =>
+      page.evaluate(
+        () =>
+          Math.max(
+            document.documentElement.scrollWidth,
+            document.body.scrollWidth,
+          ) - document.documentElement.clientWidth,
+      );
+    expect(
+      await overflow(),
+      "horizontal overflow on configured /support (dark)",
+    ).toBeLessThanOrEqual(0);
+    await page.locator(".theme-toggle__btn").click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    expect(
+      await overflow(),
+      "horizontal overflow on configured /support (light)",
+    ).toBeLessThanOrEqual(0);
+  });
+});
+
+test("configured Stripe checkout: an invalid configured link fails closed to the preview", async ({
+  page,
+}) => {
+  // Opt-in with the exact invalid fixture (see the section comment): the
+  // build must fall back to the preview exactly like an unconfigured one —
+  // even with a valid source in the URL.
+  test.skip(
+    !isInvalidConfiguredBuild,
+    "opt-in: build with STRIPE_SUPPORT_PAYMENT_LINK=" +
+      SYNTHETIC_INVALID_STRIPE_PAYMENT_LINK +
+      " first (see the README support section)",
+  );
+  await page.goto(
+    "/support?client_reference_id=landing_celticbytes&amount=100000",
+  );
+  await expect(page.locator("main .development-ribbon")).toHaveCount(1);
+  await expect(page.locator("main .support__notice")).toHaveCount(1);
+  await expect(page.locator("main a[href]")).toHaveCount(0);
+  await expect(page.locator("form")).toHaveCount(0);
+  await expect(page.locator("main button.support__cta[disabled]")).toHaveCount(
+    1,
+  );
+  await expect(page.locator("[data-support-checkout-link]")).toHaveCount(0);
 });
 
 // ---------------------------------------------------------------------------
@@ -6472,7 +6834,7 @@ test("header tooltips: touch taps toggle and navigate without stickiness", async
   // The heart tap still navigates, with no bubble on the new route.
   const heartBox = (await page.locator(".site-header__support").boundingBox())!;
   await tap(heartBox.x + heartBox.width / 2, heartBox.y + heartBox.height / 2);
-  await page.waitForURL(/\/support\/?$/);
+  await page.waitForURL(/\/support\/?(\?.*)?$/);
   expect(await tipVisible(page, "nav.support")).toBe(false);
   await expect(heartTip(page)).toBeHidden();
 });

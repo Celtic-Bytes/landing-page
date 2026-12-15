@@ -515,6 +515,10 @@ export const es: Translations = {
     contribute: "Aportar",
     ctaStatus:
       "Solo una vista previa: elegir un importe o un método nunca cobra nada ni abre ninguna página de pago.",
+    checkoutIntro:
+      "Elige el importe y el método de pago en una página segura. Este sitio web no recibe ni guarda tus datos de pago.",
+    checkoutUnavailable:
+      "Activa JavaScript y recarga la página para continuar al pago.",
   },
   footer: {
     copyright: "© 2026 celticbytes. Todos los derechos reservados.",

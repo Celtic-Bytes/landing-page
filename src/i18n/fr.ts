@@ -516,6 +516,10 @@ export const fr: Translations = {
     contribute: "Contribuer",
     ctaStatus:
       "Aperçu uniquement : choisir un montant ou un mode de paiement ne débite jamais rien et n'ouvre aucune page de paiement.",
+    checkoutIntro:
+      "Les contributions sont versées sur une page de paiement sécurisée et hébergée, où vous choisissez le montant et le moyen de paiement. Ce site web ne voit ni ne conserve jamais les données de votre paiement.",
+    checkoutUnavailable:
+      "Activez JavaScript et rechargez la page pour ouvrir la page de paiement sécurisée.",
   },
   footer: {
     copyright: "© 2026 celticbytes. Tous droits réservés.",

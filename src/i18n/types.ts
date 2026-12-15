@@ -488,14 +488,14 @@ export interface Translations {
   };
   /**
    * Support page (/support): voluntary contributions shared by every
-   * celticbytes app and website. No payment is live yet: the page lets
-   * visitors preview an amount and a payment method, and the single CTA
-   * stays disabled. The copy states the voluntary nature, the preview-only
-   * state and the absence of benefits, and never promises payment
-   * methods, availability, timing or taxes. The preset amounts and the
-   * three method labels are the seam a future integration must honor
-   * (exact amount + selected method, re-validated before accepting money);
-   * see the README.
+   * celticbytes app and website, with two build-time modes. Default (no
+   * valid `STRIPE_SUPPORT_PAYMENT_LINK`): preview only — the construction
+   * ribbon (`warning`), the preview notice, the amount/method groups and
+   * the disabled CTA (`contribute`, `ctaStatus`) render; see the README.
+   * Configured: the preview is not rendered — `checkoutIntro` explains
+   * the hosted payment page, `contribute` labels the checkout link, and
+   * `checkoutUnavailable` is the no-JavaScript fallback. The copy never
+   * promises payment methods, availability, timing or taxes.
    */
   support: {
     /** Page title: the page H1 and the browser title. */
@@ -543,13 +543,27 @@ export interface Translations {
      * availability.
      */
     methods: { card: string; paypal: string; transfer: string };
-    /** Label of the single contribution CTA, which stays disabled. */
+    /**
+     * Contribution CTA label: the disabled button in preview mode, the
+     * visible text (and accessible name) of the checkout link when
+     * configured.
+     */
     contribute: string;
     /**
-     * Status near the CTA: the choices are a preview only — nothing is
-     * charged and nothing navigates.
+     * Status near the CTA (preview mode only): nothing is charged and
+     * nothing navigates.
      */
     ctaStatus: string;
+    /**
+     * Configured mode only: the amount and the method are chosen on the
+     * provider's secure payment page. Names no processor brand.
+     */
+    checkoutIntro: string;
+    /**
+     * Configured mode only: the no-JavaScript fallback shown until the
+     * checkout link can be armed.
+     */
+    checkoutUnavailable: string;
   };
   footer: {
     copyright: string;

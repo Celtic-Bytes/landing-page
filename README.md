@@ -74,38 +74,56 @@ and [Playwright Test](https://playwright.dev/docs/running-tests).
   contact functionality is pending.
 - The Support page ([src/pages/support.astro](src/pages/support.astro)) is
   the shared place for voluntary contributions to every celticbytes app and
-  website; no payment is live yet. It renders a compact preview panel in
-  place of a checkout: an amount radio group with the presets 2, 5, 10, 20,
-  50 and 100 EUR (5 is the suggested default), an "other" option that
-  reveals a local-only free amount input (2 EUR minimum, decimal comma or
-  point, validated only as a preview) and a payment-method group — card,
-  PayPal and bank transfer, with no initial selection. The methods are
-  preview names only: the page has no form, no checkout link, no processor
-  branding, no bank details and no way to pay; the shared construction
-  ribbon (same `DevelopmentRibbon` as the Meovies notice) states that the
-  page is under construction and a single natively disabled CTA closes the
-  panel. Preset labels format with `Intl.NumberFormat` (EUR, no fractional
-  digits) in the active language. The shared header also links to the page
-  from every route with an icon-only heart (accessible name `nav.support`),
-  painted as a pill that matches the theme button's visual sizing — shared
-  padding and border, 18 px glyph, theme-text ink, inherited focus ring —
-  while an invisible centered hit area keeps the 44x44 px touch target
-  (WCAG 2.5.5) without enlarging the ring, so /support stays discoverable
-  and reachable — including on mobile — while contributions stay
-  preview-only; browser tests cover its keyboard order, Enter navigation,
-  radio and custom-input behavior, the disabled CTA, the no-JavaScript
-  smoke, the 320 px layout, the matched pill sizing, the preserved hit
-  target and localization. Future
-  integration: the radio values are the seam — presets carry their exact
-  EUR value, the custom input carries the free text and the methods use the
-  stable values `card`, `paypal` and `transfer` — and whatever processor is
-  chosen must honor both the exact amount and the selected method (do not
-  assume one generic URL can carry them: hosted-link query parameters, like
-  Stripe Payment Links', cannot pass an arbitrary amount or method) and
-  must validate the amount again server-side or at the provider before
-  accepting money. Never commit secrets or account identifiers.
-  Contributions are voluntary and unlock no features or perks; the page
-  never promises payment availability, timing or taxes.
+  website, with two build-time modes. Default (no valid hosted payment
+  link): no payment is live — a compact preview panel (amount presets 2, 5,
+  10, 20, 50 and 100 EUR with 5 suggested, a local-only "other" amount with
+  a 2 EUR minimum, and the preview methods card, PayPal and bank transfer)
+  under the shared construction ribbon, closed by a single natively disabled
+  CTA: no form, no checkout link, no processor branding and no way to pay.
+  Preset labels format with `Intl.NumberFormat` (EUR, no fractional digits)
+  in the active language, and the radio values remain the seam for a future
+  direct integration. The header heart and footer link use the one constant
+  in [src/lib/support.ts](src/lib/support.ts) — the clean `/support` route
+  plus the internal `client_reference_id` reference (`landing_celticbytes`).
+  That reference is a public, non-personal identifier — not a secret and not
+  authentication — and the source is read from the current URL only (no
+  referrer, cookie or storage), so a later direct visit stays unattributed
+  and nothing is persisted. The header heart keeps its pill sizing matched
+  to the theme button and the invisible 44x44 px hit target (WCAG 2.5.5).
+  Configured mode (`STRIPE_SUPPORT_PAYMENT_LINK` set at build time) replaces
+  the whole preview: no ribbon, no simulated amount/method controls, no
+  disabled CTA. A localized explanation says the amount and the method are
+  chosen on the provider's secure payment page, and one same-tab link —
+  reusing the shared `.content-page__cta` wrapper and `.content-page__button`
+  pill — opens the hosted checkout with `referrerpolicy="no-referrer"`. The
+  static HTML never carries the link: the wrapper starts hidden and the link
+  has no href until the page script prepares it automatically from the
+  current URL's source; only the visitor's activation navigates, and without
+  JavaScript a localized "enable JavaScript" fallback shows instead. The
+  provider boundary is [src/lib/support-checkout.ts](src/lib/support-checkout.ts):
+  it accepts the configured value only as a bare exact
+  `https://buy.stripe.com/<token>` payment-link URL (token: ASCII letters,
+  digits, underscore or hyphen; live and `test_` links), fails closed on
+  anything missing or malformed — the page keeps the default preview — and
+  forwards a valid source as the outgoing `client_reference_id`, omitting it
+  otherwise; no incoming amount, method or return-URL parameter ever reaches
+  the checkout.
+  Provider and activation (optional): a one-time Stripe Payment Link with
+  "Customers choose what to pay" — the hosted page collects the amount and
+  the method and shows only the methods eligible for the account, so the
+  site needs no server, no API key and no dependency. Create the link in EUR
+  with the desired suggested and minimum amounts (e.g. 5 EUR suggested,
+  2 EUR minimum), test it in Stripe test mode, then set the uncommitted
+  `STRIPE_SUPPORT_PAYMENT_LINK` environment variable to the bare link URL
+  before building and redeploy the static output. The source reaches the
+  Checkout Session as `client_reference_id` (up to 200 ASCII characters),
+  available on `checkout.session.completed` and via the API; no dashboard
+  analytics, reporting or webhook handling is implemented or promised. An
+  external app may link here with its own public reference (e.g.
+  `?client_reference_id=example_app`), forwarded verbatim. Never commit
+  secrets or account identifiers. Contributions are voluntary and unlock no
+  features or perks; the page never promises payment availability, timing
+  or taxes.
 - The [cb-skills](src/pages/cb-skills.astro) page documents two kinds of
   content: Agent Skills for software development — client-agnostic folders
   built around a `SKILL.md` file, installed with the `npx skills add`
@@ -318,17 +336,34 @@ contained at 320 px, the
 translation pass with the strong leaves surviving the reload), the contact
 page's LinkedIn channel
 (the external request is intercepted so no availability is claimed), the
-support page (keyboard journey from the footer, construction ribbon, amount
-presets with the suggested default and the custom "other" amount, the three
-preview methods with no initial selection, custom-input visibility and
-validation, the single disabled CTA with no form or payment link, skip-link
-and radio keyboard order, the no-JavaScript smoke with arbitrary query
-input, the Spanish pass with persistence and the 320 px layout in both
-themes), the header heart link to it (accessible name,
+support page (keyboard journey from the footer and the header heart over
+the tracked internal href, construction ribbon, amount presets with the
+suggested default and the custom "other" amount, the three preview methods
+with no initial selection, custom-input visibility and validation, the
+single disabled CTA with no form or payment link, skip-link and radio
+keyboard order, the no-JavaScript smoke with arbitrary query input, a valid
+attribution source with fake checkout parameters never unlocking the
+preview build, the Spanish pass with persistence and the 320 px layout in
+both themes), the header heart link to it (accessible name,
 About → heart → theme tab order, Enter navigation, pill sized to match the
 theme button with the 44 px hit target preserved by hit test at 320 px,
 focus ring and icon contrast in both themes, Spanish name
-persistence), the header tooltips on the heart and the theme button (the
+persistence), the opt-in "configured Stripe checkout" suite — skipped by
+default; build with the synthetic fixture
+`https://buy.stripe.com/test_synthetic` via
+`STRIPE_SUPPORT_PAYMENT_LINK=https://buy.stripe.com/test_synthetic npm run build`
+then run
+`STRIPE_SUPPORT_PAYMENT_LINK=https://buy.stripe.com/test_synthetic npm run test:e2e -- --grep 'configured Stripe checkout'`
+(external source forwarded verbatim while every other query parameter is
+dropped, the 200-character limit, the internal landing entry arming the
+tracked reference, invalid/missing sources omitted without reusing a
+previous one, a real keyboard CTA navigation intercepted at the synthetic
+Stripe origin, the localized copy with persistence, the no-JavaScript
+fallback with no payment href, and the 320 px layout in both themes) plus
+the fail-closed check run against the exact invalid fixture
+`https://buy.stripe.com/test_synthetic?` (same commands with that value:
+the gates compare the environment to the fixtures directly, never through
+the production validator), the header tooltips on the heart and the theme button (the
 450 ms hover delay with quick-leave cancellation, the pointer trip onto the
 bubble, immediate keyboard focus with Escape dismissal and blur hiding,
 one bubble at a time, touch taps never sticking them open, localization

@@ -1,6 +1,7 @@
 ---
 import Wordmark from "./Wordmark.astro";
 import { i18n } from "../i18n";
+import { LANDING_SUPPORT_HREF } from "../lib/support";
 ---
 
 <footer class="site-footer">
@@ -15,7 +16,13 @@ import { i18n } from "../i18n";
     <a href="/contact" class="site-footer__link" data-i18n="footer.contact">
       {i18n.footer.contact}
     </a>
-    <a href="/support" class="site-footer__link" data-i18n="footer.support">
+    <!-- The shared tracked href (clean /support route plus the internal
+         attribution reference): the same constant the header heart uses. -->
+    <a
+      href={LANDING_SUPPORT_HREF}
+      class="site-footer__link"
+      data-i18n="footer.support"
+    >
       {i18n.footer.support}
     </a>
     <p class="site-footer__note" data-i18n="footer.copyright">

@@ -517,6 +517,10 @@ export const de: Translations = {
     contribute: "Beitragen",
     ctaStatus:
       "Nur eine Vorschau: Einen Betrag oder eine Methode auszuwählen lädt nichts ab und öffnet keine Zahlungsseite.",
+    checkoutIntro:
+      "Beiträge werden auf einer sicheren, gehosteten Zahlungsseite geleistet, auf der du den Betrag und die Zahlungsart wählst. Diese Website sieht deine Zahlungsdaten niemals und speichert sie niemals.",
+    checkoutUnavailable:
+      "Aktiviere JavaScript und lade die Seite neu, um die sichere Zahlungsseite zu öffnen.",
   },
   footer: {
     copyright: "© 2026 celticbytes. Alle Rechte vorbehalten.",

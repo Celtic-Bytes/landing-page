@@ -514,6 +514,10 @@ export const en: Translations = {
     contribute: "Contribute",
     ctaStatus:
       "Preview only: choosing an amount or a method never charges anything and never opens a payment page.",
+    checkoutIntro:
+      "Contributions are collected on a secure hosted payment page, where you choose the amount and the payment method. This website never sees or stores your payment details.",
+    checkoutUnavailable:
+      "Enable JavaScript and reload to open the secure payment page.",
   },
   footer: {
     copyright: "© 2026 celticbytes. All rights reserved.",

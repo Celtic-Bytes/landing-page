@@ -4,6 +4,7 @@ import ThemeToggle from "./ThemeToggle.astro";
 import LanguageSwitcher from "./LanguageSwitcher.astro";
 import Tooltip from "./Tooltip.astro";
 import { i18n } from "../i18n";
+import { LANDING_SUPPORT_HREF } from "../lib/support";
 ---
 
 <header class="site-header">
@@ -92,17 +93,19 @@ import { i18n } from "../i18n";
     <div class="site-header__actions">
       <!-- Support discovery link: an icon-only native anchor with a
            localized accessible name (nav.support), so /support is reachable
-           and announced from every page — including mobile — even while
-           every donation option on the page is inactive. The heart is a
-           decorative inline SVG (aria-hidden, focusable="false"); the
-           anchor carries the name, so no text marker touches the icon.
-           The shared Tooltip wrapper adds a supplemental visual label
-           reusing the same nav.support copy: the heart is "support", not
-           "donate" — /support is a preview and no payment is live. -->
+           and announced from every page — including mobile. The href is the
+           shared LANDING_SUPPORT_HREF constant (the clean /support route
+           plus the internal attribution reference — public information
+           only, never a secret). The heart is a decorative inline SVG
+           (aria-hidden, focusable="false"); the anchor carries the name,
+           so no text marker touches the icon. The shared Tooltip wrapper
+           adds a supplemental visual label reusing the same nav.support
+           copy: the heart is "support", not "donate" — whether the page
+           is still a payment preview depends on the build. -->
       <Tooltip labelKey="nav.support" label={i18n.nav.support}>
         <a
           class="site-header__support"
-          href="/support"
+          href={LANDING_SUPPORT_HREF}
           aria-label={i18n.nav.support}
           data-i18n-aria-label="nav.support"
         >
