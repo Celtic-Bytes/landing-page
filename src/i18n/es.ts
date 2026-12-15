@@ -227,7 +227,7 @@ export const es: Translations = {
         fullscreen:
           "En pantalla completa: muestra tus datos con una barra de progreso en el panel lateral.",
         condensed:
-          "En pantalla reducida: cuando el panel lateral no está visible, puedes ver los datos encima del campo donde escribes los prompts. Se muestra la cuota con el menor porcentaje restante, ya sea la de cinco horas, la semanal u otra que esté disponible.",
+          "Vista compacta: cuando la barra lateral está oculta, una sola línea encima del campo de escritura muestra cada periodo de cuota con un porcentaje conocido, como el de cinco horas y el de siete días. El color del porcentaje restante indica el nivel de alerta. Si se conoce el tiempo de reinicio, se muestra entre paréntesis.",
         command: {
           before: "Usando el comando ",
           after:
@@ -247,7 +247,7 @@ export const es: Translations = {
     },
     screenshots: [
       "El plugin en la barra lateral de la sesión de Opencode.",
-      "El plugin en una ventana condensada, mostrando los datos más restrictivos.",
+      "La línea compacta: la cuota de cinco horas tiene un 51 % restante (reinicio en 2 horas y 46 minutos) y la de siete días, un 59 % restante (reinicio en 3 días y 15 horas).",
       "El comando /openai-use abriendo los detalles de la cuota y el resumen de uso de 30 días.",
     ],
     sidebarNote:

@@ -227,7 +227,7 @@ export const it: Translations = {
         fullscreen:
           "A schermo intero: mostra i tuoi dati con una barra di avanzamento nel pannello laterale.",
         condensed:
-          "In modalità ridotta: quando il pannello laterale non è visibile, puoi vedere i dati sopra il campo in cui scrivi i prompt. Viene mostrata la quota con la percentuale residua più bassa, che si tratti di quella di cinque ore, di quella settimanale o di un'altra disponibile.",
+          "In modalità ridotta: quando il pannello laterale è nascosto, una sola riga sopra il campo dei prompt mostra ogni finestra di quota con una percentuale nota, come quelle di cinque ore e di sette giorni. Il colore della percentuale residua indica il livello di avviso. Il tempo al prossimo reset compare tra parentesi, se disponibile.",
         command: {
           before: "Usando il comando ",
           after:
@@ -247,7 +247,7 @@ export const it: Translations = {
     },
     screenshots: [
       "Il plugin nella barra laterale della sessione Opencode.",
-      "Il plugin in una finestra ridotta, che mostra i dati più restrittivi.",
+      "La riga compatta: la finestra di cinque ore con il 51% di quota residua (reset tra 2 ore e 46 minuti) e la finestra di sette giorni con il 59% di quota residua (reset tra 3 giorni e 15 ore).",
       "Il comando /openai-use che apre i dettagli della quota e il riepilogo d'uso di 30 giorni.",
     ],
     sidebarNote:

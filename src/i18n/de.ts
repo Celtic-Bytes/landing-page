@@ -231,7 +231,7 @@ export const de: Translations = {
         fullscreen:
           "Vollbild: zeigt deine Daten mit einem Fortschrittsbalken im Seitenleisten-Panel.",
         condensed:
-          "Reduziert: Wenn das Seitenleisten-Panel nicht sichtbar ist, kannst du die Daten über dem Feld sehen, in dem du deine Prompts eingibst. Dargestellt wird die Quota mit dem niedrigsten verbleibenden Prozentsatz, ob die Fünfstunden-Quota, die Wochen-Quota oder eine andere verfügbare.",
+          "Reduziert: Wenn die Seitenleiste ausgeblendet ist, zeigt eine Zeile über dem Eingabefeld jedes Quota-Fenster mit bekanntem Prozentsatz, etwa das Fünfstunden- und das Sieben-Tage-Fenster. Die Farbe des verbleibenden Prozentsatzes zeigt die Warnstufe an. Die Zeit bis zum nächsten Reset steht, falls verfügbar, in Klammern.",
         command: {
           before: "Mit dem Befehl ",
           after:
@@ -251,7 +251,7 @@ export const de: Translations = {
     },
     screenshots: [
       "Das Plugin in der Sitzungs-Seitenleiste von Opencode.",
-      "Das Plugin in einem kondensierten Fenster, das die restriktivsten Daten zeigt.",
+      "Die kompakte Zeile: das Fünfstunden-Fenster mit 51 % verbleibender Quota (Reset in 2 Stunden 46 Minuten) und das Sieben-Tage-Fenster mit 59 % verbleibender Quota (Reset in 3 Tagen 15 Stunden).",
       "Der Befehl /openai-use öffnet die Quota-Details und die 30-Tage-Nutzungszusammenfassung.",
     ],
     sidebarNote:

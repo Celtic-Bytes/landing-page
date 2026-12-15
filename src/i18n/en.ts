@@ -227,7 +227,7 @@ export const en: Translations = {
         fullscreen:
           "Full screen: shows your data with a progress bar in the sidebar panel.",
         condensed:
-          "Condensed: when the sidebar panel is not visible, you can see the data above the field where you write your prompts. It shows the quota with the lowest remaining percentage, whether that is the five-hour one, the weekly one, or another available one.",
+          "Condensed: when the sidebar is hidden, a single line above the composer shows each quota window with a reported percentage, such as the five-hour and seven-day windows. The remaining percentage is colored by severity, with the reset time in parentheses when available.",
         command: {
           before: "Using the ",
           after:
@@ -247,7 +247,7 @@ export const en: Translations = {
     },
     screenshots: [
       "The plugin in the Opencode session sidebar.",
-      "The plugin in a condensed window, showing the most restrictive data.",
+      "The compact line: the five-hour window at 51% remaining, resetting in 2 hours 46 minutes, and the seven-day window at 59% remaining, resetting in 3 days 15 hours.",
       "The /openai-use command opening the quota details and the 30-day usage summary.",
     ],
     sidebarNote:

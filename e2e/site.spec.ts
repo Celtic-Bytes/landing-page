@@ -3484,7 +3484,7 @@ test("openai-use page is reached from the home card and shows its content", asyn
   await expect(shots).toHaveCount(3);
   const expected = [
     { src: "/assets/openai-use-sidepanel.png", width: 372, height: 149 },
-    { src: "/assets/openai-use-condensed.png", width: 773, height: 172 },
+    { src: "/assets/openai-use-condensed.png", width: 1408, height: 279 },
     { src: "/assets/openai-use-usage-window.png", width: 754, height: 593 },
   ];
   for (let i = 0; i < expected.length; i++) {
@@ -3621,7 +3621,7 @@ test("openai-use page is reached from the home card and shows its content", asyn
   // Install section: the recommended Git package command and the single
   // GitHub repository CTA (href only — no external browsing happens).
   await expect(page.locator(".openai-use__code code")).toHaveText(
-    "opencode plugin add 'github:Celtic-Bytes/gpt-use-plugin#v0.3.0'",
+    "opencode plugin add 'github:Celtic-Bytes/gpt-use-plugin#v0.4.0'",
   );
   const project = page.getByRole("link", {
     name: dictionary.pluginLinks.project,
@@ -3762,7 +3762,7 @@ for (const language of supportedLanguages) {
         "Este plugin es gratuito y de código abierto.",
       );
       await expect(modes.nth(1)).toHaveText(
-        "En pantalla reducida: cuando el panel lateral no está visible, puedes ver los datos encima del campo donde escribes los prompts. Se muestra la cuota con el menor porcentaje restante, ya sea la de cinco horas, la semanal u otra que esté disponible.",
+        "Vista compacta: cuando la barra lateral está oculta, una sola línea encima del campo de escritura muestra cada periodo de cuota con un porcentaje conocido, como el de cinco horas y el de siete días. El color del porcentaje restante indica el nivel de alerta. Si se conoce el tiempo de reinicio, se muestra entre paréntesis.",
       );
       await expect(modes.nth(2)).toHaveText(
         "Usando el comando /openai-use: abre una ventana modal con los detalles de tu cuota de OpenAI y un resumen de los últimos 30 días de uso registrado por Opencode.",
@@ -3778,6 +3778,9 @@ for (const language of supportedLanguages) {
       await expect(sides.nth(1)).toContainText(
         "Haz clic en el encabezado para plegar o desplegar el panel de cuota.",
       );
+      // The condensed caption describes both quota windows pictured.
+      await expect(sides.nth(2)).toContainText("51 % restante");
+      await expect(sides.nth(2)).toContainText("59 % restante");
     }
 
     // The choice persists: Ducktor shows its own note in the same language.
@@ -3994,7 +3997,7 @@ test("install commands wrap instead of scrolling at 320 px", async ({
       url: "/openai-use",
       selector: ".openai-use__code",
       texts: [
-        "opencode plugin add 'github:Celtic-Bytes/gpt-use-plugin#v0.3.0'",
+        "opencode plugin add 'github:Celtic-Bytes/gpt-use-plugin#v0.4.0'",
       ],
     },
     {

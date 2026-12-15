@@ -228,7 +228,7 @@ export const fr: Translations = {
         fullscreen:
           "En plein écran : vos données s'affichent avec une barre de progression dans le panneau latéral.",
         condensed:
-          "En mode réduit : quand le panneau latéral n'est pas visible, vous pouvez voir les données au-dessus du champ où vous écrivez vos prompts. Il affiche le quota ayant le plus faible pourcentage restant, qu'il s'agisse du quota de cinq heures, du quota hebdomadaire ou d'un autre disponible.",
+          "En mode réduit : quand le panneau latéral est masqué, une seule ligne au-dessus du champ de saisie affiche chaque période de quota dont le pourcentage est connu, par exemple celles de cinq heures et de sept jours. La couleur du pourcentage restant indique le niveau d'alerte, et le délai de réinitialisation figure entre parenthèses lorsqu'il est disponible.",
         command: {
           before: "En utilisant la commande ",
           after:
@@ -248,7 +248,7 @@ export const fr: Translations = {
     },
     screenshots: [
       "Le plugin dans la barre latérale de la session Opencode.",
-      "Le plugin dans une fenêtre condensée, affichant les données les plus restrictives.",
+      "La ligne compacte : 51 % de quota restant sur cinq heures (réinitialisation dans 2 heures et 46 minutes) et 59 % sur sept jours (réinitialisation dans 3 jours et 15 heures).",
       "La commande /openai-use ouvrant les détails du quota et le résumé d'utilisation sur 30 jours.",
     ],
     sidebarNote:
