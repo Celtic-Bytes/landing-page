@@ -528,5 +528,6 @@ export const de: Translations = {
   theme: {
     toggleToLight: "Zum hellen Modus wechseln",
     toggleToDark: "Zum dunklen Modus wechseln",
+    change: "Design wechseln",
   },
 };

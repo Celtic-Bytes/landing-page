@@ -1,35 +1,41 @@
 ---
 import { i18n } from "../i18n";
+import Tooltip from "./Tooltip.astro";
 ---
 
 <!--
   Shows the icon of the current theme (moon = dark, sun = light) and
   switches to the other one on click. The static render is the dark
-  theme, so the moon is the visible default.
+  theme, so the moon is the visible default. The shared Tooltip wrapper
+  adds a supplemental visual label (theme.change, a stable "Change
+  theme" phrasing) while the button keeps its dynamic accessible name
+  (toggleToLight/toggleToDark), which remains the announced action.
 -->
-<button
-  class="theme-toggle__btn"
-  type="button"
-  aria-label={i18n.theme.toggleToLight}
->
-  <img
-    class="theme-toggle__icon theme-toggle__icon--moon"
-    src="/assets/moon.svg"
-    alt=""
-    width="18"
-    height="18"
-    aria-hidden="true"
-  />
-  <img
-    class="theme-toggle__icon theme-toggle__icon--sun"
-    src="/assets/sun.svg"
-    alt=""
-    width="18"
-    height="18"
-    aria-hidden="true"
-    hidden
-  />
-</button>
+<Tooltip labelKey="theme.change" label={i18n.theme.change}>
+  <button
+    class="theme-toggle__btn"
+    type="button"
+    aria-label={i18n.theme.toggleToLight}
+  >
+    <img
+      class="theme-toggle__icon theme-toggle__icon--moon"
+      src="/assets/moon.svg"
+      alt=""
+      width="18"
+      height="18"
+      aria-hidden="true"
+    />
+    <img
+      class="theme-toggle__icon theme-toggle__icon--sun"
+      src="/assets/sun.svg"
+      alt=""
+      width="18"
+      height="18"
+      aria-hidden="true"
+      hidden
+    />
+  </button>
+</Tooltip>
 
 <style lang="scss">
   .theme-toggle__btn {

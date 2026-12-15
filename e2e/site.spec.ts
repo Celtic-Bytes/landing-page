@@ -6149,7 +6149,10 @@ test("support page: header heart link reaches /support from anywhere", async ({
     });
 
   // Keyboard-focus the heart from a fresh load in the dark theme (the
-  // default), assert the shared pill geometry and probe it.
+  // default), assert the shared pill geometry and probe it. The focused
+  // heart shows its tooltip, so this also proves the open tip never
+  // covers the heart's own 44x44 px hit area (the wrapper keeps the
+  // control above the bubble while open).
   await page.goto("/");
   for (let press = 0; press < 12; press += 1) {
     await page.keyboard.press("Tab");
@@ -6159,6 +6162,7 @@ test("support page: header heart link reaches /support from anywhere", async ({
     if (onHeart) break;
   }
   await expect(heart).toBeFocused();
+  await expect(heartTip(page)).toBeVisible();
   await expectHeartPillGeometry(page);
   const dark = await probeHeart();
   expect(
@@ -6172,12 +6176,13 @@ test("support page: header heart link reaches /support from anywhere", async ({
   expect(parseFloat(dark.outlineWidth)).toBeGreaterThanOrEqual(2);
 
   // Light theme: flip it, Shift+Tab back to the heart (the theme button
-  // owns focus after the click), re-assert the shared geometry and probe
-  // again.
+  // owns focus after the click), re-assert the shared geometry with the
+  // open tip and probe again.
   await page.locator(".theme-toggle__btn").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.keyboard.press("Shift+Tab");
   await expect(heart).toBeFocused();
+  await expect(heartTip(page)).toBeVisible();
   await expectHeartPillGeometry(page);
   const light = await probeHeart();
   expect(
@@ -6186,6 +6191,392 @@ test("support page: header heart link reaches /support from anywhere", async ({
   ).toBeGreaterThanOrEqual(3);
   expect(light.color, "the icon ink follows the theme").not.toBe(dark.color);
   expect(light.outlineStyle).not.toBe("none");
+});
+
+// ---------------------------------------------------------------------------
+// Header tooltips (src/components/Tooltip.astro): the two icon-only header
+// controls (support heart, theme toggle) share one reusable visual tooltip.
+// The bubble supplements the controls' own accessible names (aria-hidden),
+// so these tests check the behaviour contract: 450 ms mouse hover delay with
+// cancellation, immediate keyboard focus, dismissal without focus loss, a
+// single active bubble, localization and 320 px containment.
+// ---------------------------------------------------------------------------
+
+/** The heart bubble: the only data-i18n element carrying nav.support. */
+function heartTip(page: Page) {
+  return page.locator('.site-header [data-i18n="nav.support"]');
+}
+
+/** The theme bubble: the only data-i18n element carrying theme.change. */
+function themeTip(page: Page) {
+  return page.locator('.site-header [data-i18n="theme.change"]');
+}
+
+/** Synchronous visibility probe: the bubble must already be visible right
+ *  after the activating event, which is what proves keyboard immediacy (a
+ *  hover-style delay would still report hidden here). */
+async function tipVisible(page: Page, key: string): Promise<boolean> {
+  return page.evaluate((k) => {
+    const bubble = document.querySelector<HTMLElement>(
+      `.site-header [data-i18n="${k}"]`,
+    );
+    return !!bubble && getComputedStyle(bubble).visibility === "visible";
+  }, key);
+}
+
+/** Tab through the real tab order until the control with the selector gets
+ *  focus (the same walk the heart-link test uses), or fail loudly. */
+async function tabToControl(page: Page, selector: string): Promise<void> {
+  for (let press = 0; press < 12; press += 1) {
+    await page.keyboard.press("Tab");
+    const onControl = await page.evaluate(
+      (s) => document.activeElement?.matches(s) ?? false,
+      selector,
+    );
+    if (onControl) return;
+  }
+  throw new Error(`Tab did not reach ${selector}`);
+}
+
+test("header tooltips: show on a 450 ms hover, cancel on quick leave and survive the trip onto the bubble", async ({
+  page,
+}) => {
+  // Freeze the virtual clock so the 450 ms delay is deterministic; the
+  // startup gate reveals on DOMContentLoaded, not on a timer, so the page
+  // is interactive while the clock stays paused (the carousel tests use
+  // the same freeze).
+  await freezeCarouselClock(page);
+  await page.goto("/");
+
+  const themeBtn = page.locator(".theme-toggle__btn");
+  const heart = page.locator(".site-header__support");
+
+  // Both bubbles start hidden.
+  await expect(heartTip(page)).toBeHidden();
+  await expect(themeTip(page)).toBeHidden();
+
+  // The bubble appears only after the 450 ms hover delay.
+  await themeBtn.hover();
+  await page.clock.runFor(449);
+  await expect(themeTip(page)).toBeHidden();
+  await page.clock.runFor(1);
+  await expect(themeTip(page)).toBeVisible();
+
+  // Moving the pointer onto the bubble keeps it: the trip crosses the
+  // transparent bridge in steps, so a missing bridge would hide the bubble
+  // in the gap below the control.
+  const bubbleBox = (await themeTip(page).boundingBox())!;
+  await page.mouse.move(
+    bubbleBox.x + bubbleBox.width / 2,
+    bubbleBox.y + bubbleBox.height / 2,
+    { steps: 12 },
+  );
+  await expect(themeTip(page)).toBeVisible();
+  // The pointer really lands on the bubble: its text region is hit-testable.
+  const hitsBubble = await page.evaluate(() => {
+    const bubble = document.querySelector<HTMLElement>(
+      '.site-header [data-i18n="theme.change"]',
+    )!;
+    const rect = bubble.getBoundingClientRect();
+    const top = document.elementFromPoint(
+      rect.x + rect.width / 2,
+      rect.y + rect.height / 2,
+    );
+    return top === bubble || bubble.contains(top);
+  });
+  expect(hitsBubble, "the bubble text must be hit-testable").toBe(true);
+
+  // A quick leave cancels a pending bubble: leave before the delay
+  // elapses, then wait well past it — the timer was canceled.
+  const viewport = page.viewportSize()!;
+  const neutral = { x: viewport.width / 2, y: viewport.height / 2 };
+  await page.mouse.move(neutral.x, neutral.y);
+  await expect(themeTip(page)).toBeHidden();
+  await heart.hover();
+  await page.clock.runFor(200);
+  await expect(heartTip(page)).toBeHidden();
+  await page.mouse.move(neutral.x, neutral.y);
+  await page.clock.runFor(1000);
+  await expect(heartTip(page)).toBeHidden();
+
+  // Escape dismisses a hover-only bubble without moving focus, and it does
+  // not reappear under the stationary pointer.
+  await heart.hover();
+  await page.clock.runFor(450);
+  await expect(heartTip(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(heartTip(page)).toBeHidden();
+  const focusOnBody = await page.evaluate(
+    () => document.activeElement === document.body,
+  );
+  expect(focusOnBody, "Escape must not move keyboard focus").toBe(true);
+  await page.clock.runFor(1000);
+  await expect(heartTip(page)).toBeHidden();
+});
+
+test("header tooltips: keyboard focus shows immediately, Escape dismisses and blur hides", async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  // Both bubbles start hidden on this Base route.
+  await expect(heartTip(page)).toBeHidden();
+  await expect(themeTip(page)).toBeHidden();
+
+  // Keyboard focus shows the bubble immediately — no hover delay: the
+  // synchronous probe right after the Tab press must already see it.
+  await tabToControl(page, ".site-header__support");
+  expect(
+    await tipVisible(page, "nav.support"),
+    "the heart bubble must show immediately on keyboard focus",
+  ).toBe(true);
+
+  // Tab to the theme button: the heart bubble hides on blur and the theme
+  // bubble shows on focus.
+  await page.keyboard.press("Tab");
+  expect(await tipVisible(page, "nav.support")).toBe(false);
+  expect(
+    await tipVisible(page, "theme.change"),
+    "the theme bubble must show immediately on keyboard focus",
+  ).toBe(true);
+
+  // Escape hides the focused bubble without moving keyboard focus ...
+  await page.keyboard.press("Escape");
+  expect(await tipVisible(page, "theme.change")).toBe(false);
+  const focusOnTheme = await page.evaluate(
+    () => document.activeElement?.matches(".theme-toggle__btn") ?? false,
+  );
+  expect(focusOnTheme, "Escape must not move keyboard focus").toBe(true);
+  // ... and it does not reappear while the focus stays put.
+  await page.waitForTimeout(600);
+  expect(await tipVisible(page, "theme.change")).toBe(false);
+
+  // A fresh activation brings the bubble back: Shift+Tab to the heart.
+  await page.keyboard.press("Shift+Tab");
+  expect(
+    await tipVisible(page, "nav.support"),
+    "a fresh keyboard focus must show the bubble again",
+  ).toBe(true);
+
+  // Blur hides: Tab on to the theme button.
+  await page.keyboard.press("Tab");
+  expect(await tipVisible(page, "nav.support")).toBe(false);
+
+  // Keyboard theme activation still toggles the theme and the dynamic
+  // accessible name, while the tooltip keeps its stable label.
+  await expect(page.locator(".theme-toggle__btn")).toHaveAttribute(
+    "aria-label",
+    en.theme.toggleToLight,
+  );
+  await expect(themeTip(page)).toHaveText(en.theme.change);
+  await page.keyboard.press("Enter");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.locator(".theme-toggle__btn")).toHaveAttribute(
+    "aria-label",
+    en.theme.toggleToDark,
+  );
+  await expect(themeTip(page)).toHaveText(en.theme.change);
+
+  // Only one bubble at a time: hover the heart while the keyboard focus
+  // sits on the theme button — after the hover delay the newest activation
+  // wins and steps the focused bubble aside instead of stacking a second
+  // box on top of it.
+  const heartBox = (await page.locator(".site-header__support").boundingBox())!;
+  await page.mouse.move(
+    heartBox.x + heartBox.width / 2,
+    heartBox.y + heartBox.height / 2,
+  );
+  await page.waitForTimeout(500); // past the 450 ms hover delay
+  expect(await tipVisible(page, "nav.support")).toBe(true);
+  expect(
+    await tipVisible(page, "theme.change"),
+    "two bubbles must never stack: the newest activation wins",
+  ).toBe(false);
+});
+
+test("header tooltips: follow the language, persist across reloads and cover every Base route", async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  // Switch to Spanish through the switcher (the same flow the existing
+  // tests use): both bubbles re-render, hidden or not, and the controls'
+  // own accessible names are untouched — the tooltip never replaces them.
+  await page.locator(".lang-switcher__btn").click();
+  await page.locator('[data-lang="es"]').click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  await expect(heartTip(page)).toHaveText(es.nav.support);
+  await expect(themeTip(page)).toHaveText(es.theme.change);
+  await expect(page.locator(".site-header__support")).toHaveAttribute(
+    "aria-label",
+    es.nav.support,
+  );
+  await expect(page.locator(".theme-toggle__btn")).toHaveAttribute(
+    "aria-label",
+    es.theme.toggleToLight,
+  );
+
+  // The choice persists on reload: the bubbles are Spanish again.
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  await expect(heartTip(page)).toHaveText(es.nav.support);
+  await expect(themeTip(page)).toHaveText(es.theme.change);
+
+  // Every Base route carries the shared header: on /support both bubbles
+  // exist, start hidden and stay localized, and keyboard focus there shows
+  // the localized bubble immediately.
+  await page.goto("/support");
+  await expect(heartTip(page)).toBeHidden();
+  await expect(themeTip(page)).toBeHidden();
+  await expect(heartTip(page)).toHaveText(es.nav.support);
+  await expect(themeTip(page)).toHaveText(es.theme.change);
+  await tabToControl(page, ".site-header__support");
+  expect(await tipVisible(page, "nav.support")).toBe(true);
+  await expect(heartTip(page)).toHaveText(es.nav.support);
+});
+
+test("header tooltips: touch taps toggle and navigate without stickiness", async ({
+  page,
+}) => {
+  // Real touch input through the same CDP emulation the carousel touch
+  // test uses; the header controls sit at the top on both viewports.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+  const tap = async (x: number, y: number) => {
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x, y }],
+    });
+    // Synthesized touch moves are processed on frame boundaries; a small
+    // settle lets the renderer coalesce them like a real device's pacing.
+    await page.waitForTimeout(30);
+    // touchEnd must not carry any touch point (the released one is implied).
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    await page.waitForTimeout(30);
+  };
+
+  await page.goto("/");
+
+  // The theme tap still toggles the theme ...
+  const themeBox = (await page.locator(".theme-toggle__btn").boundingBox())!;
+  await tap(themeBox.x + themeBox.width / 2, themeBox.y + themeBox.height / 2);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  // ... without sticking a bubble open: the synthesized tap focus is not
+  // keyboard focus and touch pointers never arm the hover path.
+  expect(await tipVisible(page, "theme.change")).toBe(false);
+  await expect(themeTip(page)).toBeHidden();
+
+  // The heart tap still navigates, with no bubble on the new route.
+  const heartBox = (await page.locator(".site-header__support").boundingBox())!;
+  await tap(heartBox.x + heartBox.width / 2, heartBox.y + heartBox.height / 2);
+  await page.waitForURL(/\/support\/?$/);
+  expect(await tipVisible(page, "nav.support")).toBe(false);
+  await expect(heartTip(page)).toBeHidden();
+});
+
+test("header tooltips: stay inside the 320 px viewport in Spanish and German, in both themes", async ({
+  page,
+}) => {
+  // The visible bubble must stay inside the viewport on both edges, keep
+  // its label on a single line (Range rects — measured, no hardwired font
+  // metrics; absolute positioning inside the narrow wrapper would
+  // otherwise shrink-to-fit and wrap needlessly) and not introduce
+  // horizontal page scroll.
+  const expectTipContained = async (key: string, label: string) => {
+    const vpWidth = page.viewportSize()!.width;
+    const geo = await page.evaluate((k) => {
+      const bubble = document.querySelector<HTMLElement>(
+        `.site-header [data-i18n="${k}"]`,
+      )!;
+      const rect = bubble.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(bubble);
+      return {
+        visible: getComputedStyle(bubble).visibility === "visible",
+        lines: range.getClientRects().length,
+        left: rect.left,
+        right: rect.right,
+        overflow:
+          Math.max(
+            document.documentElement.scrollWidth,
+            document.body.scrollWidth,
+          ) - document.documentElement.clientWidth,
+      };
+    }, key);
+    expect(geo.visible, `${label}: the bubble must be visible`).toBe(true);
+    expect(geo.lines, `${label}: the short label must stay on one line`).toBe(
+      1,
+    );
+    expect(
+      geo.left,
+      `${label}: the bubble must not overflow the left viewport edge`,
+    ).toBeGreaterThanOrEqual(0);
+    expect(
+      geo.right,
+      `${label}: the bubble must not overflow the right viewport edge`,
+    ).toBeLessThanOrEqual(vpWidth);
+    expect(
+      geo.overflow,
+      `${label}: no horizontal page scroll with the bubble shown`,
+    ).toBeLessThanOrEqual(0);
+  };
+
+  // At the project's own viewport (1280 px desktop, 390 px mobile) the
+  // default English bubbles already stay on one line and contained.
+  await page.goto("/");
+  await tabToControl(page, ".site-header__support");
+  await expect(heartTip(page)).toHaveText(en.nav.support);
+  await expectTipContained("nav.support", "default heart");
+  await page.keyboard.press("Tab"); // theme button
+  await expect(themeTip(page)).toHaveText(en.theme.change);
+  await expectTipContained("theme.change", "default theme");
+
+  await page.setViewportSize({ width: 320, height: 800 });
+
+  // One language phase: switch through the real switcher and reload, so
+  // the rendered language is asserted deterministically (no init-script
+  // ordering involved) and the reload resets the focus to the document
+  // start for the tab walk. Both bubbles' texts are asserted in the
+  // rendered language, and Space on the focused theme button walks the
+  // phase through both themes.
+  const checkLanguage = async (code: "es" | "de") => {
+    const dictionary = translations[code];
+    await page.goto("/");
+    if ((await page.evaluate(() => document.documentElement.lang)) !== code) {
+      await page.locator(".lang-switcher__btn").click();
+      await page.locator(`[data-lang="${code}"]`).click();
+    }
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("lang", code);
+
+    const themeOf = () =>
+      page.evaluate(() => document.documentElement.dataset.theme ?? "dark");
+    const startTheme = await themeOf();
+
+    await tabToControl(page, ".site-header__support");
+    await expect(heartTip(page)).toHaveText(dictionary.nav.support);
+    await expectTipContained("nav.support", `${code}/${startTheme} heart`);
+    await page.keyboard.press("Tab"); // theme button
+    await expect(themeTip(page)).toHaveText(dictionary.theme.change);
+    await expectTipContained("theme.change", `${code}/${startTheme} theme`);
+
+    await page.keyboard.press("Space");
+    const flippedTheme = await themeOf();
+    expect(flippedTheme, `${code}: Space must toggle the theme`).not.toBe(
+      startTheme,
+    );
+    await expectTipContained("theme.change", `${code}/${flippedTheme} theme`);
+    await page.keyboard.press("Shift+Tab"); // back to the heart
+    await expectTipContained("nav.support", `${code}/${flippedTheme} heart`);
+  };
+
+  // Spanish, then German — "Celticbytes unterstützen" is the longest
+  // header string across the registered languages.
+  await checkLanguage("es");
+  await checkLanguage("de");
 });
 
 // ---------------------------------------------------------------------------

@@ -563,6 +563,13 @@ export interface Translations {
     toggleToLight: string;
     /** Accessible label of the toggle while in light mode. */
     toggleToDark: string;
+    /**
+     * Supplemental visual tooltip on the theme button: a stable label
+     * naming the action generically ("Change theme"), because the
+     * button's own accessible name keeps the dynamic
+     * toggleToLight/toggleToDark label and remains the announced one.
+     */
+    change: string;
   };
 }
 

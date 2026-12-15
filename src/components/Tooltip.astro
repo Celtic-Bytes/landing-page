@@ -1,0 +1,235 @@
+---
+// Reusable visual tooltip wrapper for an existing single control. The
+// control keeps its own markup, classes, accessible name and behavior;
+// the wrapper only adds a supplemental visual action label below it.
+
+/** Dictionary keys a shared tooltip may label: extend together with
+ *  src/i18n/types.ts when a new surface needs one. */
+export type TooltipKey = "nav.support" | "theme.change";
+
+interface Props {
+  /** Dotted dictionary key of the tooltip text (the bubble's `data-i18n` marker). */
+  labelKey: TooltipKey;
+  /**
+   * Initial (default-language) text, resolved by the caller from the
+   * initial dictionary (`i18n`), mirroring the static-render convention
+   * of every other `data-i18n` element.
+   */
+  label: string;
+}
+
+const { labelKey, label } = Astro.props;
+---
+
+<!--
+  Wrap around an existing single control (native button or link) that
+  already carries its own accessible name, and add a supplemental visual
+  label. The bubble repeats or paraphrases that name and stays
+  aria-hidden="true": it is visual decoration, never the accessible
+  description — do not use this helper for controls without an
+  independently named accessible name, and never with a native `title`.
+
+  The wrapper adds no focusable element and no layout weight; without
+  JavaScript the bubble stays hidden and the control works unchanged.
+-->
+<div class="tooltip" data-tooltip>
+  <slot />
+  <span class="tooltip__bubble" aria-hidden="true" data-i18n={labelKey}>
+    {label}
+  </span>
+</div>
+
+<style lang="scss">
+  // Inline-flex positioning context that hugs the wrapped control, so the
+  // flex header layout and the tab order stay untouched.
+  .tooltip {
+    position: relative;
+    display: inline-flex;
+  }
+
+  // While the tip is open, the slotted control (a flex item, so z-index
+  // applies) keeps its whole painted box and pseudo hit area above the
+  // bubble and bridge: 41 vs 40, still under the menus (50) and the skip
+  // link (200). An open tip never steals clicks from its own control.
+  .tooltip--open > :global(:first-child) {
+    z-index: 41;
+  }
+
+  .tooltip__bubble {
+    position: absolute;
+    top: calc(100% + 0.375rem);
+    // Inline-end aligned: the header's controls sit at the right edge, so
+    // the bubble grows leftward instead of overflowing the viewport.
+    inset-inline-end: 0;
+    // Above ordinary content, below the menus (50) and skip link (200).
+    z-index: 40;
+    // Hidden until activated: no hit area, no clicks intercepted.
+    visibility: hidden;
+    // Absolute positioning shrink-to-fits inside the narrow wrapper and
+    // wraps needlessly; max-content keeps the short labels on one line,
+    // and the viewport cap plus normal wrapping contain long ones.
+    inline-size: max-content;
+    max-inline-size: calc(100vw - 2 * var(--gutter));
+    padding: 0.375rem 0.625rem;
+    border: 1px solid var(--color-line);
+    border-radius: 10px;
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-panel);
+    color: var(--color-text);
+    font-size: 0.875rem;
+    line-height: 1.4;
+    white-space: normal;
+
+    // Transparent bridge over the gap: the hover region stays contiguous,
+    // so moving onto the bubble never crosses a dead zone.
+    &::before {
+      content: "";
+      position: absolute;
+      top: -0.375rem;
+      inset-inline: 0;
+      height: 0.375rem;
+    }
+  }
+
+  .tooltip--open .tooltip__bubble {
+    visibility: visible;
+  }
+</style>
+
+<script>
+  // One module for every instance (Astro emits each component script
+  // once): per-wrapper state, one shared Escape handler, and a registry
+  // keeping at most one bubble visible.
+
+  /** Mouse hover delay before the bubble appears (ms). */
+  const HOVER_DELAY_MS = 450;
+
+  interface TipState {
+    root: HTMLElement;
+    trigger: Element;
+    hovered: boolean;
+    focused: boolean;
+    timer: number;
+  }
+
+  const tips: TipState[] = [];
+
+  const isOpen = (state: TipState): boolean =>
+    state.root.classList.contains("tooltip--open");
+
+  function hide(state: TipState): void {
+    window.clearTimeout(state.timer);
+    state.timer = 0;
+    state.root.classList.remove("tooltip--open");
+  }
+
+  /**
+   * Keep the bubble inside the viewport. It is anchored to the control's
+   * inline end, so on narrow screens a wide label would poke past the
+   * left edge; shift the bubble right by the overflow — the strip below
+   * the header beside the control is empty space — instead of clipping
+   * it. The viewport cap keeps the width bounded, so the shifted bubble
+   * still ends inside the viewport.
+   */
+  function clampBubble(state: TipState): void {
+    const bubble = state.root.querySelector<HTMLElement>(".tooltip__bubble");
+    if (!bubble) return;
+    bubble.style.removeProperty("right");
+    if (!isOpen(state)) return;
+    const left = bubble.getBoundingClientRect().left;
+    if (left < 0) bubble.style.right = `${left}px`;
+  }
+
+  function show(state: TipState): void {
+    // A synchronous activation (keyboard focus) also cancels a pending
+    // hover timer instead of leaving a redundant show scheduled.
+    window.clearTimeout(state.timer);
+    state.timer = 0;
+    // Single active bubble: the newest activation steps the previous one
+    // aside; it returns only on a fresh hover or focus.
+    for (const other of tips) {
+      if (other !== state && (isOpen(other) || other.timer !== 0)) {
+        hide(other);
+      }
+    }
+    state.root.classList.add("tooltip--open");
+    clampBubble(state);
+  }
+
+  for (const root of Array.from(
+    document.querySelectorAll<HTMLElement>("[data-tooltip]"),
+  )) {
+    const bubble = root.querySelector<HTMLElement>(".tooltip__bubble");
+    // The slotted control is the wrapper's first child; skip malformed
+    // wrappers instead of guessing.
+    const trigger = root.firstElementChild;
+    if (!bubble || !trigger || trigger === bubble) continue;
+
+    const state: TipState = {
+      root,
+      trigger,
+      hovered: false,
+      focused: false,
+      timer: 0,
+    };
+    tips.push(state);
+
+    // Mouse hover over the whole wrapper (trigger, bridge, bubble), so
+    // moving onto the bubble keeps it. Touch and pen never arm the hover
+    // path; a synthesized tap focus stays silent.
+    root.addEventListener("pointerenter", (event) => {
+      if (event.pointerType !== "mouse") return;
+      state.hovered = true;
+      if (state.timer !== 0) return;
+      state.timer = window.setTimeout(() => {
+        state.timer = 0;
+        // The pointer left or focus moved in the meantime: stay hidden.
+        if (state.hovered || state.focused) show(state);
+      }, HOVER_DELAY_MS);
+    });
+
+    root.addEventListener("pointerleave", (event) => {
+      if (event.pointerType !== "mouse") return;
+      state.hovered = false;
+      // One hover timer per wrapper, canceled on departure.
+      window.clearTimeout(state.timer);
+      state.timer = 0;
+      if (!state.focused) hide(state);
+    });
+
+    // Keyboard focus shows the bubble immediately; mouse clicks and taps
+    // focus without :focus-visible and stay silent.
+    trigger.addEventListener("focusin", () => {
+      if (!trigger.matches(":focus-visible")) {
+        state.focused = false;
+        return;
+      }
+      state.focused = true;
+      show(state);
+    });
+
+    trigger.addEventListener("focusout", () => {
+      state.focused = false;
+      if (!state.hovered) hide(state);
+    });
+  }
+
+  // One Escape handler for every bubble: dismisses a visible or pending
+  // one without moving focus; it returns only on a fresh hover or focus.
+  // Never prevented or stopped, so the Software menu's and the language
+  // switcher's own Escape handling keeps working.
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    for (const state of tips) {
+      if (isOpen(state) || state.timer !== 0) hide(state);
+    }
+  });
+
+  // A resize can change whether the clamp is needed while a bubble stays
+  // visible (rotation, window resize): re-clamp the open ones.
+  window.addEventListener("resize", () => {
+    for (const state of tips) {
+      if (isOpen(state)) clampBubble(state);
+    }
+  });
+</script>

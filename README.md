@@ -236,6 +236,22 @@ and [Playwright Test](https://playwright.dev/docs/running-tests).
   [src/components/PluginProjectLink.astro](src/components/PluginProjectLink.astro),
   which accepts an optional localized label override (the cb-skills page
   uses it for its README link).
+- [src/components/Tooltip.astro](src/components/Tooltip.astro) is a small
+  reusable wrapper that adds a supplemental visual tooltip to an existing
+  single control (a native button or link) that already carries its own
+  accessible name: the bubble repeats or paraphrases that name and stays
+  `aria-hidden`, so it never replaces the control's accessible description
+  and the wrapper must not be used for unnamed controls. A mouse hover
+  reveals it after a 450 ms delay, keyboard focus shows it immediately,
+  moving the pointer onto the bubble keeps it, Escape dismisses it without
+  moving focus, and it hides again when neither pointer nor focus remains
+  (one bubble is visible at a time); touch taps never stick it open, and
+  without JavaScript it stays hidden while the control works unchanged.
+  The shared header uses it on the support heart (reusing `nav.support` —
+  "support", not "donate", while /support is a preview) and on the theme
+  button (`theme.change`, a stable label beside the button's dynamic
+  toggle name); any other control can opt in by passing its dictionary key
+  and initial text.
 - [src/i18n/types.ts](src/i18n/types.ts) defines the translation contract and
   language union. [src/i18n/index.ts](src/i18n/index.ts) registers the dictionaries,
   language metadata and default language. These files are the source of truth
@@ -312,7 +328,12 @@ themes), the header heart link to it (accessible name,
 About → heart → theme tab order, Enter navigation, pill sized to match the
 theme button with the 44 px hit target preserved by hit test at 320 px,
 focus ring and icon contrast in both themes, Spanish name
-persistence) and footer layout with short, empty and long content.
+persistence), the header tooltips on the heart and the theme button (the
+450 ms hover delay with quick-leave cancellation, the pointer trip onto the
+bubble, immediate keyboard focus with Escape dismissal and blur hiding,
+one bubble at a time, touch taps never sticking them open, localization
+with persistence and route coverage, and the 320 px containment in both
+themes) and footer layout with short, empty and long content.
 Extend these tests when changing the corresponding behavior.
 [scripts/check-docs.mjs](scripts/check-docs.mjs) checks that all npm scripts are
 documented, cited scripts exist and local Markdown link targets in this README

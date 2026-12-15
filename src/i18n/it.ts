@@ -526,5 +526,6 @@ export const it: Translations = {
   theme: {
     toggleToLight: "Passa al tema chiaro",
     toggleToDark: "Passa al tema scuro",
+    change: "Cambia tema",
   },
 };
