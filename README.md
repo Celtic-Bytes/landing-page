@@ -135,7 +135,21 @@ and [Playwright Test](https://playwright.dev/docs/running-tests).
   configurations and recommends the best tested one, applying a live change
   only with explicit approval.
 - [src/layouts/Base.astro](src/layouts/Base.astro) provides page metadata, fonts,
-  the shared header and footer, and preference initialization. It renders the
+  the shared header and footer, and preference initialization. It also owns
+  the startup gate: a tiny inline head script arms a one-shot reveal and a
+  paired inline rule keeps the body `visibility: hidden` (never
+  `display: none`, so initialization can still measure the real layout) until
+  the deferred startup modules have run (`DOMContentLoaded`) or a bounded
+  ~1800 ms fallback elapses — whichever comes first — so a failing or stalled
+  module can never strand the content and the first paint normally shows the
+  finished page. The fallback is a safety net, not the normal path: if it
+  fires first the page reveals in its static default state (initial language,
+  no carousel initialization) and completes once the delayed scripts arrive,
+  so a jump is possible in that degraded case only. The gate arms before any
+  external resource, because a pending external stylesheet could block a
+  script placed after it. Without JavaScript the gate never arms and the
+  static page shows immediately with plain CSS. The web fonts load with
+  `display=optional` so a late font never swaps in after the reveal. It renders the
   shared skip link as the first tab stop, targeting the main region, the
   browser title and the meta description: non-home routes pass a `titleKey`
   and a typed `descriptionKey` and render "Page | celticbytes" together with
@@ -156,8 +170,11 @@ and [Playwright Test](https://playwright.dev/docs/running-tests).
 - [src/components/Carousel.astro](src/components/Carousel.astro) renders each
   home product carousel as a full-bleed track. The cards always sit centered:
   while every card fits (or there is only one) the track stays static and its
-  controls are hidden; once two or more cards overflow it glides at a constant
-  speed on a seamless loop. The `direction` prop accepts `"left"` or
+  controls are hidden — centered by CSS auto inline margins from the first
+  layout, before the script runs and without JavaScript; once two or more
+  cards overflow it glides at a constant speed on a seamless loop, with the
+  script's transform owning the anchor position while the track moves. The
+  `direction` prop accepts `"left"` or
   `"right"` and only reverses the motion — card, tab and dot order stay
   exactly as authored — and [src/lib/products.ts](src/lib/products.ts) sets
   it per section. The glide pauses while the pointer is over the card
@@ -174,7 +191,11 @@ and [Playwright Test](https://playwright.dev/docs/running-tests).
   the viewport; the dots and the pause toggle sit stacked and centered below
   the strip, and keyboard focus on a card the viewport edge clips snaps that
   card fully into view (pointer focus never moves the track); each dot
-  carries its card's short product name from `data-carousel-label`.
+  carries its card's short product name from `data-carousel-label`. Home
+  product screenshots carry their intrinsic `width`/`height` from
+  [src/lib/products.ts](src/lib/products.ts), so the lazy `<img>` reserves
+  its layout box before it decodes and the card geometry is stable from the
+  first layout on.
 - [src/components/DevelopmentRibbon.astro](src/components/DevelopmentRibbon.astro)
   is the sole owner of the shared "in development" status design: a flush
   bright-yellow band with dark ink, static diagonal stripe end caps fading
@@ -252,8 +273,14 @@ sitemap, the narrow header's focus order and its Software popover clearing
 the header actions at 320 px, FAQ icon preservation and its hash
 navigation focusing the target headings, keyboard navigation,
 mobile access to Software with its application links, the home product
-carousels with their dots, pause toggle, pointer/touch drag and keyboard
-focus snapping a clipped card into view, About navigation, portrait and
+carousels with their dots, pause toggle, pointer/touch drag, keyboard
+focus snapping a clipped card into view and their static centering measured
+as real geometry, the startup gate with held, failed and stalled startup
+modules — content present but hidden while startup is pending, revealed
+centered and stable afterwards in the stored language and theme, the bounded
+fallback revealing on time, and the no-JavaScript render — the home product
+screenshots reserving their intrinsic dimensions before the lazy images
+decode — About navigation, portrait and
 biography with the
 inline brand, the Ducktor intro and download notices, the OpenAI Use and
 System Resources pages (opening paragraphs with their single brand link,

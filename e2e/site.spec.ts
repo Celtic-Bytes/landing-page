@@ -1321,6 +1321,8 @@ test("home shows the product carousels with the app cards", async ({
         const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
         const n = dots.querySelectorAll<HTMLElement>(".carousel__dot").length;
         const total = cardW * n + gap * (n - 1);
+        const vpRect = viewport.getBoundingClientRect();
+        const trackRect = track.getBoundingClientRect();
         return {
           viewport: viewport.clientWidth,
           cardW,
@@ -1328,10 +1330,13 @@ test("home shows the product carousels with the app cards", async ({
           n,
           total,
           fits: total <= viewport.clientWidth,
-          offset: parseFloat(
-            track.style.transform.match(/translateX\(([-\d.]+)px\)/)?.[1] ??
-              "0",
-          ),
+          // Real geometry, not the inline transform: a static track is
+          // centered by the CSS auto inline margins and a moving one by the
+          // script's transform, so the rendered position is what gets
+          // asserted — the same measurement sampleTrack() takes.
+          centerDelta:
+            (trackRect.left + trackRect.right) / 2 -
+            (vpRect.left + vpRect.right) / 2,
         };
       },
     ),
@@ -1344,7 +1349,10 @@ test("home shows the product carousels with the app cards", async ({
       .locator(".carousel__dots");
     if (c.fits) {
       await expect(dotsGroup).toBeHidden();
-      expect(Math.abs(c.offset - (c.viewport - c.total) / 2)).toBeLessThan(1);
+      expect(
+        Math.abs(c.centerDelta),
+        `static carousel ${i} center delta: ${c.centerDelta.toFixed(2)}px`,
+      ).toBeLessThan(1);
       continue;
     }
     // Overflowing carousel: the dots appear (one per card). Selecting a dot
@@ -6178,4 +6186,359 @@ test("support page: header heart link reaches /support from anywhere", async ({
   ).toBeGreaterThanOrEqual(3);
   expect(light.color, "the icon ink follows the theme").not.toBe(dark.color);
   expect(light.outlineStyle).not.toBe("none");
+});
+
+// ---------------------------------------------------------------------------
+// Startup gate (src/layouts/Base.astro): an inline head script holds the body
+// hidden until the deferred startup modules have run or a bounded fallback
+// elapses. These tests hold, fail or stall the real production module bundles
+// and check the rendered result.
+// ---------------------------------------------------------------------------
+
+/** The production carousel module bundle served from the build output. */
+const CAROUSEL_MODULE_GLOB = "**/_astro/Carousel.astro_astro_type_script*.js";
+/** The production shared Base bundle (the theme + language initialization). */
+const BASE_MODULE_GLOB = "**/_astro/Base.astro_astro_type_script*.js";
+
+/**
+ * Hold the requests matching pattern until release() runs — a deterministic
+ * stand-in for a slow network. `urls` records what was intercepted, so a
+ * wrong pattern fails loudly instead of passing silently.
+ */
+async function holdStartupModule(page: Page, pattern: string | RegExp) {
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const urls: string[] = [];
+  await page.route(pattern, async (route) => {
+    urls.push(route.request().url());
+    await held;
+    await route.continue();
+  });
+  return { release, urls };
+}
+
+/** Google Fonts is external: fail it fast so startup tests stay offline-safe. */
+async function blockGoogleFonts(page: Page) {
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) =>
+    route.abort(),
+  );
+}
+
+/**
+ * Poll a page condition from Node: a paused clock freezes the page-side
+ * polling helpers (waitForFunction, rAF-driven assertions), page.evaluate
+ * does not. State-based, not timing-based.
+ */
+async function waitForBootState(
+  page: Page,
+  condition: () => boolean,
+  label: string,
+): Promise<void> {
+  const deadline = Date.now() + 10_000;
+  for (;;) {
+    if (await page.evaluate(condition)) return;
+    if (Date.now() > deadline) {
+      throw new Error(`startup condition timed out: ${label}`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+}
+
+/** The gate's rendered state: body hidden with the content fully parsed
+ * (the poll starts at commit, possibly before a <body> exists). */
+function gateHoldsContent(): boolean {
+  const main = document.querySelector("main");
+  return (
+    !!document.body &&
+    getComputedStyle(document.body).visibility === "hidden" &&
+    !!main &&
+    main.textContent.trim().length > 0
+  );
+}
+
+/**
+ * The single-card Meovies carousel must be CSS-centered — the position the
+ * old layout jumped away from once the module applied its transform — with no
+ * script transform. Layout runs under visibility:hidden, so it is measurable
+ * while the gate holds the page.
+ */
+async function expectMeoviesCentered(page: Page, label: string) {
+  const geo = await page.evaluate(() => {
+    const card = document.querySelector<HTMLElement>(
+      "main a.product-card[href='/meovies']:not([aria-hidden])",
+    )!;
+    const carousel = card.closest<HTMLElement>(".carousel")!;
+    const cardRect = card.getBoundingClientRect();
+    const vpRect = carousel
+      .querySelector<HTMLElement>(".carousel__viewport")!
+      .getBoundingClientRect();
+    const track = carousel.querySelector<HTMLElement>(".carousel__track")!;
+    return {
+      centerDelta:
+        (cardRect.left + cardRect.right) / 2 - (vpRect.left + vpRect.right) / 2,
+      transform: track.style.transform,
+    };
+  });
+  expect(geo.transform, `Meovies script transform (${label})`).toBe("");
+  expect(
+    Math.abs(geo.centerDelta),
+    `Meovies center delta (${label}): ${geo.centerDelta.toFixed(2)}px`,
+  ).toBeLessThan(1);
+}
+
+/** The document's rendered language and theme attribute. */
+async function expectRenderedPreferences(
+  page: Page,
+  lang: string,
+  theme: string | null,
+) {
+  const state = await page.evaluate(() => ({
+    lang: document.documentElement.lang,
+    theme: document.documentElement.dataset.theme ?? null,
+  }));
+  expect(state.lang).toBe(lang);
+  expect(state.theme).toBe(theme);
+}
+
+/**
+ * The shared startup-hold flow for the home and inner-route cases: freeze the
+ * clock (the fallback can never fire mid-test), seed stored preferences, block
+ * web fonts, hold one real module so DOMContentLoaded stays pending, assert
+ * the content is present but hidden, release, and assert the reveal — with the
+ * frozen clock a visible body can only be the DOMContentLoaded one, after
+ * every module script ran.
+ */
+async function expectHeldStartupReveal(
+  page: Page,
+  testCase: {
+    url: string;
+    pattern: string | RegExp;
+    moduleLabel: string;
+    checkHidden?: () => Promise<void>;
+    checkRevealed?: () => Promise<void>;
+  },
+) {
+  await freezeCarouselClock(page);
+  await page.addInitScript(() => {
+    localStorage.setItem("celticbytes.lang", "es");
+    localStorage.setItem("celticbytes.theme", "light");
+  });
+  await blockGoogleFonts(page);
+  const held = await holdStartupModule(page, testCase.pattern);
+  try {
+    // Commit only: DOMContentLoaded is blocked by the held module.
+    await page.goto(testCase.url, { waitUntil: "commit" });
+    await waitForBootState(
+      page,
+      gateHoldsContent,
+      `content stays hidden while the ${testCase.moduleLabel} is held`,
+    );
+    expect(
+      held.urls.length,
+      `the ${testCase.moduleLabel} route must have been hit`,
+    ).toBeGreaterThan(0);
+    await testCase.checkHidden?.();
+    held.release();
+    await waitForBootState(
+      page,
+      () => getComputedStyle(document.body).visibility === "visible",
+      "the gate reveals once the held module arrives",
+    );
+    await testCase.checkRevealed?.();
+  } finally {
+    held.release();
+  }
+}
+
+test("startup gate: home reveals in the stored language after the held carousel module", async ({
+  page,
+}) => {
+  await expectHeldStartupReveal(page, {
+    url: "/",
+    pattern: CAROUSEL_MODULE_GLOB,
+    moduleLabel: "carousel module",
+    checkHidden: () => expectMeoviesCentered(page, "while hidden"),
+    checkRevealed: async () => {
+      await expectRenderedPreferences(page, "es", "light");
+      const state = await page.evaluate(() => ({
+        skip: document.querySelector(".skip-link")?.textContent ?? null,
+        title:
+          document.querySelector('[data-i18n="products.adsTitle"]')
+            ?.textContent ?? null,
+      }));
+      expect(state.skip).toBe(translations.es.skip.target);
+      expect(state.title).toBe(translations.es.products.adsTitle);
+    },
+  });
+});
+
+test("startup gate: an inner route reveals in the stored language after the held shared Base module", async ({
+  page,
+}) => {
+  await expectHeldStartupReveal(page, {
+    url: "/contact",
+    pattern: BASE_MODULE_GLOB,
+    moduleLabel: "shared Base module",
+    // The held Base module is what initializes preferences, so the static
+    // default render stays untouched while hidden.
+    checkHidden: () => expectRenderedPreferences(page, DEFAULT_LANGUAGE, null),
+    checkRevealed: async () => {
+      await expectRenderedPreferences(page, "es", "light");
+      const heading = await page.evaluate(
+        () => document.querySelector("main h1")?.textContent?.trim() ?? null,
+      );
+      expect(heading).toBe(translations.es.footer.contact);
+    },
+  });
+});
+
+test("startup gate: a failed startup module and no JavaScript both reveal readable centered content", async ({
+  browser,
+  page,
+}) => {
+  // A failed startup module: DOMContentLoaded fires without it and the gate
+  // reveals on its own. The independent Base initialization ran normally in
+  // Spanish, and with no carousel script the Meovies card is still centered.
+  await page.addInitScript(() => {
+    localStorage.setItem("celticbytes.lang", "es");
+  });
+  await blockGoogleFonts(page);
+  await page.route(CAROUSEL_MODULE_GLOB, (route) => route.abort());
+  await page.goto("/");
+  await expect(page.locator("body")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.lang)).toBe("es");
+  await expectMeoviesCentered(page, "failed module");
+
+  // No JavaScript: the gate script never runs, so the static page shows
+  // right away with normal CSS only.
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    viewport: page.viewportSize() ?? undefined,
+  });
+  const noJsPage = await context.newPage();
+  await blockGoogleFonts(noJsPage);
+  try {
+    await noJsPage.goto("/");
+    await expect(noJsPage.locator("body")).toBeVisible();
+    expect(await noJsPage.evaluate(() => document.documentElement.lang)).toBe(
+      DEFAULT_LANGUAGE,
+    );
+    await expectMeoviesCentered(noJsPage, "no JavaScript");
+  } finally {
+    await context.close();
+  }
+});
+
+test("startup gate: the bounded fallback reveals a stalled page on time and completes on recovery", async ({
+  page,
+}) => {
+  await freezeCarouselClock(page);
+  await page.addInitScript(() => {
+    localStorage.setItem("celticbytes.lang", "es");
+  });
+  await blockGoogleFonts(page);
+  // A stalled module: DOMContentLoaded never fires, so only the bounded
+  // fallback can reveal the page.
+  const held = await holdStartupModule(page, CAROUSEL_MODULE_GLOB);
+  // Rendered gate state plus the initialization markers the module would set.
+  const pageState = () =>
+    page.evaluate(() => ({
+      visibility: getComputedStyle(document.body).visibility,
+      lang: document.documentElement.lang,
+      skip: document.querySelector(".skip-link")?.textContent ?? null,
+      dots: document.querySelectorAll(".carousel__dots .carousel__dot").length,
+    }));
+  try {
+    await page.goto("/", { waitUntil: "commit" });
+    await waitForBootState(
+      page,
+      gateHoldsContent,
+      "the stalled page stays hidden",
+    );
+    // Past the ~1800 ms budget the fallback reveals even though the module is
+    // still stalled — and since a pending module blocks DOMContentLoaded, this
+    // reveal can only be the fallback. The documented caveat: the page is
+    // visible in its static default state, readable but not yet initialized.
+    await page.clock.runFor(2000);
+    const stalled = await pageState();
+    expect(stalled.visibility).toBe("visible");
+    expect(stalled.lang).toBe(DEFAULT_LANGUAGE);
+    expect(stalled.dots).toBe(0);
+    // Recovery: when the stalled module arrives, the scripts run and the page
+    // completes initialization — the reveal is never retracted.
+    held.release();
+    await waitForBootState(
+      page,
+      () => document.documentElement.lang === "es",
+      "the page completes initialization after the stall resolves",
+    );
+    const recovered = await pageState();
+    expect(recovered.visibility).toBe("visible");
+    expect(recovered.skip).toBe(translations.es.skip.target);
+    expect(recovered.dots).toBeGreaterThan(0);
+  } finally {
+    held.release();
+  }
+});
+
+test("home product screenshots reserve their dimensions before decoding", async ({
+  page,
+}) => {
+  // The mobile reproduction: at 390 px the stacked card layout lets the lazy
+  // product screenshots grow the carousel track when they decode — a shift
+  // after startup. Reduced motion keeps the glide still so the geometry is
+  // comparable before and after.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await blockGoogleFonts(page);
+  // Hold the three real screenshot PNGs until after startup.
+  const shots = await holdStartupModule(
+    page,
+    /\/assets\/(ducktor-translate|openai-use-sidepanel|system-resources-sidepanel)\.png$/,
+  );
+  await page.goto("/", { waitUntil: "commit" });
+  // The gate reveals at DOMContentLoaded; the carousel and its clones are
+  // initialized by then.
+  await expect(page.locator("body")).toBeVisible();
+  // Bring the lower carousel into view so its lazy screenshots start loading
+  // — the route holds them — then wait for the centered Ducktor card's
+  // request, polling the hold's own record (a late waitForRequest listener
+  // could miss a request that already fired).
+  await page.locator(".carousel").nth(1).scrollIntoViewIfNeeded();
+  const ducktorRequested = () =>
+    shots.urls.some((url) => url.includes("ducktor-translate"));
+  const deadline = Date.now() + 10_000;
+  while (!ducktorRequested() && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  expect(
+    ducktorRequested(),
+    "the Ducktor screenshot request must be held",
+  ).toBe(true);
+  const trackHeight = () =>
+    page.evaluate(
+      () =>
+        document
+          .querySelectorAll<HTMLElement>(".carousel__track")[1]!
+          .getBoundingClientRect().height,
+    );
+  const before = await trackHeight();
+  // Release the hold and wait for the visible screenshot's original and
+  // clones to decode before measuring again.
+  shots.release();
+  await page.evaluate(async () => {
+    const imgs = Array.from(
+      document.querySelectorAll<HTMLImageElement>(
+        'img[src="/assets/ducktor-translate.png"]',
+      ),
+    );
+    await Promise.all(imgs.map((img) => img.decode()));
+  });
+  const after = await trackHeight();
+  expect(
+    Math.abs(after - before),
+    `lower carousel track height changed by ${(after - before).toFixed(2)}px when the screenshot decoded`,
+  ).toBeLessThan(1);
 });

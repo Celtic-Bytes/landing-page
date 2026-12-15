@@ -5,6 +5,7 @@
 // the placeholder is opted out). The card is copy-agnostic: every visible
 // string is passed as a prop, so it works with any dictionary section.
 import DevelopmentRibbon from "./DevelopmentRibbon.astro";
+import type { ProductScreenshot } from "../lib/products";
 
 export type BadgeTone = "free" | "oss" | "ads" | "dev";
 
@@ -50,8 +51,12 @@ interface Props {
    * mask with the accent ink so the mark stays legible on both themes.
    */
   logoMask?: boolean;
-  /** Screenshot shown on the right; null shows the placeholder instead. */
-  screenshot?: string | null;
+  /**
+   * Screenshot shown on the right, with its intrinsic dimensions so the
+   * img reserves its layout space before the lazy image decodes; null shows
+   * the placeholder instead.
+   */
+  screenshot?: ProductScreenshot | null;
   /**
    * When false and `screenshot` is null, omit the right column entirely
    * (no placeholder) and use the two-column `product-card--no-shot`
@@ -171,7 +176,14 @@ const {
   </span>
   {screenshot ? (
     <span class="product-card__shot" aria-hidden="true">
-      <img src={screenshot} alt="" loading="lazy" />
+      {/* width/height reserve the intrinsic box before the lazy decode. */}
+      <img
+        src={screenshot.src}
+        width={screenshot.width}
+        height={screenshot.height}
+        alt=""
+        loading="lazy"
+      />
     </span>
   ) : showScreenshotPlaceholder ? (
     <span

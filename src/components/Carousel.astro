@@ -3,7 +3,10 @@
 // children plus a discreet dot navigation and a pause toggle below it.
 // The cards always sit centered: while every card fits in the viewport (or
 // there is only one card) the track stays static, centered, and the controls
-// remain hidden. Once two or more cards overflow, the track glides at a
+// remain hidden. That static centering is pure CSS (the track's auto inline
+// margins), so it holds from the first layout — before the script runs and
+// without JavaScript; the script's transform only positions the track while
+// the cards overflow. Once two or more cards overflow, the track glides at a
 // constant SPEED_PX_PER_S in its configured `direction` on a seamless
 // repeating loop.
 // The glide pauses while the pointer is over the card viewport, while a
@@ -122,8 +125,11 @@ const {
     /** Full width of one complete sequence, including the final gap. */
     period: number;
     vpW: number;
-    /** Viewport offset of the anchor: centers one card while overflowing,
-     * the whole group while every card fits. */
+    /**
+     * Viewport offset of the anchor, only meaningful while the cards
+     * overflow (the moving case): 0 while every card fits, where the CSS
+     * auto inline margins own the static centering instead.
+     */
     pad: number;
     fits: boolean;
     /** Whether the track glides at all (two or more cards overflowing). */
@@ -148,13 +154,14 @@ const {
     const total = cardW * n + gap * (n - 1);
     const fits = n < 2 || total <= vpW;
     const moving = !fits;
-    // Anchor of a snapped card: while the cards overflow a single card
-    // centers in the viewport, so the padding centers one card — signed
-    // and unclamped, so a generic slotted card wider than the viewport
-    // still centers (its overflow is symmetric on both sides); while every
-    // card fits, the padding centers the whole group (clamped, never
-    // negative).
-    const pad = moving ? (vpW - cardW) / 2 : Math.max(0, (vpW - total) / 2);
+    // Anchor of a snapped card, meaningful only while the cards overflow: a
+    // single card centers in the viewport, so the padding centers one card —
+    // signed and unclamped, so a generic slotted card wider than the viewport
+    // still centers (its overflow is symmetric on both sides). While every
+    // card fits the track carries no transform at all — the CSS auto inline
+    // margins own the static centering from the first layout — so the pad
+    // stays 0.
+    const pad = moving ? (vpW - cardW) / 2 : 0;
     const period = n * unit;
     // Repeat the whole sequence on both sides so the window is always full
     // of the same pattern with ordinary gaps, at every phase of the cycle
@@ -293,10 +300,18 @@ const {
 
     function apply() {
       if (!m) return;
+      if (!m.moving) {
+        // A static track needs no transform: the CSS auto inline margins
+        // center it. Clear any transform left over from an overflowing state
+        // (e.g. after a resize) so the two centering mechanisms never stack.
+        track.style.transform = "";
+        return;
+      }
+      // Moving case only: position the repeating pattern so the anchor card
+      // sits centered in the viewport.
       track.style.transform = `translateX(${
         m.pad - m.prefixCount * m.period - phase
       }px)`;
-      if (!m.moving) return;
       // Nearest card to the anchor position; only touch the DOM on change.
       const active = Math.round(phase / m.unit) % n;
       if (active === activeDot) return;
@@ -684,6 +699,13 @@ const {
       display: flex;
       gap: 20px;
       width: max-content;
+      // CSS owns the static centering: as a block-level box narrower than
+      // the viewport, the auto inline margins center the track from the
+      // first layout — before the script runs, without JavaScript and while
+      // the startup gate holds the body. When the cards overflow, the
+      // margins resolve to the start edge and the script's transform takes
+      // over the moving anchor, so the two never fight.
+      margin-inline: auto;
       will-change: transform;
     }
 

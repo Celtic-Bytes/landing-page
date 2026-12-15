@@ -53,10 +53,45 @@ const titleText = titleKey
       data-i18n-page-description={descriptionKey}
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Startup gate: arms before any external resource — a pending external
+         stylesheet could block a script placed after it — so the body stays
+         visibility:hidden (never display:none: initialization still measures
+         the real layout) until the deferred startup modules have run or the
+         bounded fallback elapses. A failing or stalled module can never
+         strand the content; without JavaScript the gate never arms. -->
+    <style is:inline>
+      /* While the gate holds the page, the html element paints the themed
+         background (the body, which carries it, is hidden). */
+      html[data-boot="pending"] {
+        background-color: var(--color-bg);
+      }
+      html[data-boot="pending"] body {
+        visibility: hidden;
+      }
+    </style>
+    <script is:inline>
+      (function () {
+        const root = document.documentElement;
+        const FALLBACK_MS = 1800;
+        let timer = 0;
+        const reveal = () => {
+          clearTimeout(timer);
+          root.removeAttribute("data-boot");
+        };
+        // The fallback is scheduled before the gate arms, so even a failed
+        // or stalled module script reveals the page on time.
+        timer = setTimeout(reveal, FALLBACK_MS);
+        // Deferred module scripts run before DOMContentLoaded: the normal
+        // reveal, with no fixed wait on startup.
+        document.addEventListener("DOMContentLoaded", reveal, { once: true });
+        root.setAttribute("data-boot", "pending");
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- display=optional: a late font never swaps in after the reveal. -->
     <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=Instrument+Sans:wght@400..600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=Instrument+Sans:wght@400..600&display=optional"
       rel="stylesheet"
     />
     <!-- Page-specific head extras (e.g. an advisory robots meta). -->

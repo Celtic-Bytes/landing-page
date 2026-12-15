@@ -11,6 +11,18 @@ export type ProductId =
 /** Badge labels available in the dictionaries (`products.<key>`). */
 export type BadgeKey = "free" | "withAds" | "openSource" | "forDevelopers";
 
+/**
+ * A product screenshot with its intrinsic pixel dimensions. The img
+ * width/height attributes derived from them reserve the layout space before
+ * the lazy image decodes, so the carousel geometry never shifts after
+ * startup (the mobile stacked layout otherwise grows the track on decode).
+ */
+export interface ProductScreenshot {
+  src: string;
+  width: number;
+  height: number;
+}
+
 export interface ProductEntry {
   id: ProductId;
   /** App name — a proper noun, not translated. */
@@ -35,7 +47,7 @@ export interface ProductEntry {
    */
   logoMask?: boolean;
   /** Screenshot shown on the right side of the card; null until it exists. */
-  screenshot: string | null;
+  screenshot: ProductScreenshot | null;
   /**
    * When false and `screenshot` is null, the card omits the right column
    * (placeholder) entirely and uses a two-column layout. Default: true
@@ -89,7 +101,11 @@ export const productSections: ProductSection[] = [
         name: "Ducktor",
         href: "/ducktor",
         logo: "/assets/ducktor.svg",
-        screenshot: "/assets/ducktor-translate.png",
+        screenshot: {
+          src: "/assets/ducktor-translate.png",
+          width: 1073,
+          height: 732,
+        },
         badges: ["free", "openSource"],
       },
       {
@@ -102,7 +118,11 @@ export const productSections: ProductSection[] = [
         logoAlt: "/assets/opencode-logo-transparent-light.svg",
         logoWidth: 240,
         logoHeight: 300,
-        screenshot: "/assets/openai-use-sidepanel.png",
+        screenshot: {
+          src: "/assets/openai-use-sidepanel.png",
+          width: 372,
+          height: 149,
+        },
         badges: ["free", "openSource", "forDevelopers"],
       },
       {
@@ -115,7 +135,11 @@ export const productSections: ProductSection[] = [
         logoAlt: "/assets/opencode-logo-transparent-light.svg",
         logoWidth: 240,
         logoHeight: 300,
-        screenshot: "/assets/system-resources-sidepanel.png",
+        screenshot: {
+          src: "/assets/system-resources-sidepanel.png",
+          width: 476,
+          height: 322,
+        },
         badges: ["free", "openSource", "forDevelopers"],
       },
       {

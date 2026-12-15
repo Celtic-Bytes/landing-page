@@ -58,12 +58,14 @@ Static Astro site with strict TypeScript and SCSS. Use npm only.
 ## Styling and Assets
 
 - The shared page shell owns viewport height. Keep the footer in normal flow and let the main region fill unused space; avoid fixed footers and per-page viewport heights that ignore the header and footer.
+- Build new site pages with [src/layouts/Base.astro](src/layouts/Base.astro) so they inherit the shared startup behavior. Keep the bounded reveal in that layout and keep each page readable without JavaScript. Use CSS for the initial layout, including static carousel centering, so JavaScript does not have to reposition elements when it starts.
+- Reserve space for images and other media before they load: provide intrinsic `width` and `height` for images, or use CSS `aspect-ratio` when the container owns the layout. Keep lazy loading for offscreen media. When adding a page or a component that affects layout, check its initial render at mobile and desktop widths with the cache disabled and a throttled connection.
 - Use scoped `<style lang="scss">`, BEM classes and role-based tokens (`var(--color-*)`, `var(--font-*)`). Literal theme values belong only in the global token definitions.
 - Theme behavior lives in [src/lib/theme.ts](src/lib/theme.ts); persistence uses [src/lib/storage.ts](src/lib/storage.ts). Restore preferences through the existing services, not separate component state.
 - The logo and Lucide theme images use CSS inversion for the opposite theme. Check both themes when modifying their assets or styles.
 - The home hero shows the logo mark in the accent color by masking [public/assets/celticbytes-logo.svg](public/assets/celticbytes-logo.svg) onto an element with a `var(--color-accent)` background. That color is scoped to that position only: the file stays a white silhouette and the header logo keeps its inversion treatment.
 - The favicon duplicates the logo mark paths. Keep [public/favicon.svg](public/favicon.svg) and [public/assets/celticbytes-logo.svg](public/assets/celticbytes-logo.svg) in sync when the mark changes.
-- Fonts are configured in [src/layouts/Base.astro](src/layouts/Base.astro). External fonts require network access; preserve fallbacks.
+- Fonts are configured in [src/layouts/Base.astro](src/layouts/Base.astro). External fonts require network access; preserve fallbacks. They load with `display=optional` so a late font never swaps in after the startup gate reveals the page.
 
 ## Implementation Rules
 
