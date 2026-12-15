@@ -86,12 +86,16 @@ and [Playwright Test](https://playwright.dev/docs/running-tests).
   page is under construction and a single natively disabled CTA closes the
   panel. Preset labels format with `Intl.NumberFormat` (EUR, no fractional
   digits) in the active language. The shared header also links to the page
-  from every route with an icon-only heart (accessible name `nav.support`,
-  fixed 44x44 px target, accent-ink icon, inherited focus ring), so
-  /support stays discoverable and reachable — including on mobile — while
-  contributions stay preview-only; browser tests cover its keyboard order,
-  Enter navigation, radio and custom-input behavior, the disabled CTA, the
-  no-JavaScript smoke, the 320 px hit target and localization. Future
+  from every route with an icon-only heart (accessible name `nav.support`),
+  painted as a pill that matches the theme button's visual sizing — shared
+  padding and border, 18 px glyph, theme-text ink, inherited focus ring —
+  while an invisible centered hit area keeps the 44x44 px touch target
+  (WCAG 2.5.5) without enlarging the ring, so /support stays discoverable
+  and reachable — including on mobile — while contributions stay
+  preview-only; browser tests cover its keyboard order, Enter navigation,
+  radio and custom-input behavior, the disabled CTA, the no-JavaScript
+  smoke, the 320 px layout, the matched pill sizing, the preserved hit
+  target and localization. Future
   integration: the radio values are the seam — presets carry their exact
   EUR value, the custom input carries the free text and the methods use the
   stable values `card`, `paypal` and `transfer` — and whatever processor is
@@ -278,8 +282,9 @@ validation, the single disabled CTA with no form or payment link, skip-link
 and radio keyboard order, the no-JavaScript smoke with arbitrary query
 input, the Spanish pass with persistence and the 320 px layout in both
 themes), the header heart link to it (accessible name,
-About → heart → theme tab order, Enter navigation, 44 px target and hit
-test at 320 px, focus ring and icon contrast in both themes, Spanish name
+About → heart → theme tab order, Enter navigation, pill sized to match the
+theme button with the 44 px hit target preserved by hit test at 320 px,
+focus ring and icon contrast in both themes, Spanish name
 persistence) and footer layout with short, empty and long content.
 Extend these tests when changing the corresponding behavior.
 [scripts/check-docs.mjs](scripts/check-docs.mjs) checks that all npm scripts are

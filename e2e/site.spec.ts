@@ -5428,6 +5428,96 @@ function eurLabel(language: string, amount: number): string {
 const AMOUNT_VALUES = ["2", "5", "10", "20", "50", "100", "other"] as const;
 const PRESET_AMOUNTS = [2, 5, 10, 20, 50, 100] as const;
 
+/**
+ * Shared geometry and hit-test evidence for the header support heart
+ * pill, called by the 320 px localization test and by the both-theme
+ * heart test (once per theme) so the evidence stays in one place. The
+ * painted pill must match the theme button and keep the language
+ * button's height within 1 px, the glyph must match the visible theme
+ * icon, and the invisible 44x44 px hit area around the ring (WCAG
+ * 2.5.5) must still catch real pointer input: probes near the four
+ * edges and corners of that area — outside the painted ring — must hit
+ * the link, and the sibling controls must stay hittable. One
+ * page.evaluate per call; the caller only sets up the state.
+ */
+async function expectHeartPillGeometry(page: Page): Promise<void> {
+  const evidence = await page.evaluate(() => {
+    const link = document.querySelector<HTMLElement>(".site-header__support")!;
+    const theme = document.querySelector<HTMLElement>(".theme-toggle__btn")!;
+    const lang = document.querySelector<HTMLElement>(".lang-switcher__btn")!;
+    const themeIcon = Array.from(
+      document.querySelectorAll<HTMLElement>(".theme-toggle__icon"),
+    ).find((icon) => !icon.hidden)!;
+    const hitsSelf = (x: number, y: number, el: HTMLElement): boolean => {
+      const top = document.elementFromPoint(x, y);
+      return top === el || el.contains(top);
+    };
+    const hb = link.getBoundingClientRect();
+    const tb = theme.getBoundingClientRect();
+    const gb = lang.getBoundingClientRect();
+    const ib = link.querySelector("svg")!.getBoundingClientRect();
+    const tib = themeIcon.getBoundingClientRect();
+    // Points near the four edges and corners of the centered 44x44 px hit
+    // area: outside the painted ring (half-width 15 px) but inside the
+    // target (half-width 22 px).
+    const cx = hb.x + hb.width / 2;
+    const cy = hb.y + hb.height / 2;
+    const reach = 21;
+    const ringHits = [
+      [0, -reach],
+      [0, reach],
+      [-reach, 0],
+      [reach, 0],
+      [-reach, -reach],
+      [reach, -reach],
+      [-reach, reach],
+      [reach, reach],
+    ].map(([dx, dy]) => hitsSelf(cx + dx, cy + dy, link));
+    return {
+      widthDelta: Math.abs(hb.width - tb.width),
+      heightDelta: Math.abs(hb.height - tb.height),
+      langHeightDelta: Math.abs(hb.height - gb.height),
+      iconWidthDelta: Math.abs(ib.width - tib.width),
+      iconHeightDelta: Math.abs(ib.height - tib.height),
+      ringHits,
+      themeHit: hitsSelf(tb.x + tb.width / 2, tb.y + tb.height / 2, theme),
+      langHit: hitsSelf(gb.x + gb.width / 2, gb.y + gb.height / 2, lang),
+    };
+  });
+  expect(
+    evidence.widthDelta,
+    "the heart pill must match the theme button's width",
+  ).toBeLessThanOrEqual(0.5);
+  expect(
+    evidence.heightDelta,
+    "the heart pill must match the theme button's height",
+  ).toBeLessThanOrEqual(0.5);
+  expect(
+    evidence.langHeightDelta,
+    "the heart pill height must stay within 1 px of the language button's",
+  ).toBeLessThanOrEqual(1);
+  expect(
+    evidence.iconWidthDelta,
+    "the heart glyph must match the visible theme glyph's width",
+  ).toBeLessThanOrEqual(0.5);
+  expect(
+    evidence.iconHeightDelta,
+    "the heart glyph must match the visible theme glyph's height",
+  ).toBeLessThanOrEqual(0.5);
+  expect(
+    evidence.ringHits.every(Boolean),
+    "the 44x44 px hit area around the heart ring must stay hittable",
+  ).toBe(true);
+  expect(
+    evidence.themeHit,
+    "the theme button must stay hittable next to the heart",
+  ).toBe(true);
+  expect(
+    evidence.langHit,
+    "the language button must stay hittable next to the heart",
+  ).toBe(true);
+}
+
 test("support page: footer keyboard journey, amount and method preview and skip-link order", async ({
   page,
 }) => {
@@ -5756,25 +5846,13 @@ test("support page: Spanish localization persists and holds at 320 px in both th
     await overflow(),
     "horizontal overflow on /support (dark)",
   ).toBeLessThanOrEqual(0);
-  // The heart stays fully visible and hittable at 320 px: its own row
-  // keeps the fixed 44x44 px target (the page-level overflow is checked
-  // above for both themes). This runs before the custom-input pass below
-  // because selecting a radio scrolls the page and moves the header off
-  // the top of the viewport.
-  const heartBox = await page.locator(".site-header__support").boundingBox();
-  expect(heartBox).not.toBeNull();
-  expect(heartBox!.width).toBeGreaterThanOrEqual(44);
-  expect(heartBox!.height).toBeGreaterThanOrEqual(44);
-  const heartHit = await page.evaluate(() => {
-    const el = document.querySelector<HTMLElement>(".site-header__support")!;
-    const rect = el.getBoundingClientRect();
-    const top = document.elementFromPoint(
-      rect.x + rect.width / 2,
-      rect.y + rect.height / 2,
-    );
-    return el === top || el.contains(top);
-  });
-  expect(heartHit, "the heart must stay hittable at 320 px").toBe(true);
+  // The heart keeps the theme button's painted size and the invisible
+  // 44x44 px hit area at 320 px with the localized copy in place (the
+  // page-level overflow is checked above for both themes). This runs
+  // before the custom-input pass below because selecting a radio scrolls
+  // the page and moves the header off the top of the viewport.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expectHeartPillGeometry(page);
   // The custom amount block also holds at 320 px: reveal it through the
   // native "other" radio (CSS-only) and re-check, then go back to a
   // preset and scroll to the top so the theme flip below runs in the
@@ -6020,16 +6098,16 @@ test("support page: header heart link reaches /support from anywhere", async ({
     1,
   );
 
-  // Focus visibility, target size and icon contrast in both themes: with
-  // the heart keyboard-focused, the inherited :focus-visible ring is on,
-  // the link never shrinks below the fixed 44x44 px target, and the
-  // accent-ink icon keeps at least 3:1 against the page background (WCAG
-  // 1.4.11) in each theme, with a different ink per theme.
+  // Focus visibility and icon contrast in both themes: with the heart
+  // keyboard-focused, the inherited :focus-visible ring is on, and the
+  // theme-text icon keeps at least 3:1 against the page background (WCAG
+  // 1.4.11) in each theme, with a different ink per theme. The shared
+  // pill geometry and hit area are asserted by expectHeartPillGeometry()
+  // once per theme below.
   const probeHeart = () =>
     page.evaluate(() => {
       const el = document.querySelector<HTMLElement>(".site-header__support")!;
       const cs = getComputedStyle(el);
-      const rect = el.getBoundingClientRect();
       // Effective background: the header paints none, so walk up to the
       // first opaque ancestor (the page background).
       const parse = (value: string) => {
@@ -6059,13 +6137,11 @@ test("support page: header heart link reaches /support from anywhere", async ({
           : "rgb(255, 255, 255)",
         outlineStyle: cs.outlineStyle,
         outlineWidth: cs.outlineWidth,
-        width: rect.width,
-        height: rect.height,
       };
     });
 
   // Keyboard-focus the heart from a fresh load in the dark theme (the
-  // default) and probe it.
+  // default), assert the shared pill geometry and probe it.
   await page.goto("/");
   for (let press = 0; press < 12; press += 1) {
     await page.keyboard.press("Tab");
@@ -6075,19 +6151,12 @@ test("support page: header heart link reaches /support from anywhere", async ({
     if (onHeart) break;
   }
   await expect(heart).toBeFocused();
+  await expectHeartPillGeometry(page);
   const dark = await probeHeart();
   expect(
     contrastRatio(dark.color, dark.background),
     "heart icon contrast on dark",
   ).toBeGreaterThanOrEqual(3);
-  expect(
-    dark.width,
-    "the heart target keeps its 44 px width",
-  ).toBeGreaterThanOrEqual(44);
-  expect(
-    dark.height,
-    "the heart target keeps its 44 px height",
-  ).toBeGreaterThanOrEqual(44);
   expect(
     dark.outlineStyle,
     "the focused heart must show the inherited focus ring",
@@ -6095,18 +6164,18 @@ test("support page: header heart link reaches /support from anywhere", async ({
   expect(parseFloat(dark.outlineWidth)).toBeGreaterThanOrEqual(2);
 
   // Light theme: flip it, Shift+Tab back to the heart (the theme button
-  // owns focus after the click) and probe again.
+  // owns focus after the click), re-assert the shared geometry and probe
+  // again.
   await page.locator(".theme-toggle__btn").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.keyboard.press("Shift+Tab");
   await expect(heart).toBeFocused();
+  await expectHeartPillGeometry(page);
   const light = await probeHeart();
   expect(
     contrastRatio(light.color, light.background),
     "heart icon contrast on light",
   ).toBeGreaterThanOrEqual(3);
   expect(light.color, "the icon ink follows the theme").not.toBe(dark.color);
-  expect(light.width).toBeGreaterThanOrEqual(44);
-  expect(light.height).toBeGreaterThanOrEqual(44);
   expect(light.outlineStyle).not.toBe("none");
 });
