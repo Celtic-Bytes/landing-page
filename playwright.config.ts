@@ -36,6 +36,7 @@ export default defineConfig({
       SMTP_PASSWORD: "",
       CONTACT_FROM: "",
       CONTACT_RECIPIENT: "",
+      CONTACT_EDGE_RATE_LIMIT: "",
     },
   },
 });

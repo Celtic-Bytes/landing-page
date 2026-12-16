@@ -78,6 +78,25 @@ load at their normal URLs and `/server/entry.mjs` returns 404.
 If the hosted Support checkout is enabled, pass `STRIPE_SUPPORT_PAYMENT_LINK`
 as a build argument as described below; it is a public checkout URL.
 
+Keep the proxy rules in place across domain changes and redeployments:
+
+- Block unused `/_image` and `/_server-islands` routes. Apply HTTPS-only
+  HSTS without subdomains, frame denial, `nosniff`, referrer and permissions
+  policies. Astro builds a CSP meta tag with script and style hashes;
+  it applies after the tag, not to the earlier static startup gate.
+  Keep `frame-ancestors` in an HTTP header. Check browser violations before
+  enforcing any additional report-only policy.
+- Limit all contact requests before forwarding, including invalid requests:
+  cap bodies at 32 KiB and rate-limit by source address. Use the CDN visitor
+  header only for connections from verified CDN ranges; keep those ranges
+  current and use the socket address for direct traffic. Configure a read
+  timeout on the ingress as Node cannot time out uploads buffered upstream.
+- Only set `CONTACT_EDGE_RATE_LIMIT=1` at runtime after confirming all
+  ingress paths are protected and two independent sources have separate
+  budgets (one receives 429 while the other's empty JSON object gets 400).
+  This delegates the per-client limit to the proxy. Unset it before
+  removing proxy protection. The per-process global limit always applies.
+
 ## Architecture
 
 - [src/pages/](src/pages/) defines routes using Astro's
@@ -123,10 +142,9 @@ as a build argument as described below; it is a public checkout URL.
   fails closed with a generic 503 instead of guessing defaults or exposing
   infrastructure. Behind a TLS-terminating reverse proxy the endpoint still
   validates same-origin requests — the Origin host is compared without the
-  scheme — but forwarded headers are deliberately ignored, so every visitor
-  shares the proxy's address: the 3-per-minute per-client limit is then
-  shared across the whole site (not the 30-per-minute global one);
-  deployments must add proxy-level rate limits for per-visitor protection.
+  scheme — but forwarded headers are deliberately ignored. By default
+  visitors behind the same proxy share its per-client budget. See
+  [Dokploy deployment](#dokploy-deployment) for proxy delegation.
 - The Contact page ([src/pages/contact.astro](src/pages/contact.astro))
   keeps the public LinkedIn profile as the alternative channel and adds the
   site's own form: a translated panel (email, message and an off-screen
@@ -134,14 +152,15 @@ as a build argument as described below; it is a public checkout URL.
   endpoint implemented in
   [src/pages/api/contact.ts](src/pages/api/contact.ts) and
   [src/lib/server/contact.ts](src/lib/server/contact.ts). The endpoint
-  accepts `application/json` only, enforces a 32 KiB body cap, rejects
+  accepts `application/json` only, enforces a 32 KiB body cap and a
+  15-second body read deadline (the adapter also caps streams at 64 KiB), rejects
   cross-site submissions, validates the address and the message (5000
   characters after normalization) server-side, throttles the requests that
-  pass validation (3 per minute per client, 30 per minute globally,
+  pass validation (by default 3 per minute per client, 30 per minute globally,
   sliding windows) and answers with generic error bodies and `no-store`
   caching. No CORS headers are emitted. Rejections that happen before the
   throttle — malformed payloads, cross-site submissions, oversize bodies —
-  never consume the budget, but a request that reaches the SMTP stage
+  never consume the application budget, but a request that reaches the SMTP stage
   counts against the limit even when delivery then fails with 503. A 204
   is returned only when the SMTP server accepted the message; the email is
   plain text with the fixed configured sender and recipient, the

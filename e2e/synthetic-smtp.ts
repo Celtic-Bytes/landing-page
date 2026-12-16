@@ -391,6 +391,7 @@ export async function startSyntheticSmtp(
 export async function startConfiguredServer(options: {
   smtpPort: number;
   smtpHost?: string;
+  edgeRateLimit?: boolean;
   caCertPath: string;
   from: string;
   to: string;
@@ -416,6 +417,7 @@ export async function startConfiguredServer(options: {
       SMTP_PASSWORD: options.pass,
       CONTACT_FROM: options.from,
       CONTACT_RECIPIENT: options.to,
+      CONTACT_EDGE_RATE_LIMIT: options.edgeRateLimit ? "1" : "",
       NODE_EXTRA_CA_CERTS: options.caCertPath,
     },
     stdio: ["ignore", "ignore", "pipe"],

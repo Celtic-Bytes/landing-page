@@ -7880,6 +7880,34 @@ test("contact endpoint answers 503 when SMTP delivery fails", async ({
   }
 });
 
+test("contact retains its global budget behind a rate-limiting proxy", async ({
+  contactRig,
+}) => {
+  // Missing credentials force a safe 503 after the throttle, without
+  // opening 30 SMTP connections. The 31st request must be throttled.
+  const server = await startConfiguredServer({
+    smtpPort: contactRig.smtpPort,
+    caCertPath: contactRig.certs.caCertPath,
+    from: E2E_SMTP_FROM,
+    to: E2E_SMTP_TO,
+    user: "",
+    pass: "",
+    edgeRateLimit: true,
+  });
+  try {
+    for (let i = 1; i <= 31; i++) {
+      const response = await rawRequest(`http://127.0.0.1:${server.port}`, {
+        path: "/api/contact",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email: E2E_VISITOR, message: "Budget check" }),
+      });
+      expect(response.status, `request ${i}`).toBe(i <= 30 ? 503 : 429);
+    }
+  } finally {
+    await server.stop();
+  }
+});
+
 test("contact rejects a trusted SMTP certificate for the wrong host", async ({
   contactRig,
 }) => {

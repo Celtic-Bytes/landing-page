@@ -22,8 +22,8 @@
 //   configured, which this site does not do, so the throttle keys off the
 //   connection's remote address. Behind a reverse proxy every visitor
 //   shares the proxy's address, so the 3-per-minute per-client limit is
-//   shared across the whole site; deployments must add proxy-level rate
-//   limits for per-visitor protection.
+//   shared across the whole site unless an operator explicitly delegates
+//   that limit to a verified rate-limiting proxy. The global limit stays.
 
 import nodemailer from "nodemailer";
 import type { SendMailOptions, SMTPTransportOptions } from "nodemailer";
@@ -203,7 +203,7 @@ function checkThrottle(clientKey: string | undefined, now: number): boolean {
     return false;
   }
 
-  if (clientKey !== undefined && clientKey !== "") {
+  if (clientKey && process.env.CONTACT_EDGE_RATE_LIMIT !== "1") {
     const timestamps = (throttleClients.get(clientKey) ?? []).filter(
       (time) => time > cutoff,
     );
@@ -313,11 +313,18 @@ async function readBoundedBody(request: Request): Promise<BoundedBody> {
   }
 
   const reader = body.getReader();
+  // A slow or stalled upload must not keep this reader alive indefinitely.
+  const deadline = AbortSignal.timeout(15_000);
+  const cancel = () => void reader.cancel().catch(() => {});
+  deadline.addEventListener("abort", cancel, { once: true });
   const chunks: Uint8Array[] = [];
   let total = 0;
   try {
     for (;;) {
       const { done, value } = await reader.read();
+      if (deadline.aborted) {
+        return { ok: false, response: errorResponse(408, "request_timeout") };
+      }
       if (done) {
         break;
       }
@@ -334,6 +341,7 @@ async function readBoundedBody(request: Request): Promise<BoundedBody> {
     // A broken or aborted upload is a malformed request; do not leak why.
     return { ok: false, response: errorResponse(400, "invalid_request") };
   } finally {
+    deadline.removeEventListener("abort", cancel);
     reader.releaseLock();
   }
 
