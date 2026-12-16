@@ -60,6 +60,24 @@ first; `npm run verify` already includes that step. See
 [Astro CLI](https://docs.astro.build/en/reference/cli-reference/)
 and [Playwright Test](https://playwright.dev/docs/running-tests).
 
+## Dokploy deployment
+
+Use the **Dockerfile** build type with [Dockerfile](Dockerfile) at the
+repository root. With the Node adapter, `dist/` contains both public
+files and server code. Do not serve it with a static build type or
+Railpack's static detection. The image starts Astro's standalone server
+as an unprivileged user and serves only `dist/client/` as static files.
+Point the existing HTTPS domain at container port `8080`. Use Dokploy's
+internal domain routing without publishing the container port on the VPS.
+
+Set the mail variables below only in the application's runtime environment.
+Keep them out of build arguments, generated `.env` files and the repository.
+Without them, the endpoint declines submissions and LinkedIn stays
+available. Before enabling mail, confirm the home page and contact page
+load at their normal URLs and `/server/entry.mjs` returns 404.
+If the hosted Support checkout is enabled, pass `STRIPE_SUPPORT_PAYMENT_LINK`
+as a build argument as described below; it is a public checkout URL.
+
 ## Architecture
 
 - [src/pages/](src/pages/) defines routes using Astro's
