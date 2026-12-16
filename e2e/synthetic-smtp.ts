@@ -77,8 +77,8 @@ export interface ConfiguredServer {
 }
 
 /**
- * Generates a one-day test CA and a server certificate for 127.0.0.1 and
- * localhost inside a fresh temp directory. Requires the `openssl` CLI; the
+ * Generates a one-day test CA and a DNS-only server certificate
+ * inside a fresh temp directory. Requires the `openssl` CLI; the
  * failure message names it so a missing binary is obvious. Nothing here
  * touches the repository or any long-lived trust store.
  */
@@ -98,10 +98,8 @@ export function generateTestCertificates(): TestCertificates {
   const serverCert = path.join(dir, "server.crt");
   const csrPath = path.join(dir, "server.csr");
   const extPath = path.join(dir, "san.cnf");
-  // The client connects to 127.0.0.1, so the certificate must carry that
-  // IP as a subject alternative name (a DNS name alone would fail
-  // validation — which is the point: validation stays enabled).
-  fs.writeFileSync(extPath, "subjectAltName=DNS:localhost,IP:127.0.0.1\n");
+  // The loopback connection must verify the configured DNS identity.
+  fs.writeFileSync(extPath, "subjectAltName=DNS:smtp.example.test\n");
   run([
     "req",
     "-x509",
@@ -392,6 +390,7 @@ export async function startSyntheticSmtp(
  */
 export async function startConfiguredServer(options: {
   smtpPort: number;
+  smtpHost?: string;
   caCertPath: string;
   from: string;
   to: string;
@@ -410,7 +409,8 @@ export async function startConfiguredServer(options: {
       PORT: String(port),
       // Explicitly set, never inherited: every value the endpoint reads
       // comes from these options.
-      SMTP_HOST: "127.0.0.1",
+      SMTP_HOST: options.smtpHost ?? "smtp.example.test",
+      SMTP_CONNECT_HOST: "127.0.0.1",
       SMTP_PORT: String(options.smtpPort),
       SMTP_USER: options.user,
       SMTP_PASSWORD: options.pass,

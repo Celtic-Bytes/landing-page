@@ -30,6 +30,7 @@ export default defineConfig({
       // real-send tests spawn their own configured server instance against
       // a synthetic SMTP server (see e2e/synthetic-smtp.ts).
       SMTP_HOST: "",
+      SMTP_CONNECT_HOST: "",
       SMTP_PORT: "",
       SMTP_USER: "",
       SMTP_PASSWORD: "",

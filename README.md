@@ -115,8 +115,11 @@ as a build argument as described below; it is a public checkout URL.
   per request from `SMTP_HOST`, `SMTP_PORT` (the endpoint always connects
   with verified implicit TLS — production uses port 465 — and never falls
   back to plaintext or STARTTLS), the `SMTP_USER`/`SMTP_PASSWORD` pair,
-  which must both be set, `CONTACT_FROM` and `CONTACT_RECIPIENT`. Any
-  missing or malformed variable disables sending entirely: the endpoint
+  which must both be set, `CONTACT_FROM` and `CONTACT_RECIPIENT`.
+  Optionally set `SMTP_CONNECT_HOST` to a private DNS name or IPv4 address
+  reachable from the container. This changes only the connection destination;
+  `SMTP_HOST` remains the DNS name verified against the TLS certificate.
+  Missing required settings or malformed configuration disable sending: the endpoint
   fails closed with a generic 503 instead of guessing defaults or exposing
   infrastructure. Behind a TLS-terminating reverse proxy the endpoint still
   validates same-origin requests — the Origin host is compared without the

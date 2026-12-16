@@ -7880,6 +7880,33 @@ test("contact endpoint answers 503 when SMTP delivery fails", async ({
   }
 });
 
+test("contact rejects a trusted SMTP certificate for the wrong host", async ({
+  contactRig,
+}) => {
+  const server = await startConfiguredServer({
+    smtpPort: contactRig.smtpPort,
+    smtpHost: "other.example.test",
+    caCertPath: contactRig.certs.caCertPath,
+    from: E2E_SMTP_FROM,
+    to: E2E_SMTP_TO,
+    user: contactRig.credentials.user,
+    pass: contactRig.credentials.pass,
+  });
+  try {
+    const before = contactRig.smtp.messages.length;
+    const response = await rawRequest(`http://127.0.0.1:${server.port}`, {
+      path: "/api/contact",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: E2E_VISITOR, message: "TLS name check" }),
+    });
+    expect(response.status).toBe(503);
+    expectJsonError(response, "service_unavailable");
+    expect(contactRig.smtp.messages).toHaveLength(before);
+  } finally {
+    await server.stop();
+  }
+});
+
 test("contact endpoint fails closed when SMTP credentials are missing", async ({
   contactRig,
 }) => {
@@ -8277,7 +8304,7 @@ test("built output carries no synthetic contact data", async () => {
       content,
       `${filePath} must not reference mail configuration`,
     ).not.toMatch(
-      /SMTP_HOST|SMTP_PORT|SMTP_USER|SMTP_PASSWORD|CONTACT_FROM|CONTACT_RECIPIENT/,
+      /SMTP_HOST|SMTP_CONNECT_HOST|SMTP_PORT|SMTP_USER|SMTP_PASSWORD|CONTACT_FROM|CONTACT_RECIPIENT/,
     );
   }
   // The server entry reads the configuration from the environment at

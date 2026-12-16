@@ -61,6 +61,7 @@ const DOMAIN_LABEL_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/;
 
 interface MailConfig {
   host: string;
+  connectHost?: string;
   port: number;
   /** Both credentials are required: no unauthenticated relay. */
   user: string;
@@ -139,6 +140,7 @@ function normalizeMessage(raw: string): string {
  */
 function loadMailConfig(env: NodeJS.ProcessEnv): MailConfig | null {
   const host = (env.SMTP_HOST ?? "").trim();
+  const connectHost = env.SMTP_CONNECT_HOST?.trim() || undefined;
   const rawPort = (env.SMTP_PORT ?? "").trim();
   const user = (env.SMTP_USER ?? "").trim();
   const pass = env.SMTP_PASSWORD ?? "";
@@ -146,6 +148,15 @@ function loadMailConfig(env: NodeJS.ProcessEnv): MailConfig | null {
   const to = (env.CONTACT_RECIPIENT ?? "").trim();
 
   if (!host || host.length > 253 || !/^[\w.-]+$/.test(host)) {
+    return null;
+  }
+  if (
+    connectHost &&
+    (connectHost.length > 253 ||
+      !connectHost
+        .split(".")
+        .every((label) => DOMAIN_LABEL_PATTERN.test(label)))
+  ) {
     return null;
   }
   if (!/^\d{1,5}$/.test(rawPort)) {
@@ -164,6 +175,7 @@ function loadMailConfig(env: NodeJS.ProcessEnv): MailConfig | null {
 
   return {
     host,
+    connectHost,
     port,
     user,
     pass,
@@ -450,7 +462,10 @@ export async function handleContactPost(
 
   try {
     const transport = nodemailer.createTransport({
-      host: config.host,
+      // Route over private DNS when configured, but always authenticate
+      // the original SMTP service name, never the internal alias.
+      host: config.connectHost ?? config.host,
+      servername: config.connectHost ? config.host : undefined,
       port: config.port,
       // Verified implicit TLS on every configured port (production: 465):
       // the connection is TLS from the first byte, with certificate
