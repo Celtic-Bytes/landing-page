@@ -1,4 +1,5 @@
 // @ts-check
+import node from "@astrojs/node";
 import sitemap from "@astrojs/sitemap";
 import { defineConfig } from "astro/config";
 // Explicit import following the repo's node: import convention (see
@@ -10,6 +11,13 @@ export default defineConfig({
   // Production domain of the site (see README); the sitemap integration
   // needs it to build absolute URLs.
   site: "https://celticbytes.com",
+  // The Node adapter serves the on-demand routes (currently only
+  // src/pages/api/contact.ts) from the built server in dist/server. The
+  // rest of the site stays fully static (default output "static").
+  // "standalone" mode emits a runnable entry (dist/server/entry.mjs),
+  // started with `npm start`; the HOST and PORT environment variables
+  // control the bind address at runtime.
+  adapter: node({ mode: "standalone" }),
   integrations: [
     sitemap({
       // The directory-format inventory reports trailing-slash paths; strip

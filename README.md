@@ -1,7 +1,9 @@
 # celticbytes - Landing
 
-Static website for [celticbytes](https://celticbytes.com), built with
-[Astro](https://docs.astro.build/en/getting-started/), strict TypeScript and SCSS.
+Mostly static website for [celticbytes](https://celticbytes.com), built with
+[Astro](https://docs.astro.build/en/getting-started/), strict TypeScript and
+SCSS. One server-rendered endpoint — the contact form API — runs on the
+official Node adapter; every other route stays fully static.
 
 ## Setup
 
@@ -32,6 +34,7 @@ Scripts and their implementation are defined in [package.json](package.json).
 | `npm run check`        | Check Astro and TypeScript types                              |
 | `npm run build`        | Check types and create the production site in `dist/`         |
 | `npm run preview`      | Preview an existing production build                          |
+| `npm run start`        | Run the built production server from `dist/server`            |
 | `npm run lint`         | Run ESLint                                                    |
 | `npm run format`       | Format repository files with Prettier                         |
 | `npm run format:check` | Check formatting without changing files                       |
@@ -40,10 +43,19 @@ Scripts and their implementation are defined in [package.json](package.json).
 | `npm run verify`       | Run build, lint, format, documentation and browser checks     |
 | `npm run astro`        | Forward arguments to the Astro CLI                            |
 
-For code changes, run `npm run verify` before handing off the work. Browser tests
+For code changes, run `npm run verify` before handing off the work.
+`npm run start` serves the built output with the official Node adapter and
+must follow `npm run build`; `HOST` and `PORT` control the bind address at
+runtime (see the build-layout bullet under Architecture). Browser tests
 start their own production preview server, configured in
 [playwright.config.ts](playwright.config.ts); they do not require a manually
-started server. When running `npm run test:e2e` on its own, run `npm run build`
+started server. The suite runs that server with every mail variable
+explicitly empty — the contact endpoint then fails closed, which is the
+state under test — and its real-send tests spawn their own configured
+server instance against the synthetic SMTP harness in
+[e2e/synthetic-smtp.ts](e2e/synthetic-smtp.ts); no real mail is ever sent
+from the tests. Those real-send tests generate throwaway certificates with
+the `openssl` CLI, which must be installed. When running `npm run test:e2e` on its own, run `npm run build`
 first; `npm run verify` already includes that step. See
 [Astro CLI](https://docs.astro.build/en/reference/cli-reference/)
 and [Playwright Test](https://playwright.dev/docs/running-tests).
@@ -63,15 +75,66 @@ and [Playwright Test](https://playwright.dev/docs/running-tests).
 - Every build generates the sitemap through the official
   [@astrojs/sitemap integration](https://docs.astro.build/en/guides/integrations-guide/sitemap/),
   configured in [astro.config.mjs](astro.config.mjs) with the production
-  `site` URL: `dist/` receives `sitemap-index.xml` plus one URL map listing
-  every route once as an absolute URL, without a trailing slash except for
-  the root. Builds alone update the sitemap, and
+  `site` URL: `dist/client/` receives `sitemap-index.xml` plus one URL map
+  listing every route once as an absolute URL, without a trailing slash
+  except for the root. Builds alone update the sitemap, and
   [public/robots.txt](public/robots.txt) declares
   `Sitemap: https://celticbytes.com/sitemap-index.xml` for crawler
   discovery. After deploying, confirm the host serves the generated XML and
   each route's own content.
-- The Contact page links to the public LinkedIn profile while the site's own
-  contact functionality is pending.
+- The build output has two halves, produced by the official
+  [@astrojs/node adapter](https://docs.astro.build/en/guides/integrations-guide/node/)
+  configured in [astro.config.mjs](astro.config.mjs) in standalone mode:
+  `dist/client/` holds the fully static site (pages, assets, sitemap and
+  robots) and `dist/server/` holds the server-rendered entry
+  (`entry.mjs`). `npm run start` runs that entry after `npm run build`;
+  the `HOST` and `PORT` environment variables control the bind address and
+  port (the standalone defaults bind every interface on port 8080, so a
+  deployment sets both explicitly). The only server-rendered route is the
+  contact endpoint described below; every other page prerenders to static
+  HTML. The runtime mail configuration — variable names only; the values
+  belong to the deployment environment and are never committed — is read
+  per request from `SMTP_HOST`, `SMTP_PORT` (the endpoint always connects
+  with verified implicit TLS — production uses port 465 — and never falls
+  back to plaintext or STARTTLS), the `SMTP_USER`/`SMTP_PASSWORD` pair,
+  which must both be set, `CONTACT_FROM` and `CONTACT_RECIPIENT`. Any
+  missing or malformed variable disables sending entirely: the endpoint
+  fails closed with a generic 503 instead of guessing defaults or exposing
+  infrastructure. Behind a TLS-terminating reverse proxy the endpoint still
+  validates same-origin requests — the Origin host is compared without the
+  scheme — but forwarded headers are deliberately ignored, so every visitor
+  shares the proxy's address: the 3-per-minute per-client limit is then
+  shared across the whole site (not the 30-per-minute global one);
+  deployments must add proxy-level rate limits for per-visitor protection.
+- The Contact page ([src/pages/contact.astro](src/pages/contact.astro))
+  keeps the public LinkedIn profile as the alternative channel and adds the
+  site's own form: a translated panel (email, message and an off-screen
+  honeypot) that posts JSON to the same-origin `POST /api/contact`
+  endpoint implemented in
+  [src/pages/api/contact.ts](src/pages/api/contact.ts) and
+  [src/lib/server/contact.ts](src/lib/server/contact.ts). The endpoint
+  accepts `application/json` only, enforces a 32 KiB body cap, rejects
+  cross-site submissions, validates the address and the message (5000
+  characters after normalization) server-side, throttles the requests that
+  pass validation (3 per minute per client, 30 per minute globally,
+  sliding windows) and answers with generic error bodies and `no-store`
+  caching. No CORS headers are emitted. Rejections that happen before the
+  throttle — malformed payloads, cross-site submissions, oversize bodies —
+  never consume the budget, but a request that reaches the SMTP stage
+  counts against the limit even when delivery then fails with 503. A 204
+  is returned only when the SMTP server accepted the message; the email is
+  plain text with the fixed configured sender and recipient, the
+  visitor's address only as Reply-To, a fixed subject, implicit TLS with
+  verified certificates on every configured port, mandatory SMTP
+  credentials and no attachment, file or URL resolution. The form script
+  arms the submit button — it starts disabled — and reports sending,
+  success, throttled, invalid and failed states in the active language
+  through a polite live region. While the request is in flight the fields
+  are read-only, so a successful send cannot discard edits typed
+  mid-flight; they become editable again on completion, failures included.
+  The script clears the inputs only on acceptance, and without JavaScript
+  the button stays disabled beside a localized note pointing at LinkedIn.
+  Nothing the visitor types is persisted or logged.
 - The Support page ([src/pages/support.astro](src/pages/support.astro)) is
   the shared place for voluntary contributions to every celticbytes app and
   website, with two build-time modes. Default (no valid hosted payment
@@ -334,9 +397,26 @@ the masked Lucide mark following the theme on the page and the home card
 contained at 320 px, the
 72 px card logo unchanged), and its Spanish
 translation pass with the strong leaves surviving the reload), the contact
-page's LinkedIn channel
-(the external request is intercepted so no availability is claimed), the
-support page (keyboard journey from the footer and the header heart over
+page (the LinkedIn channel with its external request intercepted so no
+availability is claimed, the form's armed state, its no-JavaScript note,
+the tab order that skips the honeypot, the 44 px targets without horizontal
+overflow, both themes measured through the role tokens, the throttled-network
+reveal with the cache disabled and the mocked delivery outcomes — sending
+state with the fields locked read-only until completion, failure preserving
+the inputs, throttled status, language-switch re-render and success clearing
+the form), the contact endpoint against the
+real route with the mail configuration empty (404 for non-POST methods, 415
+for non-JSON content types including multipart form posts, the generic 400
+for every malformed payload, the 32 KiB cap with and without a declared
+Content-Length, 403 for cross-site submissions and the fail-closed 503 with
+rejected traffic never consuming the throttle budget), the real-send tests
+against a configured server instance and the synthetic SMTP harness (fixed
+envelope and subject, the visitor only as Reply-To, plain text only,
+control-character normalization, the 5000-character boundary, the per-client
+throttle, the 503 on delivery failure, the 503 without any transport send
+when SMTP credentials are missing, and the authenticated delivery of every
+captured message) plus a scan proving the built output carries no synthetic
+contact data, the support page (keyboard journey from the footer and the header heart over
 the tracked internal href, construction ribbon, amount presets with the
 suggested default and the custom "other" amount, the three preview methods
 with no initial selection, custom-input visibility and validation, the

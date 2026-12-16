@@ -11,6 +11,7 @@
     "check": "astro check",
     "build": "astro check && astro build",
     "preview": "astro preview",
+    "start": "node ./dist/server/entry.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -20,7 +21,9 @@
     "astro": "astro"
   },
   "dependencies": {
+    "@astrojs/node": "^11.2.1",
     "astro": "^7.5.1",
+    "nodemailer": "^10.6.7",
     "sass": "^1.105.1"
   },
   "devDependencies": {

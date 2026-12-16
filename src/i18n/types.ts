@@ -479,12 +479,43 @@ export interface Translations {
     contactPrompt: string;
   };
   contact: {
-    /** Lead paragraph of the contact page while contact is pending. */
+    /** Lead paragraph of the contact page, inviting a message. */
     lead: string;
     /** Visible label of the LinkedIn link. */
     linkedIn: string;
     /** Screen-reader-only note that the LinkedIn link opens in a new tab. */
     opensInNewTab: string;
+    /** Heading of the contact form section below the LinkedIn link. */
+    formTitle: string;
+    /** Visible label of the email field. */
+    emailLabel: string;
+    /** Visible label of the message field. */
+    messageLabel: string;
+    /** Hint under the message field stating the character limit. */
+    messageHint: string;
+    /**
+     * Label of the off-screen honeypot field. The field's wrapper is
+     * aria-hidden and the input is not tabbable, so real visitors never
+     * see or reach it; the label keeps the markup honest for inspection.
+     */
+    websiteLabel: string;
+    /** Visible label of the submit button. */
+    submit: string;
+    /**
+     * Note rendered inside <noscript>: the form needs JavaScript to send,
+     * while the LinkedIn link above stays usable without it.
+     */
+    noscriptNote: string;
+    /** Live-region status while the request is in flight. */
+    statusSending: string;
+    /** Live-region status for a request the server rejects as invalid. */
+    statusInvalid: string;
+    /** Live-region status when the rate limit answered 429. */
+    statusThrottled: string;
+    /** Live-region status for a send failure (503 or network error). */
+    statusFailed: string;
+    /** Live-region status after the server accepted the message (204). */
+    statusSuccess: string;
   };
   /**
    * Support page (/support): voluntary contributions shared by every

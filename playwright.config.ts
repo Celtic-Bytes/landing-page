@@ -21,6 +21,20 @@ export default defineConfig({
     // Astro 7.2+ auto-backgrounds the preview server when it detects an AI
     // agent, which would make this process exit before serving. Keep it in
     // the foreground so Playwright owns its lifecycle.
-    env: { ASTRO_PREVIEW_BACKGROUND: "0" },
+    env: {
+      ASTRO_PREVIEW_BACKGROUND: "0",
+      // The contact endpoint fails closed when its mail configuration is
+      // missing, so the suite runs with every mail variable explicitly
+      // empty: no developer environment can leak configuration into these
+      // tests, and the fail-closed behavior is the state under test. The
+      // real-send tests spawn their own configured server instance against
+      // a synthetic SMTP server (see e2e/synthetic-smtp.ts).
+      SMTP_HOST: "",
+      SMTP_PORT: "",
+      SMTP_USER: "",
+      SMTP_PASSWORD: "",
+      CONTACT_FROM: "",
+      CONTACT_RECIPIENT: "",
+    },
   },
 });

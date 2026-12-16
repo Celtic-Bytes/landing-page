@@ -9,7 +9,7 @@ export const es: Translations = {
       about:
         "Stephane, el programador detrás de celticbytes, crea software libre y de código abierto y lo comparte con el mundo.",
       contact:
-        "Contacta con Stephane, el creador de celticbytes, a través de su perfil público de LinkedIn.",
+        "Contacta con Stephane, el creador de celticbytes: envíale un mensaje con el formulario de contacto o a través de su perfil público de LinkedIn.",
       faq: "Respuestas sobre celticbytes: privacidad y recopilación de datos, por qué algunas aplicaciones incluyen anuncios y dónde guarda Meovies tus datos.",
       meovies:
         "Meovies organiza tu biblioteca de películas y series en tu propio equipo. Software de escritorio gratuito, aún en desarrollo.",
@@ -485,9 +485,25 @@ export const es: Translations = {
     contactPrompt: "Para contactar conmigo, ve a la página de contacto.",
   },
   contact: {
-    lead: "Estamos trabajando para implementar esta página.",
+    lead: "¿Tienes una pregunta, una idea o algún comentario? Escríbeme con el formulario de abajo, o contáctame en LinkedIn.",
     linkedIn: "Encuéntrame en LinkedIn",
     opensInNewTab: "Se abre en una pestaña nueva",
+    formTitle: "Escríbeme",
+    emailLabel: "Correo electrónico",
+    messageLabel: "Mensaje",
+    messageHint: "Hasta 5000 caracteres.",
+    websiteLabel: "Sitio web",
+    submit: "Enviar mensaje",
+    noscriptNote:
+      "Este formulario necesita JavaScript para enviar mensajes. Todavía puedes contactarme en LinkedIn.",
+    statusSending: "Enviando tu mensaje…",
+    statusInvalid:
+      "No se ha podido enviar el mensaje. Revisa la dirección de correo y el mensaje, e inténtalo de nuevo.",
+    statusThrottled:
+      "Se han enviado demasiados mensajes desde esta conexión. Espera un minuto e inténtalo de nuevo.",
+    statusFailed:
+      "No se ha podido enviar el mensaje en este momento. Inténtalo más tarde o contáctame en LinkedIn.",
+    statusSuccess: "¡Gracias! Tu mensaje se ha enviado.",
   },
   support: {
     title: "Apoyo",

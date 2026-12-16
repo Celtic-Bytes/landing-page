@@ -9,7 +9,7 @@ export const it: Translations = {
       about:
         "Stephane, il programmatore dietro celticbytes, crea software libero e open source e lo condivide con il mondo.",
       contact:
-        "Contatta Stephane, il creatore di celticbytes, tramite il suo profilo LinkedIn pubblico.",
+        "Contatta Stephane, il creatore di celticbytes: invia un messaggio con il modulo di contatto o tramite il suo profilo LinkedIn pubblico.",
       faq: "Risposte su celticbytes: privacy e raccolta dati, perché alcune applicazioni includono annunci pubblicitari e dove Meovies salva i tuoi dati.",
       meovies:
         "Meovies organizza la tua biblioteca di film e serie sul tuo computer. Applicazione desktop gratuita, ancora in sviluppo.",
@@ -485,9 +485,25 @@ export const it: Translations = {
     contactPrompt: "Per contattarmi, andate alla pagina dei contatti.",
   },
   contact: {
-    lead: "Stiamo lavorando per implementare questa pagina.",
+    lead: "Hai una domanda, un'idea o un commento? Scrivimi con il modulo qui sotto, oppure contattami su LinkedIn.",
     linkedIn: "Trovatemi su LinkedIn",
     opensInNewTab: "Si apre in una nuova scheda",
+    formTitle: "Scrivimi",
+    emailLabel: "Indirizzo e-mail",
+    messageLabel: "Messaggio",
+    messageHint: "Massimo 5000 caratteri.",
+    websiteLabel: "Sito web",
+    submit: "Invia messaggio",
+    noscriptNote:
+      "Questo modulo ha bisogno di JavaScript per inviare i messaggi. Puoi comunque contattarmi su LinkedIn.",
+    statusSending: "Invio del messaggio…",
+    statusInvalid:
+      "Il messaggio non è stato inviato. Controlla l'indirizzo e-mail e il messaggio, poi riprova.",
+    statusThrottled:
+      "Sono stati inviati troppi messaggi da questa connessione. Attendi un minuto e riprova.",
+    statusFailed:
+      "Il messaggio non può essere inviato al momento. Riprova più tardi o contattami su LinkedIn.",
+    statusSuccess: "Grazie! Il messaggio è stato inviato.",
   },
   support: {
     title: "Sostienici",

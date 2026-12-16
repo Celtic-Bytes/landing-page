@@ -1,4 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test as base, type Page } from "@playwright/test";
+import { randomBytes } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
+import { request as nodeHttpRequest } from "node:http";
+import path from "node:path";
 import {
   DEFAULT_LANGUAGE,
   formatLanguageLabel,
@@ -12,8 +16,198 @@ import { fr } from "../src/i18n/fr";
 import { it } from "../src/i18n/it";
 import type { Language, Translations } from "../src/i18n/types";
 import { type ProductId } from "../src/lib/products";
+import {
+  type ConfiguredServer,
+  type SyntheticCredentials,
+  type SyntheticSmtp,
+  type TestCertificates,
+  generateTestCertificates,
+  removeTestCertificates,
+  reservePort,
+  startConfiguredServer,
+  startSyntheticSmtp,
+} from "./synthetic-smtp";
 
 const translations: Record<Language, Translations> = { en, es, fr, it, de };
+
+// Synthetic mail configuration for the contact endpoint's real-send tests.
+// Every value is an example.com placeholder invented for this run: no real
+// address, credential or infrastructure detail appears in this file, and the
+// values are only ever sent to the throwaway SMTP server of the test run.
+const E2E_SMTP_FROM = "contact-sender-e2e@example.com";
+const E2E_SMTP_TO = "contact-recipient-e2e@example.com";
+const E2E_VISITOR = "form-visitor-e2e@example.com";
+
+/** The address of the main preview server (playwright.config.ts webServer). */
+const MAIN_SERVER_URL = "http://127.0.0.1:4322";
+
+/** One raw HTTP response, read completely, with lower-cased headers. */
+interface RawHttpResponse {
+  status: number;
+  body: string;
+  headers: Record<string, string>;
+}
+
+/**
+ * One raw HTTP request with full control over headers and body — used for
+ * the endpoint contract tests, which must send content types, Origin
+ * headers and oversized bodies no browser produces. Without `chunked` the
+ * declared Content-Length travels with the body, like a browser's fetch;
+ * with `chunked` no Content-Length is sent, so Node streams the body with
+ * Transfer-Encoding: chunked and the server's cap must apply mid-stream.
+ */
+function rawRequest(
+  baseUrl: string,
+  options: {
+    method?: string;
+    path?: string;
+    headers?: Record<string, string>;
+    body?: string;
+    chunked?: boolean;
+  } = {},
+): Promise<RawHttpResponse> {
+  return new Promise((resolve, reject) => {
+    const headers: Record<string, string> = { ...options.headers };
+    if (
+      options.body !== undefined &&
+      !options.chunked &&
+      headers["content-length"] === undefined
+    ) {
+      headers["content-length"] = String(Buffer.byteLength(options.body));
+    }
+    const request = nodeHttpRequest(
+      new URL(options.path ?? "/", baseUrl),
+      // A dedicated connection per probe: the contract tests deliberately
+      // send inconsistent requests (a declared Content-Length the body
+      // never matches), and a pooled keep-alive socket would carry that
+      // broken state into the next probe.
+      { method: options.method ?? "POST", headers, agent: false },
+      (response) => {
+        const chunks: Buffer[] = [];
+        response.on("data", (chunk: Buffer) => chunks.push(chunk));
+        response.on("error", reject);
+        response.on("end", () => {
+          const lowercased: Record<string, string> = {};
+          for (const [name, value] of Object.entries(response.headers)) {
+            if (value === undefined) {
+              continue;
+            }
+            lowercased[name.toLowerCase()] = Array.isArray(value)
+              ? value.join(", ")
+              : value;
+          }
+          resolve({
+            status: response.statusCode ?? 0,
+            body: Buffer.concat(chunks).toString("utf8"),
+            headers: lowercased,
+          });
+        });
+      },
+    );
+    request.setTimeout(20_000, () => {
+      request.destroy(new Error("raw request timed out"));
+    });
+    request.on("error", reject);
+    request.end(options.body);
+  });
+}
+
+/** Asserts a generic endpoint error body: exactly the code, nothing else. */
+function expectJsonError(response: RawHttpResponse, code: string): void {
+  expect(response.body).toBe(JSON.stringify({ error: code }));
+  expect(response.headers["cache-control"]).toBe("no-store");
+}
+
+/** The body part of a captured RFC 822 message (headers, blank line, body). */
+function bodyOf(messageData: string): string {
+  const parts = messageData.split(/\r\n\r\n/);
+  expect(
+    parts.length,
+    "the message must have a body part",
+  ).toBeGreaterThanOrEqual(2);
+  return parts.slice(1).join("\r\n\r\n");
+}
+
+/**
+ * Decodes a quoted-printable body: nodemailer's default text encoding.
+ * Soft line breaks ("=" before a line ending) disappear, "=XX" hex octets
+ * become their characters. Enough for the plain bodies this endpoint
+ * produces — no attachments, no HTML.
+ */
+function decodeQuotedPrintable(input: string): string {
+  return input
+    .replace(/=\r?\n/g, "")
+    .replace(/=([0-9A-Fa-f]{2})/g, (_match, hex: string) =>
+      String.fromCharCode(parseInt(hex, 16)),
+    );
+}
+
+/**
+ * Everything the real-send tests need: a second, fully configured server
+ * instance (dist/server/entry.mjs), the synthetic SMTP server capturing its
+ * mail, the throwaway certificate set, and the synthetic SMTP credentials
+ * injected into both (never inherited from the environment). Worker-scoped:
+ * one rig per Playwright worker, so the two projects never share throttle
+ * state.
+ */
+interface ContactRig {
+  certs: TestCertificates;
+  smtp: SyntheticSmtp;
+  smtpPort: number;
+  server: ConfiguredServer;
+  credentials: SyntheticCredentials;
+  baseUrl: string;
+}
+
+// No new test-scoped fixture, one new worker-scoped fixture (the second
+// type parameter of extend).
+const test = base.extend<object, { contactRig: ContactRig }>({
+  contactRig: [
+    // The rig needs no other fixture: certificates, SMTP server and the
+    // configured instance are all spawned from scratch. Playwright's
+    // runtime requires the empty destructuring pattern as the first
+    // parameter; the rig uses nothing from it.
+    // eslint-disable-next-line no-empty-pattern
+    async ({}, use) => {
+      const certs = generateTestCertificates();
+      const smtpPort = await reservePort();
+      // Runtime-only synthetic SMTP credentials: a synthetic user plus a
+      // random token generated fresh for this run. They are injected
+      // explicitly into both the synthetic server (which accepts exactly
+      // them) and the configured server; the developer's environment is
+      // never consulted, so inherited real credentials cannot leak into
+      // the tests.
+      const credentials: SyntheticCredentials = {
+        user: "synthetic-e2e-user",
+        pass: randomBytes(24).toString("hex"),
+      };
+      const smtp = await startSyntheticSmtp(certs, smtpPort, credentials);
+      const server = await startConfiguredServer({
+        smtpPort,
+        caCertPath: certs.caCertPath,
+        from: E2E_SMTP_FROM,
+        to: E2E_SMTP_TO,
+        user: credentials.user,
+        pass: credentials.pass,
+      });
+      try {
+        await use({
+          certs,
+          smtp,
+          smtpPort,
+          server,
+          credentials,
+          baseUrl: `http://127.0.0.1:${server.port}`,
+        });
+      } finally {
+        await server.stop();
+        await smtp.stop();
+        removeTestCertificates(certs.dir);
+      }
+    },
+    { scope: "worker" },
+  ],
+});
 
 // Independent literals for the tracked internal support entry. Hardcoded
 // here — deliberately never imported from src/lib/support.ts — so a
@@ -5387,6 +5581,17 @@ for (const content of ["short", "empty", "long"]) {
 
     await page.locator("main").evaluate((main, variant) => {
       if (variant === "empty") main.replaceChildren();
+      if (variant === "short") {
+        // The contact page carries the contact form now, so its natural
+        // content is taller than the viewport: build explicitly short
+        // content instead of relying on the host page's length. The
+        // invariant under test is the footer's reaction to short main
+        // content, not any page's current size.
+        main.replaceChildren();
+        const block = document.createElement("p");
+        block.textContent = "Short content.";
+        main.append(block);
+      }
       if (variant === "long") {
         const block = document.createElement("div");
         block.style.height = "200vh";
@@ -7297,4 +7502,789 @@ test("home product screenshots reserve their dimensions before decoding", async 
     Math.abs(after - before),
     `lower carousel track height changed by ${(after - before).toFixed(2)}px when the screenshot decoded`,
   ).toBeLessThan(1);
+});
+
+// ---------------------------------------------------------------------------
+// Contact endpoint (src/pages/api/contact.ts) and contact form
+// (src/pages/contact.astro).
+//
+// The main preview server runs with every mail variable explicitly empty
+// (playwright.config.ts webServer), so the real route is exercised in its
+// fail-closed state. The real-send tests spawn their own configured server
+// instance against the synthetic SMTP server of e2e/synthetic-smtp.ts — no
+// test mode exists in production code. All submitted data is synthetic.
+//
+// Throttle budget note: the endpoint allows 3 requests per minute per
+// client, and every test above talks to the main server from the same
+// address. Only these tests send requests that pass validation (the ones
+// that consume budget); everything else is rejected before the throttle,
+// so the budget never runs dry mid-suite.
+// ---------------------------------------------------------------------------
+
+test("contact endpoint accepts only POST requests with a JSON content type", async () => {
+  // Methods without a handler are not routed at all: Astro answers 404
+  // before the endpoint code runs.
+  const get = await rawRequest(MAIN_SERVER_URL, {
+    method: "GET",
+    path: "/api/contact",
+  });
+  expect(get.status).toBe(404);
+  const put = await rawRequest(MAIN_SERVER_URL, {
+    method: "PUT",
+    path: "/api/contact",
+    body: "{}",
+  });
+  expect(put.status).toBe(404);
+
+  // A classic multipart form post cannot carry the JSON content type and
+  // is rejected before any body processing, with the generic body.
+  const multipart = await rawRequest(MAIN_SERVER_URL, {
+    path: "/api/contact",
+    headers: {
+      "content-type": 'multipart/form-data; boundary="synthetic-boundary"',
+    },
+    body:
+      '--synthetic-boundary\r\nContent-Disposition: form-data; name="email"\r\n\r\n' +
+      E2E_VISITOR +
+      "\r\n--synthetic-boundary--\r\n",
+  });
+  expect(multipart.status).toBe(415);
+  expectJsonError(multipart, "unsupported_media_type");
+
+  // The same JSON payload under a non-JSON content type: still 415.
+  const textPlain = await rawRequest(MAIN_SERVER_URL, {
+    path: "/api/contact",
+    headers: { "content-type": "text/plain" },
+    body: JSON.stringify({
+      email: E2E_VISITOR,
+      message: "Synthetic content-type probe.",
+    }),
+  });
+  expect(textPlain.status).toBe(415);
+  expectJsonError(textPlain, "unsupported_media_type");
+});
+
+test("contact endpoint rejects malformed payloads with one generic error", async () => {
+  const valid = { email: E2E_VISITOR, message: "Synthetic validation probe." };
+  const probes: Array<{ label: string; body: string }> = [
+    { label: "invalid JSON", body: "{not json" },
+    { label: "empty body", body: "" },
+    { label: "unknown key", body: JSON.stringify({ ...valid, admin: "yes" }) },
+    {
+      label: "email not a string",
+      body: JSON.stringify({ ...valid, email: 42 }),
+    },
+    {
+      label: "missing message",
+      body: JSON.stringify({ email: E2E_VISITOR }),
+    },
+    {
+      label: "blank message",
+      body: JSON.stringify({ ...valid, message: "   " }),
+    },
+    {
+      label: "overlong message",
+      body: JSON.stringify({ ...valid, message: "x".repeat(5001) }),
+    },
+    {
+      label: "email without a TLD",
+      body: JSON.stringify({ ...valid, email: "visitor@example" }),
+    },
+    {
+      label: "email with two @ signs",
+      body: JSON.stringify({ ...valid, email: "a@b@example.com" }),
+    },
+    {
+      // Header controls inside the address must not survive: the endpoint
+      // rejects printable-ASCII-only single addresses.
+      label: "email with header injection",
+      body: JSON.stringify({
+        ...valid,
+        email: "visitor@example.com\r\nBcc: other@example.com",
+      }),
+    },
+    {
+      label: "email with a space",
+      body: JSON.stringify({ ...valid, email: "vis itor@example.com" }),
+    },
+    {
+      // Every part is individually valid; only the 254 total fails.
+      label: "email over 254 characters",
+      body: JSON.stringify({
+        ...valid,
+        email: `a${"a".repeat(63)}@${"b".repeat(63)}.${"c".repeat(63)}.${"d".repeat(63)}.com`,
+      }),
+    },
+    {
+      label: "email local part over 64 characters",
+      body: JSON.stringify({
+        ...valid,
+        email: `${"a".repeat(65)}@example.com`,
+      }),
+    },
+    {
+      label: "domain label over 63 characters",
+      body: JSON.stringify({
+        ...valid,
+        email: `visitor@${"a".repeat(64)}.com`,
+      }),
+    },
+    {
+      label: "honeypot filled",
+      body: JSON.stringify({ ...valid, website: "https://spam.example" }),
+    },
+    {
+      label: "honeypot not a string",
+      body: JSON.stringify({ ...valid, website: 12 }),
+    },
+    { label: "array payload", body: JSON.stringify([valid]) },
+  ];
+  for (const probe of probes) {
+    const response = await rawRequest(MAIN_SERVER_URL, {
+      path: "/api/contact",
+      headers: { "content-type": "application/json" },
+      body: probe.body,
+    });
+    expect(response.status, probe.label).toBe(400);
+    // One generic body for every rule: clients learn nothing about which
+    // validation fired, and nothing about the server is echoed back.
+    expectJsonError(response, "invalid_request");
+    expect(response.body).not.toContain(E2E_VISITOR);
+  }
+});
+
+test("contact endpoint enforces the request body cap", async () => {
+  // Declared Content-Length above the 32 KiB cap: rejected before the body
+  // is read at all.
+  const declared = await rawRequest(MAIN_SERVER_URL, {
+    path: "/api/contact",
+    headers: {
+      "content-type": "application/json",
+      "content-length": String(32 * 1024 + 1),
+    },
+    body: "{}",
+  });
+  expect(declared.status).toBe(413);
+  expectJsonError(declared, "payload_too_large");
+
+  // Chunked upload (no Content-Length): the cap applies while streaming,
+  // so an oversized body is refused mid-upload with the same generic error.
+  const chunked = await rawRequest(MAIN_SERVER_URL, {
+    path: "/api/contact",
+    headers: { "content-type": "application/json" },
+    chunked: true,
+    body: JSON.stringify({
+      email: E2E_VISITOR,
+      message: "x".repeat(32 * 1024),
+    }),
+  });
+  expect(chunked.status).toBe(413);
+  expectJsonError(chunked, "payload_too_large");
+});
+
+test("contact endpoint rejects cross-site browser submissions", async () => {
+  const validBody = JSON.stringify({
+    email: E2E_VISITOR,
+    message: "Synthetic cross-site probe.",
+  });
+  const probes: Array<{ label: string; headers: Record<string, string> }> = [
+    { label: "foreign Origin", headers: { origin: "https://evil.example" } },
+    // An unparseable Origin (the literal "null" of sandboxed frames) is
+    // not same-origin either.
+    { label: "Origin null", headers: { origin: "null" } },
+    {
+      label: "Sec-Fetch-Site cross-site",
+      headers: { "sec-fetch-site": "cross-site" },
+    },
+  ];
+  for (const probe of probes) {
+    const response = await rawRequest(MAIN_SERVER_URL, {
+      path: "/api/contact",
+      headers: { "content-type": "application/json", ...probe.headers },
+      body: validBody,
+    });
+    expect(response.status, probe.label).toBe(403);
+    expectJsonError(response, "forbidden");
+  }
+});
+
+test("contact endpoint fails closed without mail configuration", async () => {
+  // Invalid requests never reach the throttle: fire a batch of them, then
+  // one valid request, which must still be processed (503) instead of
+  // throttled (429) — proof that rejected traffic cannot exhaust the
+  // budget of honest clients.
+  for (let i = 0; i < 5; i++) {
+    const invalid = await rawRequest(MAIN_SERVER_URL, {
+      path: "/api/contact",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: "not-an-email", message: "" }),
+    });
+    expect(invalid.status).toBe(400);
+  }
+  const response = await rawRequest(MAIN_SERVER_URL, {
+    path: "/api/contact",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      email: E2E_VISITOR,
+      message: "Synthetic fail-closed probe.",
+    }),
+  });
+  // The main preview server runs with every mail variable empty: sending
+  // is disabled entirely rather than guessing defaults.
+  expect(response.status).toBe(503);
+  expectJsonError(response, "service_unavailable");
+  // Nothing about the submission or the environment leaks back.
+  expect(response.body).not.toContain(E2E_VISITOR);
+  expect(response.body).not.toContain("SMTP");
+});
+
+test("contact endpoint delivers verified plain text and throttles per client", async ({
+  browser,
+  contactRig,
+}) => {
+  const rig = contactRig;
+  const post = (payload: unknown): Promise<RawHttpResponse> =>
+    rawRequest(rig.baseUrl, {
+      path: "/api/contact",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+  // 1. A valid send normalizes control characters (CRLF unified, other C0
+  // controls stripped, tab kept) and reaches the SMTP server.
+  const first = await post({
+    email: E2E_VISITOR,
+    message: "first line\r\nsecond line\u0007 with bell\tand tab",
+  });
+  expect(first.status).toBe(204);
+  expect(first.headers["cache-control"]).toBe("no-store");
+
+  // 2. The 5000-character boundary itself is accepted.
+  const atLimit = await post({
+    email: E2E_VISITOR,
+    message: "x".repeat(5000),
+  });
+  expect(atLimit.status).toBe(204);
+
+  // 3. The real form on the same instance submits over the network: the
+  // page script posts JSON to the same-origin endpoint.
+  const context = await browser.newContext({
+    locale: "en-US",
+    baseURL: rig.baseUrl,
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto("/contact");
+    await expect(page.locator(".contact-form__submit")).toBeEnabled();
+    await page.fill("#contact-email", E2E_VISITOR);
+    await page.fill("#contact-message", "Synthetic end-to-end message.");
+    await page.locator(".contact-form__submit").click();
+    await expect(page.locator("[data-contact-status]")).toHaveText(
+      en.contact.statusSuccess,
+      { timeout: 30_000 },
+    );
+    // Acceptance is the only outcome that clears the inputs.
+    await expect(page.locator("#contact-email")).toHaveValue("");
+    await expect(page.locator("#contact-message")).toHaveValue("");
+  } finally {
+    await context.close();
+  }
+
+  // Inspect what the synthetic SMTP server actually received: the fixed
+  // envelope, the fixed subject, the visitor only as Reply-To, plain text
+  // only — never HTML, never the visitor address as sender. Every captured
+  // message also proves the mandatory authentication succeeded: the server
+  // refuses MAIL before AUTH and only accepts the injected credentials.
+  expect(rig.smtp.messages).toHaveLength(3);
+  const [normalized, limit, fromForm] = rig.smtp.messages;
+  for (const message of rig.smtp.messages) {
+    expect(message.authenticated, "the send must be authenticated").toBe(true);
+    expect(message.envelopeFrom).toBe(E2E_SMTP_FROM);
+    expect(message.envelopeTo).toEqual([E2E_SMTP_TO]);
+    expect(message.data).toMatch(/Subject: New contact form message/);
+    expect(message.data).toMatch(/content-type:\s*text\/plain/i);
+    expect(message.data).not.toMatch(/text\/html/i);
+    const fromLines = message.data
+      .split(/\r?\n/)
+      .filter((line) => /^From:/i.test(line));
+    expect(fromLines).toHaveLength(1);
+    expect(fromLines[0]).toContain(E2E_SMTP_FROM);
+    const replyLines = message.data
+      .split(/\r?\n/)
+      .filter((line) => /^Reply-To:/i.test(line));
+    expect(replyLines).toHaveLength(1);
+    expect(replyLines[0]).toContain(E2E_VISITOR);
+  }
+  // Line endings may arrive CRLF-terminated (SMTP wire format); the
+  // content itself must be the normalized message.
+  expect(normalized.data.replace(/\r\n/g, "\n")).toContain(
+    "first line\nsecond line with bell\tand tab",
+  );
+  // nodemailer encodes the text part quoted-printable: long lines carry
+  // soft breaks. Decode the body before checking the 5000-character run.
+  expect(decodeQuotedPrintable(bodyOf(limit.data))).toContain("x".repeat(5000));
+  expect(fromForm.data).toContain("Synthetic end-to-end message.");
+
+  // 4. The per-client budget is exhausted: the next valid request is
+  // refused before any SMTP work happens.
+  const fourth = await post({
+    email: E2E_VISITOR,
+    message: "Synthetic throttle probe.",
+  });
+  expect(fourth.status).toBe(429);
+  expectJsonError(fourth, "too_many_requests");
+
+  // 5. Validation still runs before the throttle: with no budget left, an
+  // overlong message stays a plain 400, not a 429.
+  const overlong = await post({
+    email: E2E_VISITOR,
+    message: "x".repeat(5001),
+  });
+  expect(overlong.status).toBe(400);
+  expectJsonError(overlong, "invalid_request");
+});
+
+test("contact endpoint answers 503 when SMTP delivery fails", async ({
+  contactRig,
+}) => {
+  // A fully valid configuration pointing at a port where nothing listens:
+  // the connection fails and the endpoint fails closed with the generic
+  // body. The rig's credentials keep the configuration valid so the
+  // failure can only come from the dead port.
+  const deadPort = await reservePort();
+  const server = await startConfiguredServer({
+    smtpPort: deadPort,
+    caCertPath: contactRig.certs.caCertPath,
+    from: E2E_SMTP_FROM,
+    to: E2E_SMTP_TO,
+    user: contactRig.credentials.user,
+    pass: contactRig.credentials.pass,
+  });
+  try {
+    const response = await rawRequest(`http://127.0.0.1:${server.port}`, {
+      path: "/api/contact",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        email: E2E_VISITOR,
+        message: "Synthetic delivery-failure probe.",
+      }),
+    });
+    expect(response.status).toBe(503);
+    expectJsonError(response, "service_unavailable");
+    // The failure carries no error details, no delivery state and nothing
+    // from the submission.
+    expect(response.body).not.toContain(E2E_VISITOR);
+    expect(response.body).not.toContain("SMTP");
+  } finally {
+    await server.stop();
+  }
+});
+
+test("contact endpoint fails closed when SMTP credentials are missing", async ({
+  contactRig,
+}) => {
+  // An otherwise fully valid configuration with both credentials missing:
+  // the endpoint must refuse before any transport exists. It points at the
+  // rig's live synthetic SMTP server, so a leaked send would be captured.
+  const server = await startConfiguredServer({
+    smtpPort: contactRig.smtpPort,
+    caCertPath: contactRig.certs.caCertPath,
+    from: E2E_SMTP_FROM,
+    to: E2E_SMTP_TO,
+    user: "",
+    pass: "",
+  });
+  try {
+    const messagesBefore = contactRig.smtp.messages.length;
+    const connectionsBefore = contactRig.smtp.connections;
+    const response = await rawRequest(`http://127.0.0.1:${server.port}`, {
+      path: "/api/contact",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        email: E2E_VISITOR,
+        message: "Synthetic missing-credentials probe.",
+      }),
+    });
+    expect(response.status).toBe(503);
+    expectJsonError(response, "service_unavailable");
+    expect(response.body).not.toContain(E2E_VISITOR);
+    // No transport send: nothing was captured, not even a connection.
+    expect(contactRig.smtp.messages).toHaveLength(messagesBefore);
+    expect(contactRig.smtp.connections).toBe(connectionsBefore);
+  } finally {
+    await server.stop();
+  }
+});
+
+test("contact form reports delivery outcomes without false success", async ({
+  page,
+}) => {
+  await page.goto("/contact");
+  // The script arms the form once it runs.
+  await expect(page.locator(".contact-form__submit")).toBeEnabled();
+
+  const status = page.locator("[data-contact-status]");
+  await expect(status).toHaveText("");
+
+  // Mocked outcomes: the endpoint contract is covered against the real
+  // route above; this test drives the client-side state machine. A hold
+  // armed before a click keeps that request pending, so the sending state
+  // is observable; the returned function releases it.
+  let activeHold: { gate: Promise<void>; release: () => void } | null = null;
+  const armHold = (): (() => void) => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    activeHold = { gate, release };
+    return release;
+  };
+  let outcome = 204;
+  let requests = 0;
+  await page.route("**/api/contact", async (route) => {
+    requests += 1;
+    const pending = activeHold;
+    activeHold = null;
+    if (pending !== null) {
+      await pending.gate;
+    }
+    if (outcome === 204) {
+      await route.fulfill({ status: 204 });
+      return;
+    }
+    await route.fulfill({
+      status: outcome,
+      headers: { "content-type": "application/json; charset=utf-8" },
+      body: JSON.stringify({ error: "mocked_outcome" }),
+    });
+  });
+
+  // While a request is in flight the fields are read-only — a 204 resets
+  // the form, so edits typed mid-send must never be lost — and the button
+  // is disabled (no double submit). Both are restored in the completion
+  // path, including failures.
+  const expectFieldsLocked = async (locked: boolean) => {
+    const state = await page.evaluate(() => ({
+      email:
+        document.querySelector<HTMLInputElement>("#contact-email")!.readOnly,
+      message:
+        document.querySelector<HTMLTextAreaElement>("#contact-message")!
+          .readOnly,
+    }));
+    expect(state.email).toBe(locked);
+    expect(state.message).toBe(locked);
+  };
+
+  // A successful send: sending status while in flight with locked fields,
+  // then the cleared form and the success status with the fields editable
+  // again.
+  await page.fill("#contact-email", E2E_VISITOR);
+  await page.fill("#contact-message", "Synthetic mocked-outcome message.");
+  const releaseSuccess = armHold();
+  await page.locator(".contact-form__submit").click();
+  await expect(status).toHaveText(en.contact.statusSending);
+  await expect(page.locator(".contact-form__submit")).toBeDisabled();
+  await expectFieldsLocked(true);
+  releaseSuccess();
+  await expect(status).toHaveText(en.contact.statusSuccess);
+  await expect(page.locator("#contact-email")).toHaveValue("");
+  await expect(page.locator("#contact-message")).toHaveValue("");
+  await expectFieldsLocked(false);
+  expect(requests).toBe(1);
+
+  // A 503 is a failure, never a success: the typed values survive for a
+  // retry and the fields are editable again after the failure.
+  outcome = 503;
+  const releaseFailure = armHold();
+  await page.fill("#contact-email", E2E_VISITOR);
+  await page.fill("#contact-message", "Synthetic retry message.");
+  await page.locator(".contact-form__submit").click();
+  await expect(status).toHaveText(en.contact.statusSending);
+  await expectFieldsLocked(true);
+  releaseFailure();
+  await expect(status).toHaveText(en.contact.statusFailed);
+  await expectFieldsLocked(false);
+  expect(await page.inputValue("#contact-message")).toBe(
+    "Synthetic retry message.",
+  );
+
+  // Editing a field clears the finished status before the next attempt.
+  await page.fill("#contact-email", "typed-again-e2e@example.com");
+  await expect(status).toHaveText("");
+
+  // A 429 reports the throttle; the inputs stay.
+  outcome = 429;
+  await page.locator(".contact-form__submit").click();
+  await expect(status).toHaveText(en.contact.statusThrottled);
+  expect(await page.inputValue("#contact-message")).toBe(
+    "Synthetic retry message.",
+  );
+
+  // The visible status follows a language switch (the status is rendered
+  // from the dictionary key, never hardcoded).
+  await page.locator(".lang-switcher__btn").click();
+  await page.locator('[data-lang="es"]').click();
+  await expect(status).toHaveText(es.contact.statusThrottled);
+  // Three submissions total: the held success, the held 503 retry and
+  // the 429.
+  expect(requests).toBe(3);
+});
+
+test("contact form continues the tab order after the LinkedIn link and skips the honeypot", async ({
+  page,
+}) => {
+  await page.goto("/contact");
+  await expect(page.locator(".contact-form__submit")).toBeEnabled();
+
+  const activeInfo = () =>
+    page.evaluate(() => ({
+      id: document.activeElement?.id ?? "",
+      class: document.activeElement?.className ?? "",
+    }));
+
+  // Forward from the LinkedIn CTA: email, then message, then the submit
+  // button — the honeypot sits between the textarea and the button in the
+  // DOM but must never receive focus.
+  await page.locator(".content-page__button").focus();
+  await page.keyboard.press("Tab");
+  expect((await activeInfo()).id).toBe("contact-email");
+  await page.keyboard.press("Tab");
+  expect((await activeInfo()).id).toBe("contact-message");
+  await page.keyboard.press("Tab");
+  const third = await activeInfo();
+  expect(third.id, "the honeypot must stay out of the tab order").not.toBe(
+    "contact-website",
+  );
+  expect(third.class).toContain("contact-form__submit");
+
+  // Backwards the same skip applies: submit -> message -> email -> the
+  // LinkedIn link, never the honeypot.
+  await page.keyboard.press("Shift+Tab");
+  expect((await activeInfo()).id).toBe("contact-message");
+  await page.keyboard.press("Shift+Tab");
+  expect((await activeInfo()).id).toBe("contact-email");
+  await page.keyboard.press("Shift+Tab");
+  expect((await activeInfo()).class).toContain("content-page__button");
+});
+
+test("contact form shows its no-JavaScript note and keeps the LinkedIn channel", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  try {
+    const page = await context.newPage();
+    await page.goto("/contact");
+    // Without the script the submit button stays disabled and the localized
+    // note explains why; the LinkedIn link remains the usable channel.
+    await expect(
+      page.locator("button.contact-form__submit[disabled]"),
+    ).toHaveCount(1);
+    await expect(page.locator(".contact-form__noscript")).toHaveText(
+      en.contact.noscriptNote,
+    );
+    await expect(
+      page.locator(
+        "a.content-page__button[href='https://www.linkedin.com/in/stephane-margini/']",
+      ),
+    ).toBeVisible();
+    // The honeypot stays out of the accessibility tree in every mode.
+    await expect(page.locator(".contact-form__honeypot")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    await expect(page.locator("#contact-email")).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
+test("contact form keeps 44px targets and fits the viewport without overflow", async ({
+  page,
+}) => {
+  await page.goto("/contact");
+  const metrics = await page.evaluate(() => {
+    const height = (selector: string) =>
+      document.querySelector(selector)!.getBoundingClientRect().height;
+    return {
+      email: height("#contact-email"),
+      message: height("#contact-message"),
+      submit: height(".contact-form__submit"),
+      overflow:
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    };
+  });
+  expect(
+    metrics.email,
+    "the email field must keep its 44px touch target",
+  ).toBeGreaterThanOrEqual(44);
+  expect(
+    metrics.message,
+    "the textarea must keep its 44px touch target",
+  ).toBeGreaterThanOrEqual(44);
+  expect(
+    metrics.submit,
+    "the submit button must keep its 44px touch target",
+  ).toBeGreaterThanOrEqual(44);
+  expect(
+    metrics.overflow,
+    "the page must not scroll horizontally on any viewport",
+  ).toBeLessThanOrEqual(0);
+});
+
+test("contact form renders through role-based tokens in both themes", async ({
+  page,
+}) => {
+  await page.goto("/contact");
+  await expect(page.locator(".contact-form__submit")).toBeEnabled();
+
+  // The submit button transitions its background over 0.15s whenever the
+  // accent token changes — theme initialization applies the stored or
+  // detected theme after the static render, and the toggle switches it
+  // again. Wait, state-based, for the computed background to equal the
+  // current accent token before measuring any state.
+  const waitSubmitSettles = () =>
+    page.waitForFunction(() => {
+      const submit = document.querySelector<HTMLButtonElement>(
+        ".contact-form__submit",
+      );
+      if (submit === null) {
+        return false;
+      }
+      const probeEl = document.createElement("span");
+      probeEl.style.color = "var(--color-accent)";
+      document.body.append(probeEl);
+      const accent = getComputedStyle(probeEl).color;
+      probeEl.remove();
+      return getComputedStyle(submit).backgroundColor === accent;
+    });
+  await waitSubmitSettles();
+
+  // Resolve the theme tokens through a probe element so the comparison is
+  // between computed values, not raw token syntax.
+  const probe = () =>
+    page.evaluate(() => {
+      const resolveToken = (name: string): string => {
+        const probeEl = document.createElement("span");
+        probeEl.style.color = `var(${name})`;
+        document.body.append(probeEl);
+        const value = getComputedStyle(probeEl).color;
+        probeEl.remove();
+        return value;
+      };
+      const input = document.querySelector<HTMLInputElement>("#contact-email")!;
+      const submit = document.querySelector<HTMLButtonElement>(
+        ".contact-form__submit",
+      )!;
+      return {
+        theme: document.documentElement.dataset.theme ?? "",
+        mutedToken: resolveToken("--color-text-muted"),
+        accentToken: resolveToken("--color-accent"),
+        inputBorder: getComputedStyle(input).borderTopColor,
+        submitBackground: getComputedStyle(submit).backgroundColor,
+      };
+    });
+
+  const first = await probe();
+  await page.locator(".theme-toggle__btn").click();
+  await waitSubmitSettles();
+  const second = await probe();
+  expect(second.theme, "the toggle must apply the other theme").not.toBe(
+    first.theme,
+  );
+  // Both themes: the field boundary is the muted token (readable against
+  // the surface) and the submit button keeps the accent fill.
+  for (const state of [first, second]) {
+    expect(state.inputBorder, "field border must be the muted token").toBe(
+      state.mutedToken,
+    );
+    expect(state.submitBackground, "submit must keep the accent fill").toBe(
+      state.accentToken,
+    );
+  }
+});
+
+test("contact page reveals under a throttled network with the cache disabled", async ({
+  page,
+  context,
+}) => {
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Network.enable");
+  await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
+  // A slow connection with real latency: the startup gate must still
+  // reveal the page once the shared module arrives, and the form must arm.
+  await cdp.send("Network.emulateNetworkConditions", {
+    offline: false,
+    latency: 150,
+    downloadThroughput: (500 * 1024) / 8,
+    uploadThroughput: (500 * 1024) / 8,
+  });
+  await blockGoogleFonts(page);
+  await page.goto("/contact");
+  await expect(page.locator("body")).toBeVisible();
+  // The armed submit proves the contact script ran after the reveal.
+  await expect(page.locator(".contact-form__submit")).toBeEnabled();
+  await expect(page.locator("#contact-message")).toBeVisible();
+});
+
+test("built output carries no synthetic contact data", async () => {
+  // The build must never bake runtime configuration into the shipped
+  // output: the client bundle carries no mail configuration names at all,
+  // and neither bundle carries any of this run's synthetic addresses or
+  // message texts.
+  const sentinels = [
+    E2E_SMTP_FROM,
+    E2E_SMTP_TO,
+    E2E_VISITOR,
+    "Synthetic end-to-end message.",
+    "Synthetic mocked-outcome message.",
+    "Synthetic retry message.",
+    "Synthetic validation probe.",
+    "Synthetic cross-site probe.",
+    "Synthetic fail-closed probe.",
+    "Synthetic delivery-failure probe.",
+    "Synthetic missing-credentials probe.",
+    "Synthetic content-type probe.",
+    "Synthetic throttle probe.",
+    "first line",
+    "second line with bell",
+  ];
+  const readMaybe = (filePath: string): string | null => {
+    try {
+      return readFileSync(filePath, "utf8");
+    } catch {
+      // Directories and unreadable entries carry nothing to scan.
+      return null;
+    }
+  };
+  const clientFiles = readdirSync("dist/client", { recursive: true })
+    .map(String)
+    .map((entry) => path.join("dist/client", entry));
+  expect(clientFiles.length, "the build output must exist").toBeGreaterThan(0);
+  for (const filePath of clientFiles) {
+    const content = readMaybe(filePath);
+    if (content === null) {
+      continue;
+    }
+    for (const sentinel of sentinels) {
+      expect(content, `${filePath} must not contain ${sentinel}`).not.toContain(
+        sentinel,
+      );
+    }
+    // Mail configuration is a server-side concern only: the client bundle
+    // must not even name the variables.
+    expect(
+      content,
+      `${filePath} must not reference mail configuration`,
+    ).not.toMatch(
+      /SMTP_HOST|SMTP_PORT|SMTP_USER|SMTP_PASSWORD|CONTACT_FROM|CONTACT_RECIPIENT/,
+    );
+  }
+  // The server entry reads the configuration from the environment at
+  // request time: the variable names are legitimate there, the values are
+  // not (they never exist at build time).
+  const serverEntry = readFileSync("dist/server/entry.mjs", "utf8");
+  for (const sentinel of sentinels) {
+    expect(serverEntry).not.toContain(sentinel);
+  }
 });

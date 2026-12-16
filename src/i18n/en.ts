@@ -9,7 +9,7 @@ export const en: Translations = {
       about:
         "Stephane, the programmer behind celticbytes, creates free and open-source software and shares it with the world.",
       contact:
-        "Get in touch with Stephane, the creator of celticbytes, through his public LinkedIn profile.",
+        "Get in touch with Stephane, the creator of celticbytes: send a message with the contact form or reach him through his public LinkedIn profile.",
       faq: "Answers about celticbytes: privacy and data collection, why some apps include ads, and where Meovies stores your data.",
       meovies:
         "Meovies organizes your movie and series library on your own machine. Free desktop software, currently in development.",
@@ -484,9 +484,25 @@ export const en: Translations = {
     contactPrompt: "To get in touch with me, go to the contact page.",
   },
   contact: {
-    lead: "We are working on implementing this page.",
+    lead: "Have a question, an idea or some feedback? Write to me with the form below, or reach me on LinkedIn.",
     linkedIn: "Find me on LinkedIn",
     opensInNewTab: "Opens in a new tab",
+    formTitle: "Write to me",
+    emailLabel: "Email",
+    messageLabel: "Message",
+    messageHint: "Up to 5000 characters.",
+    websiteLabel: "Website",
+    submit: "Send message",
+    noscriptNote:
+      "This form needs JavaScript to send messages. You can still reach me on LinkedIn.",
+    statusSending: "Sending your message…",
+    statusInvalid:
+      "The message was not sent. Please check the email address and the message, then try again.",
+    statusThrottled:
+      "Too many messages were sent from this connection. Please wait a minute and try again.",
+    statusFailed:
+      "The message could not be sent right now. Please try again later, or reach me on LinkedIn.",
+    statusSuccess: "Thank you! Your message was sent.",
   },
   support: {
     title: "Support",

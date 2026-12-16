@@ -9,7 +9,7 @@ export const fr: Translations = {
       about:
         "Stephane, le programmeur derrière celticbytes, crée des logiciels libres et open source et les partage avec le monde.",
       contact:
-        "Contactez Stephane, le créateur de celticbytes, via son profil LinkedIn public.",
+        "Contactez Stephane, le créateur de celticbytes : envoyez-lui un message avec le formulaire de contact ou via son profil LinkedIn public.",
       faq: "Réponses sur celticbytes : vie privée et collecte de données, pourquoi certaines applications contiennent des publicités et où Meovies stocke vos données.",
       meovies:
         "Meovies organise votre bibliothèque de films et séries sur votre propre machine. Logiciel de bureau gratuit, encore en développement.",
@@ -486,9 +486,25 @@ export const fr: Translations = {
     contactPrompt: "Pour me contacter, rendez-vous sur la page de contact.",
   },
   contact: {
-    lead: "Nous travaillons à la mise en place de cette page.",
+    lead: "Une question, une idée ou un commentaire ? Écrivez-moi avec le formulaire ci-dessous, ou retrouvez-moi sur LinkedIn.",
     linkedIn: "Retrouvez-moi sur LinkedIn",
     opensInNewTab: "S'ouvre dans un nouvel onglet",
+    formTitle: "Écrivez-moi",
+    emailLabel: "Adresse e-mail",
+    messageLabel: "Message",
+    messageHint: "5000 caractères maximum.",
+    websiteLabel: "Site web",
+    submit: "Envoyer le message",
+    noscriptNote:
+      "Ce formulaire a besoin de JavaScript pour envoyer des messages. Vous pouvez toujours me contacter sur LinkedIn.",
+    statusSending: "Envoi de votre message…",
+    statusInvalid:
+      "Le message n'a pas pu être envoyé. Vérifiez l'adresse e-mail et le message, puis réessayez.",
+    statusThrottled:
+      "Trop de messages ont été envoyés depuis cette connexion. Patientez une minute et réessayez.",
+    statusFailed:
+      "Le message n'a pas pu être envoyé pour le moment. Réessayez plus tard ou contactez-moi sur LinkedIn.",
+    statusSuccess: "Merci ! Votre message a été envoyé.",
   },
   support: {
     title: "Soutien",

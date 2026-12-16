@@ -1,12 +1,13 @@
 # Project Instructions
 
-Static Astro site with strict TypeScript and SCSS. Use npm only.
+Mostly static Astro site with strict TypeScript and SCSS and one server-rendered contact endpoint. Use npm only.
 
 ## Sources of Truth
 
 - [README.md](README.md) owns setup, command descriptions and the architecture overview. Link to it instead of copying its inventories here.
 - [package.json](package.json) owns scripts, runtime requirements and dependencies; the lockfile owns resolved versions.
 - [src/pages/](src/pages/) owns routes and their current content. Inspect pages rather than assuming a page is still a placeholder.
+- [src/pages/api/](src/pages/api/) and [src/lib/server/](src/lib/server/) own the server-rendered contact endpoint. The runtime mail configuration they read comes from environment variables documented in [README.md](README.md) by name only; never commit configuration values and keep request content, credentials and configuration out of logs, responses and errors.
 - [src/i18n/types.ts](src/i18n/types.ts) owns the translation contract and language union. [src/i18n/index.ts](src/i18n/index.ts) owns registered languages and the default language. Do not duplicate language lists in documentation.
 - [src/styles/global.scss](src/styles/global.scss) owns palette values and theme tokens. Do not copy color values into documentation.
 - If these instructions disagree with the repository, report the mismatch and reconcile the affected documentation in the same change. Do not silently restore obsolete behavior to match an old description.
@@ -29,6 +30,14 @@ Static Astro site with strict TypeScript and SCSS. Use npm only.
 - Changes to controls or i18n require checks for keyboard handling, accessible names, persistence, nested icons and mobile access. Compilation alone does not prove those behaviors.
 - If a check cannot run, explain the blocker and what remains unverified. Never claim a check passed without running it.
 - The Astro dev toolbar is development tooling, not part of the site. Do not try to fix or remove it as a site defect.
+- The browser suite runs the preview server with every mail variable explicitly empty, so the contact endpoint is exercised in its fail-closed state; its real-send tests spawn their own configured server instance against the synthetic SMTP harness in [e2e/synthetic-smtp.ts](e2e/synthetic-smtp.ts) (throwaway certificates generated at runtime with the `openssl` CLI in a temp directory; synthetic SMTP credentials injected explicitly, never inherited from the environment). Tests must never send real mail or reuse a developer's SMTP configuration.
+
+## Server Endpoint and Contact Form
+
+- The site is mostly static: the only server-rendered route is `POST /api/contact` ([src/pages/api/contact.ts](src/pages/api/contact.ts) delegating to [src/lib/server/contact.ts](src/lib/server/contact.ts)), served by the [@astrojs/node](https://docs.astro.build/en/guides/integrations-guide/node/) adapter in standalone mode. Everything else prerenders to `dist/client/`; the server entry is `dist/server/entry.mjs`, started with `npm run start` after `npm run build`. The README owns the build layout, the runtime variable names and the deployment/proxy caveats — keep it in sync instead of restating them here.
+- Preserve the endpoint's security contract on every change: JSON-only content type, the Origin-host same-origin check, the hard body cap, server-side validation of every field, the throttle before any SMTP work, generic error bodies with `no-store`, no CORS headers, verified implicit TLS on every configured port with certificate validation never disabled, mandatory SMTP credentials (both username and password required, no unauthenticated relay), and a fixed envelope where the visitor's address is only a Reply-To target. The message is plain text only.
+- The contact form in [src/pages/contact.astro](src/pages/contact.astro) posts JSON to the endpoint; its status copy lives in the `contact.*` dictionary keys like all user-facing copy. Keep the no-JavaScript path meaningful: the submit button starts disabled, the localized `<noscript>` note explains the alternative, and the LinkedIn link works without any script.
+- Nothing the visitor submits is persisted or logged. Real SMTP credentials belong only in the deployment environment.
 
 ## Repository and Commits
 

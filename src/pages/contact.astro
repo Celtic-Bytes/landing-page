@@ -13,9 +13,11 @@ import { i18n } from "../i18n";
         {i18n.contact.lead}
       </p>
       <!--
-        The LinkedIn profile is the only external contact channel while the
-        site's own contact functionality is pending. The link opens in a new
-        tab; the note is screen-reader only.
+        The LinkedIn link stays the alternative contact channel: a plain
+        link that works without JavaScript. The form below is the site's
+        own channel; its script arms submission and the endpoint
+        re-validates every rule server-side. The link opens in a new tab;
+        the note is screen-reader only.
       -->
       <div class="content-page__cta">
         <a
@@ -44,11 +46,264 @@ import { i18n } from "../i18n";
           </span>
         </a>
       </div>
+
+      {/* The site's own contact channel: a centered form posting JSON to
+          the same-origin /api/contact endpoint (see
+          src/lib/server/contact.ts). The submit button starts disabled so
+          nothing can be sent before the page script arms it; without
+          JavaScript the localized note below is the only guidance and the
+          LinkedIn link above stays fully usable. The endpoint remains the
+          single source of truth for every validation rule. */}
+      <section class="contact-form" aria-labelledby="contact-form-title">
+        <h2
+          class="contact-form__title"
+          id="contact-form-title"
+          data-i18n="contact.formTitle"
+        >
+          {i18n.contact.formTitle}
+        </h2>
+        <form
+          class="contact-form__form"
+          method="post"
+          action="/api/contact"
+          novalidate
+          data-contact-form
+        >
+          <div class="contact-form__field">
+            <label
+              class="contact-form__label"
+              for="contact-email"
+              data-i18n="contact.emailLabel"
+            >
+              {i18n.contact.emailLabel}
+            </label>
+            <input
+              class="contact-form__input"
+              id="contact-email"
+              name="email"
+              type="email"
+              required
+              autocomplete="email"
+              maxlength="254"
+            />
+          </div>
+          <div class="contact-form__field">
+            <label
+              class="contact-form__label"
+              for="contact-message"
+              data-i18n="contact.messageLabel"
+            >
+              {i18n.contact.messageLabel}
+            </label>
+            <textarea
+              class="contact-form__textarea"
+              id="contact-message"
+              name="message"
+              required
+              maxlength="5000"
+              rows="6"
+              aria-describedby="contact-message-hint"
+            ></textarea>
+            <p
+              class="contact-form__hint"
+              id="contact-message-hint"
+              data-i18n="contact.messageHint"
+            >
+              {i18n.contact.messageHint}
+            </p>
+          </div>
+          {/* Honeypot: visually removed from the layout, aria-hidden and
+              not tabbable, so real visitors never see or reach it. Bots
+              that fill it make the endpoint reject the request. */}
+          <div class="contact-form__honeypot" aria-hidden="true">
+            <label
+              class="contact-form__honeypot-label"
+              for="contact-website"
+              data-i18n="contact.websiteLabel"
+            >
+              {i18n.contact.websiteLabel}
+            </label>
+            <input
+              class="contact-form__honeypot-input"
+              id="contact-website"
+              name="website"
+              type="text"
+              tabindex="-1"
+              autocomplete="off"
+            />
+          </div>
+          <div class="contact-form__actions">
+            <button
+              type="submit"
+              class="contact-form__submit"
+              disabled
+              data-contact-submit
+              data-i18n="contact.submit"
+            >
+              {i18n.contact.submit}
+            </button>
+            {/* Rendered only when JavaScript is unavailable: the form
+                cannot send without it, the LinkedIn link can. */}
+            <noscript>
+              <p class="contact-form__noscript">{i18n.contact.noscriptNote}</p>
+            </noscript>
+            {/* Polite live region for the script-filled send status
+                (sending, validation, throttled, failed, success). It
+                stays mounted so changes are announced; while empty it
+                takes no space. */}
+            <p
+              class="contact-form__status"
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+              data-contact-status
+            ></p>
+          </div>
+        </form>
+      </section>
     </div>
   </section>
 </Base>
 
+<script>
+  import { I18N_CHANGE_EVENT, t } from "../i18n";
+
+  // The contact form posts JSON to the same-origin /api/contact endpoint
+  // (src/lib/server/contact.ts). Without this script the submit button
+  // stays disabled and the <noscript> note is the only guidance; the
+  // LinkedIn link above needs no script at all.
+  const formEl = document.querySelector<HTMLFormElement>("[data-contact-form]");
+  const emailEl = document.querySelector<HTMLInputElement>("#contact-email");
+  const messageEl =
+    document.querySelector<HTMLTextAreaElement>("#contact-message");
+  const websiteEl =
+    document.querySelector<HTMLInputElement>("#contact-website");
+  const submitEl = document.querySelector<HTMLButtonElement>(
+    "[data-contact-submit]",
+  );
+  const statusEl = document.querySelector<HTMLParagraphElement>(
+    "[data-contact-status]",
+  );
+
+  // The form is armed only when every piece exists. The narrowed copies
+  // let the handlers below use them without repeated null checks (TS does
+  // not preserve narrowing inside function declarations).
+  if (
+    formEl !== null &&
+    emailEl !== null &&
+    messageEl !== null &&
+    websiteEl !== null &&
+    submitEl !== null &&
+    statusEl !== null
+  ) {
+    const form = formEl;
+    const emailInput = emailEl;
+    const messageInput = messageEl;
+    const websiteInput = websiteEl;
+    const submitButton = submitEl;
+    const status = statusEl;
+
+    // The i18n key of the status currently shown, so a language switch
+    // can re-render it: applyLanguage never touches script-filled text.
+    let statusKey: string | null = null;
+    let sending = false;
+
+    function setStatus(key: string | null): void {
+      statusKey = key;
+      status.textContent = key === null ? "" : t(key);
+    }
+
+    // A visible status follows the language: the change event fires after
+    // applyLanguage updated the current language, so t() already resolves
+    // the new message. Typed field values are never rewritten.
+    window.addEventListener(I18N_CHANGE_EVENT, () => {
+      if (statusKey !== null) {
+        status.textContent = t(statusKey);
+      }
+    });
+
+    // Arm the form: the button is only enabled where submission works.
+    submitButton.disabled = false;
+
+    // A finished status does not linger over the next attempt: editing a
+    // field clears it, never while a request is in flight.
+    for (const field of [emailInput, messageInput]) {
+      field.addEventListener("input", () => {
+        if (!sending) {
+          setStatus(null);
+        }
+      });
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      // No double submit while a request is in flight.
+      if (sending) {
+        return;
+      }
+
+      // Cheap client-side guard for the common empty case; the endpoint
+      // stays the single source of truth for every rule.
+      const email = emailInput.value.trim();
+      const message = messageInput.value.trim();
+      if (email === "" || message === "") {
+        setStatus("contact.statusInvalid");
+        (email === "" ? emailInput : messageInput).focus();
+        return;
+      }
+
+      sending = true;
+      // The button prevents a second submit. The fields become
+      // read-only for the duration of the request: a 204 resets the
+      // form, so edits typed mid-send would otherwise be lost. readOnly
+      // keeps them visible, focusable and selectable; the completion
+      // path (success or failure) restores them in the finally block.
+      submitButton.disabled = true;
+      emailInput.readOnly = true;
+      messageInput.readOnly = true;
+      setStatus("contact.statusSending");
+
+      try {
+        const response = await fetch("/api/contact", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            email,
+            message,
+            website: websiteInput.value,
+          }),
+        });
+        if (response.status === 204) {
+          // Acceptance is the only outcome that clears the inputs.
+          form.reset();
+          setStatus("contact.statusSuccess");
+        } else if (response.status === 429) {
+          setStatus("contact.statusThrottled");
+        } else if (response.status >= 400 && response.status < 500) {
+          setStatus("contact.statusInvalid");
+        } else {
+          setStatus("contact.statusFailed");
+        }
+      } catch {
+        // Network failure or abort: generic failure status, nothing else.
+        setStatus("contact.statusFailed");
+      } finally {
+        sending = false;
+        submitButton.disabled = false;
+        emailInput.readOnly = false;
+        messageInput.readOnly = false;
+      }
+    });
+  }
+</script>
+
 <style lang="scss">
+  // The page reuses the shared .content-page shell (padding, centered
+  // title/lead/CTA). The scoped pieces below add the centered contact
+  // form panel: labeled fields, the honeypot removal, the actions row and
+  // the live status. Everything runs on role-based tokens so both themes
+  // stay readable.
+
   .content-page__button-icon {
     flex-shrink: 0;
   }
@@ -63,5 +318,163 @@ import { i18n } from "../i18n";
     clip: rect(0 0 0 0);
     white-space: nowrap;
     border: 0;
+  }
+
+  // The form panel: one centered column on every viewport, shared
+  // surface/line tokens, generous but bounded width. The top margin
+  // separates it from the LinkedIn CTA above.
+  .contact-form {
+    max-width: 36rem;
+    margin: 3.5rem auto 0;
+    padding: clamp(1.25rem, 3vw, 2rem);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: 12px;
+  }
+
+  .contact-form__title {
+    margin: 0 0 1.5rem;
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: center;
+  }
+
+  // The fields stack in a single column; position: relative anchors the
+  // absolutely removed honeypot to the form.
+  .contact-form__form {
+    position: relative;
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .contact-form__field {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .contact-form__label {
+    font-weight: 600;
+  }
+
+  // Inputs and the textarea: at least 44 px tall, the blank field's only
+  // boundary is its border (WCAG 1.4.11 needs 3:1 against the adjacent
+  // surface), so the muted text token is used instead of the line token
+  // (the same reasoning as the support page's custom amount input).
+  .contact-form__input,
+  .contact-form__textarea {
+    min-height: 44px;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--color-text-muted);
+    border-radius: 10px;
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font: inherit;
+
+    &:focus-visible {
+      outline: 2px solid var(--color-accent-ink);
+      outline-offset: 2px;
+    }
+  }
+
+  .contact-form__textarea {
+    min-height: 9rem;
+    line-height: 1.5;
+    resize: vertical;
+  }
+
+  .contact-form__hint {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  // Honeypot: removed from the layout and the accessibility tree by the
+  // wrapper's aria-hidden; tabindex="-1" keeps it out of the tab order.
+  .contact-form__honeypot {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  // The actions row: one centered pill with the optional no-JavaScript
+  // note and the live status right below it.
+  .contact-form__actions {
+    display: grid;
+    justify-items: center;
+    gap: 0.875rem;
+  }
+
+  // The submit button mirrors the shared CTA pill (accent fill, rounded),
+  // but carries its own class so the existing .content-page__button
+  // selectors on this page stay unique to the LinkedIn link. Disabled
+  // (before arming and while sending) it keeps the shape with the page
+  // background, the shared line and muted but readable text — visible in
+  // both themes.
+  .contact-form__submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0.625rem 1.5rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background-color: var(--color-accent);
+    color: var(--color-on-accent);
+    font: inherit;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease,
+      border-color 0.15s ease;
+
+    &:hover:not(:disabled) {
+      background-color: var(--color-accent-bright);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-accent-ink);
+      outline-offset: 3px;
+    }
+
+    &:disabled {
+      background-color: var(--color-bg);
+      border-color: var(--color-line);
+      color: var(--color-text-muted);
+      cursor: not-allowed;
+    }
+  }
+
+  // The no-JavaScript note: muted, centered and bounded like the other
+  // helper text.
+  .contact-form__noscript {
+    max-width: 46ch;
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    text-align: center;
+  }
+
+  // The live status leaf: stays mounted so the polite announcements work;
+  // while empty it takes no space. The message itself carries the meaning
+  // (never color alone), so no extra status token is needed.
+  .contact-form__status {
+    max-width: 46ch;
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    text-align: center;
   }
 </style>

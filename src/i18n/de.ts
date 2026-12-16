@@ -9,7 +9,7 @@ export const de: Translations = {
       about:
         "Stephane, der Programmierer hinter celticbytes, entwickelt freie und Open-Source-Software und gibt sie für alle weiter.",
       contact:
-        "Kontaktiere Stephane, den Schöpfer von celticbytes, über sein öffentliches LinkedIn-Profil.",
+        "Kontaktiere Stephane, den Schöpfer von celticbytes: schreib ihm über das Kontaktformular oder über sein öffentliches LinkedIn-Profil.",
       faq: "Antworten über celticbytes: Privatsphäre und Datenerhebung, warum einige Apps Werbung enthalten und wo Meovies deine Daten speichert.",
       meovies:
         "Meovies organisiert deine Film- und Serienbibliothek auf deinem eigenen Rechner. Kostenlose Desktop-Software, noch in Entwicklung.",
@@ -488,9 +488,25 @@ export const de: Translations = {
     contactPrompt: "Um mich zu kontaktieren, geht zur Kontaktseite.",
   },
   contact: {
-    lead: "Wir arbeiten daran, diese Seite umzusetzen.",
+    lead: "Eine Frage, eine Idee oder ein Feedback? Schreib mir mit dem Formular unten, oder finde mich auf LinkedIn.",
     linkedIn: "Findet mich auf LinkedIn",
     opensInNewTab: "Öffnet in einem neuen Tab",
+    formTitle: "Schreib mir",
+    emailLabel: "E-Mail-Adresse",
+    messageLabel: "Nachricht",
+    messageHint: "Maximal 5000 Zeichen.",
+    websiteLabel: "Website",
+    submit: "Nachricht senden",
+    noscriptNote:
+      "Dieses Formular benötigt JavaScript, um Nachrichten zu senden. Du kannst mich trotzdem auf LinkedIn erreichen.",
+    statusSending: "Nachricht wird gesendet…",
+    statusInvalid:
+      "Die Nachricht konnte nicht gesendet werden. Prüfe die E-Mail-Adresse und die Nachricht und versuche es erneut.",
+    statusThrottled:
+      "Es wurden zu viele Nachrichten über diese Verbindung gesendet. Warte eine Minute und versuche es erneut.",
+    statusFailed:
+      "Die Nachricht konnte im Moment nicht gesendet werden. Versuche es später noch einmal oder kontaktiere mich auf LinkedIn.",
+    statusSuccess: "Danke! Deine Nachricht wurde gesendet.",
   },
   support: {
     title: "Unterstützung",
