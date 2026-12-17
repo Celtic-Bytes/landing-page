@@ -77,6 +77,10 @@ import { i18n } from "../i18n";
             >
               {i18n.contact.emailLabel}
             </label>
+            <!-- The placeholder is the field's only in-field hint: the
+                 static initial-language copy doubles as the no-JavaScript
+                 fallback, and the marker re-renders it on a language
+                 switch without ever touching a typed value. -->
             <input
               class="contact-form__input"
               id="contact-email"
@@ -85,6 +89,8 @@ import { i18n } from "../i18n";
               required
               autocomplete="email"
               maxlength="254"
+              placeholder={i18n.contact.emailPlaceholder}
+              data-i18n-placeholder="contact.emailPlaceholder"
             />
           </div>
           <div class="contact-form__field">
@@ -103,6 +109,8 @@ import { i18n } from "../i18n";
               maxlength="5000"
               rows="6"
               aria-describedby="contact-message-hint"
+              placeholder={i18n.contact.messagePlaceholder}
+              data-i18n-placeholder="contact.messagePlaceholder"
             ></textarea>
             <p
               class="contact-form__hint"
@@ -371,6 +379,15 @@ import { i18n } from "../i18n";
     background-color: var(--color-bg);
     color: var(--color-text);
     font: inherit;
+
+    // The placeholder hints stay readable in both themes: the muted text
+    // token (the same one the field borders and helper text use) with
+    // opacity 1, overriding the browser's default faded placeholder so the
+    // hint never disappears into the field background.
+    &::placeholder {
+      color: var(--color-text-muted);
+      opacity: 1;
+    }
 
     &:focus-visible {
       outline: 2px solid var(--color-accent-ink);

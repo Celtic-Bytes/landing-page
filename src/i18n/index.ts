@@ -134,6 +134,21 @@ export function applyLanguage(language: Language): void {
     if (value !== undefined) el.alt = value;
   }
 
+  // Localized placeholder hints of form fields (e.g. the contact form).
+  // Attribute-only pass: only the placeholder of elements carrying the
+  // marker is rewritten, never a typed value or any text content, and a
+  // missing key leaves the existing placeholder unchanged (it may have
+  // been translated by a previous switch, so it is not necessarily the
+  // static one).
+  for (const el of document.querySelectorAll<
+    HTMLInputElement | HTMLTextAreaElement
+  >("[data-i18n-placeholder]")) {
+    const key = el.dataset.i18nPlaceholder;
+    if (!key) continue;
+    const value = resolve(key, translations[language]);
+    if (value !== undefined) el.placeholder = value;
+  }
+
   const meta = translations[language].meta;
   // Routes that declare a page title key re-render "Page | celticbytes";
   // every other page (home) keeps the localized site meta title.

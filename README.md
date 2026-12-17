@@ -147,11 +147,14 @@ Keep the proxy rules in place across domain changes and redeployments:
   [Dokploy deployment](#dokploy-deployment) for proxy delegation.
 - The Contact page ([src/pages/contact.astro](src/pages/contact.astro))
   keeps the public LinkedIn profile as the alternative channel and adds the
-  site's own form: a translated panel (email, message and an off-screen
-  honeypot) that posts JSON to the same-origin `POST /api/contact`
+  site's own form, which posts JSON to the same-origin `POST /api/contact`
   endpoint implemented in
   [src/pages/api/contact.ts](src/pages/api/contact.ts) and
-  [src/lib/server/contact.ts](src/lib/server/contact.ts). The endpoint
+  [src/lib/server/contact.ts](src/lib/server/contact.ts). The form shows a
+  translated panel (email, message and an off-screen honeypot); its two
+  fields carry localized placeholder hints — rendered statically in the
+  initial language and re-rendered on a language switch, which never
+  rewrites a typed value. The endpoint
   accepts `application/json` only, enforces a 32 KiB body cap and a
   15-second body read deadline (the adapter also caps streams at 64 KiB), rejects
   cross-site submissions, validates the address and the message (5000
@@ -379,7 +382,10 @@ Keep the proxy rules in place across domain changes and redeployments:
   for supported languages.
 - Templates import `i18n` for the initial dictionary; browser code uses `t()` for
   the active language. Mark text-only elements with `data-i18n`, accessible
-  labels with `data-i18n-aria-label` and image alt text with `data-i18n-alt`.
+  labels with `data-i18n-aria-label`, image alt text with `data-i18n-alt` and
+  form-field hints with `data-i18n-placeholder`: the static render already
+  carries the initial-language copy, and the marker only rewrites the
+  `placeholder` attribute, so a language switch never touches a typed value.
   Do not put a text marker around an icon or other nested markup: translation
   replaces the element's text content.
 - [src/lib/storage.ts](src/lib/storage.ts) namespaces stored preferences;
@@ -439,7 +445,10 @@ contained at 320 px, the
 translation pass with the strong leaves surviving the reload), the contact
 page (the LinkedIn channel with its external request intercepted so no
 availability is claimed, the form's armed state, its no-JavaScript note,
-the tab order that skips the honeypot, the 44 px targets without horizontal
+the localized placeholder hints — the default-language static render, the
+Spanish persistence after reload and the language-switch re-render leaving
+the typed values untouched — the tab order that skips the honeypot, the
+44 px targets without horizontal
 overflow, both themes measured through the role tokens, the throttled-network
 reveal with the cache disabled and the mocked delivery outcomes — sending
 state with the fields locked read-only until completion, failure preserving
@@ -451,7 +460,8 @@ for every malformed payload, the 32 KiB cap with and without a declared
 Content-Length, 403 for cross-site submissions and the fail-closed 503 with
 rejected traffic never consuming the throttle budget), the real-send tests
 against a configured server instance and the synthetic SMTP harness (fixed
-envelope and subject, the visitor only as Reply-To, plain text only,
+envelope and subject, the visitor only as Reply-To (a plus-tagged
+sub-domain address submitted through the real form), plain text only,
 control-character normalization, the 5000-character boundary, the per-client
 throttle, the 503 on delivery failure, the 503 without any transport send
 when SMTP credentials are missing, and the authenticated delivery of every

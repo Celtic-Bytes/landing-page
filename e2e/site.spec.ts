@@ -34,9 +34,13 @@ const translations: Record<Language, Translations> = { en, es, fr, it, de };
 // Every value is an example.com placeholder invented for this run: no real
 // address, credential or infrastructure detail appears in this file, and the
 // values are only ever sent to the throwaway SMTP server of the test run.
+// The visitor address intentionally carries a `+` tag and a hyphenated
+// sub-domain: a less common but valid shape, so the endpoint's dot-atom
+// validation and the Reply-To pipeline are exercised beyond the plain
+// `local@domain` form.
 const E2E_SMTP_FROM = "contact-sender-e2e@example.com";
 const E2E_SMTP_TO = "contact-recipient-e2e@example.com";
-const E2E_VISITOR = "form-visitor-e2e@example.com";
+const E2E_VISITOR = "form.visitor+e2e@sub-domain.example.com";
 
 /** The address of the main preview server (playwright.config.ts webServer). */
 const MAIN_SERVER_URL = "http://127.0.0.1:4322";
@@ -5436,6 +5440,16 @@ test("translates about and contact into Spanish and persists the choice", async 
   await expect(page.locator(".content-page__lead")).toHaveText(
     dictionary.contact.lead,
   );
+  // The placeholder hints follow the persisted choice on the fresh load
+  // too: the fields are located by their visible labels, and the client
+  // initialization re-applies the persisted Spanish over the document,
+  // which is always prerendered in the default language.
+  await expect(
+    page.getByLabel(dictionary.contact.emailLabel, { exact: true }),
+  ).toHaveAttribute("placeholder", dictionary.contact.emailPlaceholder);
+  await expect(
+    page.getByLabel(dictionary.contact.messageLabel, { exact: true }),
+  ).toHaveAttribute("placeholder", dictionary.contact.messagePlaceholder);
   await page.goto("/faq");
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
   await expect(page.locator(".site-footer a[href='/about']")).toHaveText(
@@ -8076,10 +8090,30 @@ test("contact form reports delivery outcomes without false success", async ({
   );
 
   // The visible status follows a language switch (the status is rendered
-  // from the dictionary key, never hardcoded).
+  // from the dictionary key, never hardcoded). The placeholder hints
+  // follow it too, while the values the visitor typed stay untouched: the
+  // switch rewrites the placeholder attribute only.
+  await expect(
+    page.getByLabel(en.contact.emailLabel, { exact: true }),
+  ).toHaveAttribute("placeholder", en.contact.emailPlaceholder);
+  await expect(
+    page.getByLabel(en.contact.messageLabel, { exact: true }),
+  ).toHaveAttribute("placeholder", en.contact.messagePlaceholder);
   await page.locator(".lang-switcher__btn").click();
   await page.locator('[data-lang="es"]').click();
   await expect(status).toHaveText(es.contact.statusThrottled);
+  await expect(
+    page.getByLabel(es.contact.emailLabel, { exact: true }),
+  ).toHaveAttribute("placeholder", es.contact.emailPlaceholder);
+  await expect(
+    page.getByLabel(es.contact.messageLabel, { exact: true }),
+  ).toHaveAttribute("placeholder", es.contact.messagePlaceholder);
+  expect(await page.inputValue("#contact-email")).toBe(
+    "typed-again-e2e@example.com",
+  );
+  expect(await page.inputValue("#contact-message")).toBe(
+    "Synthetic retry message.",
+  );
   // Three submissions total: the held success, the held 503 retry and
   // the 429.
   expect(requests).toBe(3);
@@ -8148,6 +8182,15 @@ test("contact form shows its no-JavaScript note and keeps the LinkedIn channel",
       "true",
     );
     await expect(page.locator("#contact-email")).toBeVisible();
+    // No script runs here, so the markup must already carry the
+    // default-language placeholder hints: the static initial render is the
+    // only render without JavaScript.
+    await expect(
+      page.getByLabel(en.contact.emailLabel, { exact: true }),
+    ).toHaveAttribute("placeholder", en.contact.emailPlaceholder);
+    await expect(
+      page.getByLabel(en.contact.messageLabel, { exact: true }),
+    ).toHaveAttribute("placeholder", en.contact.messagePlaceholder);
   } finally {
     await context.close();
   }

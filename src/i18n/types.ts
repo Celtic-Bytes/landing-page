@@ -489,8 +489,17 @@ export interface Translations {
     formTitle: string;
     /** Visible label of the email field. */
     emailLabel: string;
+    /**
+     * Placeholder hint of the email field, shown until the visitor types.
+     * Rendered statically from the initial dictionary and re-rendered on a
+     * language switch by the `data-i18n-placeholder` marker, which only
+     * rewrites the placeholder attribute: typed values are never touched.
+     */
+    emailPlaceholder: string;
     /** Visible label of the message field. */
     messageLabel: string;
+    /** Placeholder hint of the message field (same rules as `emailPlaceholder`). */
+    messagePlaceholder: string;
     /** Hint under the message field stating the character limit. */
     messageHint: string;
     /**
