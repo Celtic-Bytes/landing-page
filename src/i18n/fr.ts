@@ -494,7 +494,8 @@ export const fr: Translations = {
     emailPlaceholder: "Saisissez votre adresse e-mail ici…",
     messageLabel: "Message",
     messagePlaceholder: "Écrivez votre message ici…",
-    messageHint: "5000 caractères maximum.",
+    messageHint: "{max} caractères maximum.",
+    messageCountUnit: "caractères",
     websiteLabel: "Site web",
     submit: "Envoyer le message",
     noscriptNote:

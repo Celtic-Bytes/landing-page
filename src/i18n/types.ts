@@ -500,8 +500,15 @@ export interface Translations {
     messageLabel: string;
     /** Placeholder hint of the message field (same rules as `emailPlaceholder`). */
     messagePlaceholder: string;
-    /** Hint under the message field stating the character limit. */
+    /** Static fallback hint for no-JavaScript visitors; its ``{max}`` placeholder is substituted from MESSAGE_MAX_LENGTH (src/lib/contact-limits.ts). */
     messageHint: string;
+    /**
+     * Unit word of the live message counter below the message field. The
+     * page script renders it as "<length>/<maxlength> <unit>" (for example
+     * "2000 caracteres"), updates it while typing and re-renders it on a
+     * language switch; this key is only that unit word, never the whole line.
+     */
+    messageCountUnit: string;
     /**
      * Label of the off-screen honeypot field. The field's wrapper is
      * aria-hidden and the input is not tabbable, so real visitors never

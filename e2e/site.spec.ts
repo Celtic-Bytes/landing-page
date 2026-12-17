@@ -7598,7 +7598,7 @@ test("contact endpoint rejects malformed payloads with one generic error", async
     },
     {
       label: "overlong message",
-      body: JSON.stringify({ ...valid, message: "x".repeat(5001) }),
+      body: JSON.stringify({ ...valid, message: "x".repeat(2001) }),
     },
     {
       label: "email without a TLD",
@@ -7773,10 +7773,10 @@ test("contact endpoint delivers verified plain text and throttles per client", a
   expect(first.status).toBe(204);
   expect(first.headers["cache-control"]).toBe("no-store");
 
-  // 2. The 5000-character boundary itself is accepted.
+  // 2. The 2000-character boundary itself is accepted.
   const atLimit = await post({
     email: E2E_VISITOR,
-    message: "x".repeat(5000),
+    message: "x".repeat(2000),
   });
   expect(atLimit.status).toBe(204);
 
@@ -7835,8 +7835,8 @@ test("contact endpoint delivers verified plain text and throttles per client", a
     "first line\nsecond line with bell\tand tab",
   );
   // nodemailer encodes the text part quoted-printable: long lines carry
-  // soft breaks. Decode the body before checking the 5000-character run.
-  expect(decodeQuotedPrintable(bodyOf(limit.data))).toContain("x".repeat(5000));
+  // soft breaks. Decode the body before checking the 2000-character run.
+  expect(decodeQuotedPrintable(bodyOf(limit.data))).toContain("x".repeat(2000));
   expect(fromForm.data).toContain("Synthetic end-to-end message.");
 
   // 4. The per-client budget is exhausted: the next valid request is
@@ -7852,7 +7852,7 @@ test("contact endpoint delivers verified plain text and throttles per client", a
   // overlong message stays a plain 400, not a 429.
   const overlong = await post({
     email: E2E_VISITOR,
-    message: "x".repeat(5001),
+    message: "x".repeat(2001),
   });
   expect(overlong.status).toBe(400);
   expectJsonError(overlong, "invalid_request");
@@ -7995,6 +7995,15 @@ test("contact form reports delivery outcomes without false success", async ({
   const status = page.locator("[data-contact-status]");
   await expect(status).toHaveText("");
 
+  // The script reveals the character counter when it arms the form: visible,
+  // at zero and in the active language's unit ("0/2000 characters" here), so
+  // no-JavaScript visitors keep seeing only the static hint.
+  const messageCount = page.locator("[data-contact-message-count]");
+  await expect(messageCount).toBeVisible();
+  await expect(messageCount).toHaveText(
+    `0/2000 ${en.contact.messageCountUnit}`,
+  );
+
   // Mocked outcomes: the endpoint contract is covered against the real
   // route above; this test drives the client-side state machine. A hold
   // armed before a click keeps that request pending, so the sending state
@@ -8058,6 +8067,11 @@ test("contact form reports delivery outcomes without false success", async ({
   await expect(status).toHaveText(en.contact.statusSuccess);
   await expect(page.locator("#contact-email")).toHaveValue("");
   await expect(page.locator("#contact-message")).toHaveValue("");
+  // Acceptance clears the message field, so the counter follows it straight
+  // back down to zero in the same language.
+  await expect(messageCount).toHaveText(
+    `0/2000 ${en.contact.messageCountUnit}`,
+  );
   await expectFieldsLocked(false);
   expect(requests).toBe(1);
 
@@ -8075,6 +8089,11 @@ test("contact form reports delivery outcomes without false success", async ({
   await expectFieldsLocked(false);
   expect(await page.inputValue("#contact-message")).toBe(
     "Synthetic retry message.",
+  );
+  // A failed send never touches the counter: it still matches the retained
+  // message ("Synthetic retry message." — 24 UTF-16 units).
+  await expect(messageCount).toHaveText(
+    `24/2000 ${en.contact.messageCountUnit}`,
   );
 
   // Editing a field clears the finished status before the next attempt.
@@ -8113,6 +8132,11 @@ test("contact form reports delivery outcomes without false success", async ({
   );
   expect(await page.inputValue("#contact-message")).toBe(
     "Synthetic retry message.",
+  );
+  // The counter unit follows the language switch while the retained input —
+  // and its count with it ("24/2000 caracteres" in Spanish) stay untouched.
+  await expect(messageCount).toHaveText(
+    `24/2000 ${es.contact.messageCountUnit}`,
   );
   // Three submissions total: the held success, the held 503 retry and
   // the 429.
@@ -8191,6 +8215,19 @@ test("contact form shows its no-JavaScript note and keeps the LinkedIn channel",
     await expect(
       page.getByLabel(en.contact.messageLabel, { exact: true }),
     ).toHaveAttribute("placeholder", en.contact.messagePlaceholder);
+    // The counter stays hidden without scripts, and the described-by paragraph keeps its static hint copy. textContent is read directly because locator-level matching serializes <noscript> content as "" inside this emulation.
+    await expect(page.locator("#contact-message")).toHaveAttribute(
+      "aria-describedby",
+      "contact-message-hint",
+    );
+    await expect(page.locator("#contact-message-hint")).toBeVisible();
+    await expect(page.locator("[data-contact-message-count]")).toBeHidden();
+    const hintText = await page.evaluate(() => {
+      return document.querySelector("#contact-message-hint")?.textContent ?? "";
+    });
+    // Literal expectation: the static hint interpolates the shared 2000
+    // limit (MESSAGE_MAX_LENGTH), so this pins the rendered contract.
+    expect(hintText.trim()).toBe("Up to 2000 characters.");
   } finally {
     await context.close();
   }
@@ -8274,19 +8311,90 @@ test("contact form renders through role-based tokens in both themes", async ({
       const submit = document.querySelector<HTMLButtonElement>(
         ".contact-form__submit",
       )!;
+      // The counter rides along with the same computed-value discipline: its
+      // color must be one of these role tokens, and the panel background is
+      // what both are checked against for contrast.
+      const counterEl = document.querySelector<HTMLElement>(
+        "[data-contact-message-count]",
+      )!;
       return {
         theme: document.documentElement.dataset.theme ?? "",
         mutedToken: resolveToken("--color-text-muted"),
         accentToken: resolveToken("--color-accent"),
+        limitToken: resolveToken("--color-text-limit"),
         inputBorder: getComputedStyle(input).borderTopColor,
         submitBackground: getComputedStyle(submit).backgroundColor,
+        counterColor: getComputedStyle(counterEl).color,
+        panelBackground: getComputedStyle(
+          document.querySelector<HTMLElement>(".contact-form")!,
+        ).backgroundColor,
       };
     });
 
   const first = await probe();
+  const messageCount = page.locator("[data-contact-message-count]");
+
+  // At rest (empty message), the counter is plain muted helper text in theme one - the warning color belongs to the limit only.
+  expect(first.counterColor, "the resting counter keeps the muted token").toBe(
+    first.mutedToken,
+  );
+
+  // The fill mixes one astral (non-BMP) character so these counts prove HTML maxlength's UTF-16 unit semantics - code-point or byte counting would diverge here. Real keystrokes then drive it across and back over the limit; nothing is announced per keystroke.
+  await page.fill("#contact-message", "a".repeat(1997) + "\u{1F600}");
+  await expect(messageCount).toHaveText(
+    `1999/2000 ${en.contact.messageCountUnit}`,
+  );
+  const belowLimit = await probe();
+  expect(belowLimit.counterColor, "just under the limit stays muted").toBe(
+    belowLimit.mutedToken,
+  );
+
+  // The keystroke that fills the field: at-limit state with warning color.
+  await page.locator("#contact-message").focus();
+  await page.keyboard.type("a");
+  const atLimit = await probe();
+  expect(atLimit.counterColor).toBe(atLimit.limitToken);
+  // WCAG AA text contrast on the form surface, in this theme's tokens.
+  expect(
+    contrastRatio(atLimit.counterColor, atLimit.panelBackground),
+    `at-limit counter must stay readable (${atLimit.theme} theme)`,
+  ).toBeGreaterThanOrEqual(4.5);
+
+  // One character past maxlength is blocked: the value - and with it the visible count - stays capped; nothing claims a nonexistent extra unit.
+  await page.keyboard.type("a");
+  expect((await page.inputValue("#contact-message")).length).toBe(2000);
+  await expect(messageCount).toHaveText(
+    `2000/2000 ${en.contact.messageCountUnit}`,
+  );
+
+  // A single Backspace returns below the limit: muted again, count live.
+  await page.keyboard.press("Backspace");
+  await expect(messageCount).toHaveText(
+    `1999/2000 ${en.contact.messageCountUnit}`,
+  );
+  const recovered = await probe();
+  expect(recovered.counterColor, "under the limit it is muted again").toBe(
+    recovered.mutedToken,
+  );
+
   await page.locator(".theme-toggle__btn").click();
   await waitSubmitSettles();
   const second = await probe();
+  // The counter - still below limit across the theme switch - remains plain text in this second theme too.
+  expect(
+    second.counterColor,
+    "below-limit counter stays muted across themes",
+  ).toBe(second.mutedToken);
+
+  // Refilling exactly to maxlength reproduces the same limit-reached warning color through theme two's token value, with contrast still ample.
+  await page.fill("#contact-message", "a".repeat(2000));
+  const otherLimit = await probe();
+  expect(otherLimit.counterColor).toBe(otherLimit.limitToken);
+  expect(
+    contrastRatio(otherLimit.counterColor, otherLimit.panelBackground),
+    `at-limit counter must stay readable (${otherLimit.theme} theme)`,
+  ).toBeGreaterThanOrEqual(4.5);
+
   expect(second.theme, "the toggle must apply the other theme").not.toBe(
     first.theme,
   );

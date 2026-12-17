@@ -27,12 +27,10 @@
 
 import nodemailer from "nodemailer";
 import type { SendMailOptions, SMTPTransportOptions } from "nodemailer";
+import { MESSAGE_MAX_LENGTH } from "../contact-limits";
 
 /** Hard cap for the request body in bytes (~32 KiB), JSON overhead included. */
 const MAX_BODY_BYTES = 32 * 1024;
-
-/** Maximum message length in characters after normalization. */
-const MESSAGE_MAX_LENGTH = 5000;
 
 /** Maximum email address length (RFC 5321, reverse-path limit). */
 const EMAIL_MAX_LENGTH = 254;

@@ -11,6 +11,11 @@ $accent-bright: #e0bd5e;
 // accent itself on dark, a deep gold on light (4.5:1+ on white).
 $accent-ink-light: #806019;
 $text-muted: #9aa4ad;
+// Limit-reached warning for the contact message counter (bright red on the
+// dark surface, 4.5:1+ against it). The light theme overrides with a darker
+// red tuned for white surfaces.
+$text-limit: #ff8a80;
+$text-limit-light: #ad241e;
 // Product card badges: free / open source / with ads / for developers.
 $badge-free: #57c98b;
 $badge-oss: #6aa9ff;
@@ -39,6 +44,9 @@ $badge-dev-light: #6d28d9;
   // accent already reads on the dark background, so it doubles as the ink.
   --color-accent-ink: #{$accent};
   --color-text-muted: #{$text-muted};
+  // Contact message counter at its character limit (never color alone: the
+  // visible "n/max" numbers carry the meaning).
+  --color-text-limit: #{$text-limit};
   // Product card badges (free / open source / with ads / for developers).
   --color-badge-free: #{$badge-free};
   --color-badge-oss: #{$badge-oss};
@@ -72,6 +80,8 @@ $badge-dev-light: #6d28d9;
   // 4.5:1+ for text and 3:1+ for focus outlines against adjacent surfaces.
   --color-accent-ink: #{$accent-ink-light};
   --color-text-muted: #5b6570;
+  // Darker limit warning so the small counter text keeps its contrast on white.
+  --color-text-limit: #{$text-limit-light};
   // Darker badge variants so the small bold text keeps its contrast.
   --color-badge-free: #{$badge-free-light};
   --color-badge-oss: #{$badge-oss-light};

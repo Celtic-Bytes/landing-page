@@ -493,7 +493,8 @@ export const es: Translations = {
     emailPlaceholder: "Introduce tu correo electrónico aquí…",
     messageLabel: "Mensaje",
     messagePlaceholder: "Escribe tu mensaje aquí…",
-    messageHint: "Hasta 5000 caracteres.",
+    messageHint: "Hasta {max} caracteres.",
+    messageCountUnit: "caracteres",
     websiteLabel: "Sitio web",
     submit: "Enviar mensaje",
     noscriptNote:

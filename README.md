@@ -154,10 +154,20 @@ Keep the proxy rules in place across domain changes and redeployments:
   translated panel (email, message and an off-screen honeypot); its two
   fields carry localized placeholder hints — rendered statically in the
   initial language and re-rendered on a language switch, which never
-  rewrites a typed value. The endpoint
+  rewrites a typed value. The message field also carries a live character
+  counter under it ("0/2000 characters" format): the page script renders
+  "<used>/<maxlength> <unit>" from `contact.messageCountUnit`
+  of every registered language, updates it while typing and re-renders it on a
+  language switch without touching typed values. Below the limit it is plain
+  muted helper text; at maxlength it switches to the `--color-text-limit` role
+  token so both themes keep readable contrast (the visible numbers carry the
+  meaning — color never alone), and it is not a live region, so typing is not
+  announced per keystroke. Without JavaScript no counter can run: the hint
+  paragraph falls back to its static localized limit copy inside `<noscript>`
+  instead of an empty or stale leaf. The endpoint
   accepts `application/json` only, enforces a 32 KiB body cap and a
   15-second body read deadline (the adapter also caps streams at 64 KiB), rejects
-  cross-site submissions, validates the address and the message (5000
+  cross-site submissions, validates the address and the message (2000
   characters after normalization) server-side, throttles the requests that
   pass validation (by default 3 per minute per client, 30 per minute globally,
   sliding windows) and answers with generic error bodies and `no-store`
@@ -453,8 +463,12 @@ overflow, both themes measured through the role tokens, the throttled-network
 reveal with the cache disabled and the mocked delivery outcomes — sending
 state with the fields locked read-only until completion, failure preserving
 the inputs, throttled status, language-switch re-render and success clearing
-the form), the contact endpoint against the
-real route with the mail configuration empty (404 for non-POST methods, 415
+the form; the message character counter — its initial zero in the active
+language, the keyboard transition to maxlength with the overflow keystroke
+blocked, muted below limit versus the `--color-text-limit` warning color
+measured through role tokens and contrast-checked against the panel surface in
+both themes, reset back to zero on acceptance and retention after failure —
+plus no stale or visible counters without JavaScript), the contact endpoint against the real route with the mail configuration empty (404 for non-POST methods, 415
 for non-JSON content types including multipart form posts, the generic 400
 for every malformed payload, the 32 KiB cap with and without a declared
 Content-Length, 403 for cross-site submissions and the fail-closed 503 with
@@ -462,7 +476,7 @@ rejected traffic never consuming the throttle budget), the real-send tests
 against a configured server instance and the synthetic SMTP harness (fixed
 envelope and subject, the visitor only as Reply-To (a plus-tagged
 sub-domain address submitted through the real form), plain text only,
-control-character normalization, the 5000-character boundary, the per-client
+control-character normalization, the 2000-character boundary, the per-client
 throttle, the 503 on delivery failure, the 503 without any transport send
 when SMTP credentials are missing, and the authenticated delivery of every
 captured message) plus a scan proving the built output carries no synthetic

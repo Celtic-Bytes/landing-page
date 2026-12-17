@@ -1,6 +1,13 @@
 ---
 import Base from "../layouts/Base.astro";
 import { i18n } from "../i18n";
+import { MESSAGE_MAX_LENGTH } from "../lib/contact-limits";
+
+// Static <noscript> hint carries a {max} placeholder; interpolating MESSAGE_MAX_LENGTH keeps every language dictionary in sync with src/lib/contact-limits.ts.
+const messageHintCopy = i18n.contact.messageHint.replace(
+  "{max}",
+  String(MESSAGE_MAX_LENGTH),
+);
 ---
 
 <Base titleKey="footer.contact" descriptionKey="contact">
@@ -106,18 +113,23 @@ import { i18n } from "../i18n";
               id="contact-message"
               name="message"
               required
-              maxlength="5000"
+              maxlength={MESSAGE_MAX_LENGTH}
               rows="6"
               aria-describedby="contact-message-hint"
               placeholder={i18n.contact.messagePlaceholder}
               data-i18n-placeholder="contact.messagePlaceholder"
             ></textarea>
-            <p
-              class="contact-form__hint"
-              id="contact-message-hint"
-              data-i18n="contact.messageHint"
-            >
-              {i18n.contact.messageHint}
+            <!-- This aria-describedby paragraph falls back to the static
+                 hint without JavaScript; the hidden span below becomes the live
+                 counter once the page script runs. -->
+            <p class="contact-form__hint" id="contact-message-hint">
+              <noscript>{messageHintCopy}</noscript>
+              <!-- Hidden until the page script arms it, so without JavaScript the paragraph shows only the static hint above. The counter fills "used/max unit" while typing and re-renders on a language switch; never a live region - no per-keystroke announcements. -->
+              <span
+                class="contact-form__count"
+                data-contact-message-count
+                hidden
+              ></span>
             </p>
           </div>
           {/* Honeypot: visually removed from the layout, aria-hidden and
@@ -192,6 +204,9 @@ import { i18n } from "../i18n";
   const statusEl = document.querySelector<HTMLParagraphElement>(
     "[data-contact-status]",
   );
+  const countEl = document.querySelector<HTMLSpanElement>(
+    "[data-contact-message-count]",
+  );
 
   // The form is armed only when every piece exists. The narrowed copies
   // let the handlers below use them without repeated null checks (TS does
@@ -202,7 +217,8 @@ import { i18n } from "../i18n";
     messageEl !== null &&
     websiteEl !== null &&
     submitEl !== null &&
-    statusEl !== null
+    statusEl !== null &&
+    countEl !== null
   ) {
     const form = formEl;
     const emailInput = emailEl;
@@ -210,6 +226,7 @@ import { i18n } from "../i18n";
     const websiteInput = websiteEl;
     const submitButton = submitEl;
     const status = statusEl;
+    const counter = countEl;
 
     // The i18n key of the status currently shown, so a language switch
     // can re-render it: applyLanguage never touches script-filled text.
@@ -221,17 +238,30 @@ import { i18n } from "../i18n";
       status.textContent = key === null ? "" : t(key);
     }
 
-    // A visible status follows the language: the change event fires after
-    // applyLanguage updated the current language, so t() already resolves
-    // the new message. Typed field values are never rewritten.
+    // Renders "used/max unit" and toggles the at-limit modifier (scoped CSS turns it --color-text-limit; numbers carry meaning, color never alone). Length is UTF-16 code units - exactly what HTML maxlength caps. Hidden until this first call: without JavaScript only the <noscript> copy shows. Not a live region - typing stays silent per keystroke.
+    function updateMessageCount(): void {
+      const used = messageInput.value.length;
+      counter.textContent = `${used}/${messageInput.maxLength} ${t("contact.messageCountUnit")}`;
+      counter.classList.toggle(
+        "contact-form__count--at-limit",
+        used >= messageInput.maxLength,
+      );
+      counter.hidden = false;
+    }
+
+    // The change event fires after applyLanguage switched languages, so both re-rendered script-filled texts use the new wording; typed field values are never rewritten.
     window.addEventListener(I18N_CHANGE_EVENT, () => {
       if (statusKey !== null) {
         status.textContent = t(statusKey);
       }
+      updateMessageCount();
     });
 
-    // Arm the form: the button is only enabled where submission works.
+    // Arm the form and reveal the counter: both are script-only affordances,
+    // so they appear together once every piece exists. The button is only
+    // enabled where submission works; the counter starts at "0/max unit".
     submitButton.disabled = false;
+    updateMessageCount();
 
     // A finished status does not linger over the next attempt: editing a
     // field clears it, never while a request is in flight.
@@ -242,6 +272,10 @@ import { i18n } from "../i18n";
         }
       });
     }
+
+    // The counter follows every keystroke in the message field; the email
+    // field has no limit copy to track.
+    messageInput.addEventListener("input", updateMessageCount);
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -282,8 +316,10 @@ import { i18n } from "../i18n";
           }),
         });
         if (response.status === 204) {
-          // Acceptance is the only outcome that clears the inputs.
+          // Acceptance is the only outcome that clears the inputs; the
+          // counter follows back down to zero right after the reset.
           form.reset();
+          updateMessageCount();
           setStatus("contact.statusSuccess");
         } else if (response.status === 429) {
           setStatus("contact.statusThrottled");
@@ -401,11 +437,23 @@ import { i18n } from "../i18n";
     resize: vertical;
   }
 
+  // Reserve one helper-text line (matching the hint's own line-height) so a stalled script leaving the counter hidden keeps the pre-counter layout.
   .contact-form__hint {
+    min-block-size: 1.5em;
+
     margin: 0;
     color: var(--color-text-muted);
     font-size: 0.875rem;
     line-height: 1.5;
+  }
+
+  // The counter inside the hint paragraph: muted below maxlength and --color-text-limit at it. The paragraph's min-block-size reserves this line for stalled scripts; hidden until armed (the <noscript> copy covers no-JavaScript visitors).
+  .contact-form__count {
+    color: var(--color-text-muted);
+
+    &--at-limit {
+      color: var(--color-text-limit);
+    }
   }
 
   // Honeypot: removed from the layout and the accessibility tree by the
