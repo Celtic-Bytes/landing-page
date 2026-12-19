@@ -198,9 +198,11 @@ Keep the proxy rules in place across domain changes and redeployments:
   `STRIPE_SUPPORT_PAYMENT_LINK` at build time is an explicit override only.
   An explicit empty or malformed override fails closed: the existing prose
   (title, introduction, voluntary statement) still renders, but the payment
-  area shows only the construction ribbon — no CTA, checkout intro, amount
-  or method choices, or no-JavaScript fallback. In a valid build the
-  payment area shows `support.checkoutIntro` and one branded same-tab CTA
+  area shows only the construction ribbon — no CTA, checkout intro,
+  payment-data notice, amount or method choices, or no-JavaScript fallback.
+  In a valid build the payment area shows `support.checkoutIntro`, the
+  `support.notices.paymentData` notice (the shared `Notice` panel, stating
+  payment details never reach this website) and one branded same-tab CTA
   (Stripe-purple pill from the role tokens in
   [src/styles/global.scss](src/styles/global.scss), the vendored official
   white wordmark at
@@ -339,7 +341,8 @@ Keep the proxy rules in place across domain changes and redeployments:
 - [src/components/Notice.astro](src/components/Notice.astro) renders a static,
   non-interactive informational notice: a lightly tinted panel with a leading
   accent rule, an optional decorative icon slot and text-only title and
-  message. The Ducktor page uses it for the two notices above its download
+  message. The Support page uses it for the single payment-data notice below
+  its checkout intro (valid builds only). The Ducktor page uses it for the two notices above its download
   section (translation models first, then the alpha note); the alpha notice
   reuses the shared `ducktor.status` note as its message. The OpenAI Use page
   uses it for the two notices on one row beneath its intro (description

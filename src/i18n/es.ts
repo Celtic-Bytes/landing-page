@@ -517,8 +517,13 @@ export const es: Translations = {
     warning:
       "Esta página está en construcción: todavía no se puede contribuir.",
     contribute: "Dona con Stripe",
-    checkoutIntro:
-      "Elige el importe y el método de pago en una página segura. Este sitio web no recibe ni guarda tus datos de pago.",
+    checkoutIntro: "Elige el importe y el método de pago en una página segura.",
+    notices: {
+      paymentData: {
+        title: "Tus datos de pago",
+        text: "Este sitio web no recibe ni guarda tus datos de pago.",
+      },
+    },
     checkoutUnavailable:
       "Activa JavaScript y recarga la página para continuar al pago.",
     checkoutDescription:

@@ -1,6 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import DevelopmentRibbon from "../components/DevelopmentRibbon.astro";
+import Notice from "../components/Notice.astro";
 import Tooltip from "../components/Tooltip.astro";
 import { i18n } from "../i18n";
 import { resolveSupportCheckoutBase } from "../lib/support-checkout";
@@ -41,7 +42,7 @@ const CHECKOUT_DESCRIPTION_ID = "support-checkout-description";
       <h1 class="content-page__title" data-i18n="support.title">
         {i18n.support.title}
       </h1>
-      <p class="content-page__lead" data-i18n="support.intro">
+      <p class="content-page__lead support__lead" data-i18n="support.intro">
         {i18n.support.intro}
       </p>
       <p class="support__voluntary" data-i18n="support.voluntary">
@@ -53,6 +54,31 @@ const CHECKOUT_DESCRIPTION_ID = "support-checkout-description";
           <p class="support__checkout-intro" data-i18n="support.checkoutIntro">
             {i18n.support.checkoutIntro}
           </p>
+          {/* The payment-data statement as a shared `Notice` (same panel
+              as the product pages), below the checkout intro and above the
+              CTA. Valid mode only, like the intro it was split from. */}
+          <div class="support__notice">
+            <Notice
+              title={i18n.support.notices.paymentData.title}
+              message={i18n.support.notices.paymentData.text}
+              titleKey="support.notices.paymentData.title"
+              messageKey="support.notices.paymentData.text"
+            >
+              <span slot="icon">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+              </span>
+            </Notice>
+          </div>
           {/* The single checkout CTA: one same-tab native link to the
               hosted payment page, wrapped in the descriptive Tooltip
               variant. The wrapper starts hidden and the link has no
@@ -153,28 +179,43 @@ const CHECKOUT_DESCRIPTION_ID = "support-checkout-description";
 <style lang="scss">
   // The section reuses the shared .content-page shell (padding, centered
   // title/lead); the scoped pieces below add the ribbon spacing, the
-  // voluntary statement and the checkout explanation, branded CTA and
-  // no-JavaScript fallback.
+  // voluntary statement, the checkout explanation and payment-data notice,
+  // branded CTA and no-JavaScript fallback.
 
   .support__ribbon {
     margin-bottom: 2.5rem;
   }
 
+  // The intro, the voluntary statement and the checkout explanation all
+  // use the normal text color: the lead's global muted treatment is
+  // overridden here so every prose paragraph on this page matches.
+  .support__lead {
+    color: var(--color-text);
+  }
+
   .support__voluntary {
     max-width: 60ch;
     margin: 0 auto 1.5rem;
+    color: var(--color-text);
     text-align: center;
   }
 
-  // The checkout explanation and the no-JavaScript fallback: muted
-  // centered treatment, slightly smaller than the lead.
+  // The checkout explanation: centered treatment, slightly smaller than
+  // the lead, in the normal text color like the other prose paragraphs.
   .support__checkout-intro {
     max-width: 60ch;
     margin: 0 auto 2.5rem;
-    color: var(--color-text-muted);
+    color: var(--color-text);
     font-size: 0.9375rem;
     line-height: 1.6;
     text-align: center;
+  }
+
+  // The payment-data notice: centered on the same 60ch measure as the
+  // prose above it, with the same bottom spacing as the checkout intro.
+  .support__notice {
+    max-width: 60ch;
+    margin: 0 auto 2.5rem;
   }
 
   // The fallback sits right below the CTA wrapper and stays visible

@@ -520,7 +520,13 @@ export const de: Translations = {
     warning: "Diese Seite ist im Aufbau — derzeit sind keine Beiträge möglich.",
     contribute: "Mit Stripe spenden",
     checkoutIntro:
-      "Beiträge werden auf einer sicheren, gehosteten Zahlungsseite geleistet, auf der du den Betrag und die Zahlungsart wählst. Diese Website sieht deine Zahlungsdaten niemals und speichert sie niemals.",
+      "Beiträge werden auf einer sicheren, gehosteten Zahlungsseite geleistet, auf der du den Betrag und die Zahlungsart wählst.",
+    notices: {
+      paymentData: {
+        title: "Deine Zahlungsdaten",
+        text: "Diese Website sieht deine Zahlungsdaten niemals und speichert sie niemals.",
+      },
+    },
     checkoutUnavailable:
       "Aktiviere JavaScript und lade die Seite neu, um die sichere Zahlungsseite zu öffnen.",
     checkoutDescription:

@@ -5643,7 +5643,7 @@ for (const content of ["short", "empty", "long"]) {
 // Support page (/support): voluntary contributions via a hosted Stripe
 // Payment Link. With no explicit STRIPE_SUPPORT_PAYMENT_LINK override the
 // shipped default (production) link applies, so the default build already
-// offers the checkout: the checkoutIntro, one branded same-tab CTA link
+// offers the checkout: the checkoutIntro, the payment-data Notice, one branded same-tab CTA link
 // (visible text plus a decorative white Stripe wordmark) whose descriptive
 // tooltip names Stripe as an alternative to PayPal, armed only by
 // JavaScript, and the no-JavaScript fallback. There is never an amount or
@@ -5799,6 +5799,32 @@ test("support page: footer keyboard journey, checkout CTA and skip-link order", 
   await expect(page.locator(".support__checkout-intro")).toHaveText(
     en.support.checkoutIntro,
   );
+  // The payment-data statement sits in the shared Notice panel, below the
+  // checkout intro, with its decorative lock icon.
+  const paymentNotice = page.locator(".support__notice .notice");
+  await expect(paymentNotice).toHaveCount(1);
+  await expect(paymentNotice.locator(".notice__title")).toHaveText(
+    en.support.notices.paymentData.title,
+  );
+  await expect(paymentNotice.locator(".notice__text")).toHaveText(
+    en.support.notices.paymentData.text,
+  );
+  await expect(paymentNotice.locator(".notice__icon svg")).toHaveCount(1);
+  // All three prose paragraphs share the normal text color (not muted).
+  const proseColors = await page.evaluate(() => {
+    const colorOf = (selector: string) =>
+      getComputedStyle(document.querySelector<HTMLElement>(selector)!).color;
+    return [
+      colorOf(".content-page__lead"),
+      colorOf(".support__voluntary"),
+      colorOf(".support__checkout-intro"),
+    ];
+  });
+  expect(proseColors, "prose paragraphs share one text color").toEqual([
+    proseColors[0],
+    proseColors[0],
+    proseColors[0],
+  ]);
 
   // No preview panel anywhere: no ribbon in a valid build, no inputs,
   // no form, no amount/method radios.
@@ -5935,6 +5961,12 @@ test("support page: Spanish localization persists and holds at 320 px in both th
   await expect(page.locator(".support__checkout-intro")).toHaveText(
     es.support.checkoutIntro,
   );
+  await expect(page.locator(".support__notice .notice__title")).toHaveText(
+    es.support.notices.paymentData.title,
+  );
+  await expect(page.locator(".support__notice .notice__text")).toHaveText(
+    es.support.notices.paymentData.text,
+  );
   const link = page.locator("[data-support-checkout-link]");
   await expect(link).toHaveText(es.support.contribute);
   await expect(link).toHaveAccessibleName(es.support.contribute);
@@ -5993,6 +6025,9 @@ test("support page: checkout tooltip shows on hover, stays on the bubble and sta
   const link = page.locator("[data-support-checkout-link]");
   const tip = supportTip(page);
   await expect(tip).toBeHidden();
+  // Bring the CTA into the viewport first (the page is taller than the
+  // mobile viewport, so its box is not reachable without scrolling).
+  await link.scrollIntoViewIfNeeded();
   const box = (await link.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.waitForTimeout(500); // past the 450 ms hover delay
@@ -6293,6 +6328,10 @@ test.describe("configured Stripe checkout", () => {
     await expect(page.locator(".support__checkout-intro")).toHaveText(
       en.support.checkoutIntro,
     );
+    await expect(page.locator(".support__notice .notice")).toHaveCount(1);
+    await expect(page.locator(".support__notice .notice__text")).toHaveText(
+      en.support.notices.paymentData.text,
+    );
     expect(pageErrors, "no runtime failures on the configured page").toEqual(
       [],
     );
@@ -6419,6 +6458,9 @@ test.describe("configured Stripe checkout", () => {
     await expect(page.locator(".support__checkout-intro")).toHaveText(
       es.support.checkoutIntro,
     );
+    await expect(page.locator(".support__notice .notice__text")).toHaveText(
+      es.support.notices.paymentData.text,
+    );
     await expect(page.locator("[data-support-checkout-link]")).toHaveText(
       es.support.contribute,
     );
@@ -6504,6 +6546,7 @@ test("configured Stripe checkout: an invalid configured link fails closed", asyn
     en.support.warning,
   );
   await expect(page.locator(".support__checkout-intro")).toHaveCount(0);
+  await expect(page.locator(".support__notice")).toHaveCount(0);
   await expect(page.locator("[data-support-checkout-link]")).toHaveCount(0);
   await expect(page.locator("[data-support-checkout-fallback]")).toHaveCount(0);
   await expect(page.locator("main a[href]")).toHaveCount(0);

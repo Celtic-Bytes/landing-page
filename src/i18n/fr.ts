@@ -519,7 +519,13 @@ export const fr: Translations = {
       "Cette page est en construction : aucune contribution n'est encore possible.",
     contribute: "Faire un don avec Stripe",
     checkoutIntro:
-      "Les contributions sont versées sur une page de paiement sécurisée et hébergée, où vous choisissez le montant et le moyen de paiement. Ce site web ne voit ni ne conserve jamais les données de votre paiement.",
+      "Les contributions sont versées sur une page de paiement sécurisée et hébergée, où vous choisissez le montant et le moyen de paiement.",
+    notices: {
+      paymentData: {
+        title: "Vos données de paiement",
+        text: "Ce site web ne voit ni ne conserve jamais les données de votre paiement.",
+      },
+    },
     checkoutUnavailable:
       "Activez JavaScript et rechargez la page pour ouvrir la page de paiement sécurisée.",
     checkoutDescription:

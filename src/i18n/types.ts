@@ -541,8 +541,9 @@ export interface Translations {
    * explicit malformed or empty override fails closed: the construction
    * ribbon (`warning`) renders alone, with no checkout link, no amount or
    * method choices and no "enable JavaScript" fallback. In the valid
-   * state, `checkoutIntro` explains the hosted payment page,
-   * `checkoutUnavailable` is the no-JavaScript fallback, and the branded
+   * state, `checkoutIntro` explains the hosted payment page and the
+   * `notices.paymentData` notice states payment details never reach this
+   * website, `checkoutUnavailable` is the no-JavaScript fallback, and the branded
    * CTA (`contribute`) is armed only by JavaScript. The copy never
    * promises payment methods, availability, timing or taxes.
    */
@@ -568,10 +569,18 @@ export interface Translations {
     contribute: string;
     /**
      * Valid mode only: the amount and the method are chosen on Stripe's
-     * secure hosted payment page, and payment details never reach this
-     * website.
+     * secure hosted payment page.
      */
     checkoutIntro: string;
+    /**
+     * Valid mode only: the payment-data notice shown below the checkout
+     * intro, rendered with the shared `Notice` component. Its text is the
+     * statement that payment details never reach this website.
+     */
+    notices: {
+      /** Notice: payment details never reach this website. */
+      paymentData: { title: string; text: string };
+    };
     /**
      * Valid mode only: the no-JavaScript fallback shown until the
      * checkout link can be armed.

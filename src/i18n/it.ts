@@ -518,7 +518,13 @@ export const it: Translations = {
       "Questa pagina è in costruzione: al momento non è possibile contribuire.",
     contribute: "Dona con Stripe",
     checkoutIntro:
-      "Le contribuzioni vengono raccolte su una pagina di pagamento sicura e ospitata, dove scegli l'importo e il metodo di pagamento. Questo sito web non vede né conserva mai i dati del tuo pagamento.",
+      "Le contribuzioni vengono raccolte su una pagina di pagamento sicura e ospitata, dove scegli l'importo e il metodo di pagamento.",
+    notices: {
+      paymentData: {
+        title: "I tuoi dati di pagamento",
+        text: "Questo sito web non vede né conserva mai i dati del tuo pagamento.",
+      },
+    },
     checkoutUnavailable:
       "Attiva JavaScript e ricarica la pagina per aprire la pagina di pagamento sicura.",
     checkoutDescription:

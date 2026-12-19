@@ -517,7 +517,13 @@ export const en: Translations = {
       "This page is under construction — contributions cannot be made yet.",
     contribute: "Donate with Stripe",
     checkoutIntro:
-      "Contributions are collected on a secure hosted payment page, where you choose the amount and the payment method. This website never sees or stores your payment details.",
+      "Contributions are collected on a secure hosted payment page, where you choose the amount and the payment method.",
+    notices: {
+      paymentData: {
+        title: "Your payment details",
+        text: "This website never sees or stores your payment details.",
+      },
+    },
     checkoutUnavailable:
       "Enable JavaScript and reload to open the secure payment page.",
     checkoutDescription:
