@@ -209,7 +209,9 @@ Keep the proxy rules in place across domain changes and redeployments:
   [public/assets/stripe-wordmark-white.svg](public/assets/stripe-wordmark-white.svg)
   as a decorative `alt=""` image beside a localized text leaf, and a
   descriptive tooltip stating payment details go to Stripe's secure hosted
-  page, not this site — no endorsement or legality claim). The link is
+  page, not this site — no endorsement or legality claim). A decorative
+  [thank-you cat](public/assets/support-cat.svg) sits below the checkout
+  controls and shares their visibility. The link is
   hidden and href-less until JS arms it from the current URL's source
   (`referrerpolicy="no-referrer"`); without JS, a localized fallback shows
   instead. Header/footer links use the one `LANDING_SUPPORT_HREF` constant

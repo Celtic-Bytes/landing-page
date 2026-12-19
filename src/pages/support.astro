@@ -123,6 +123,14 @@ const CHECKOUT_DESCRIPTION_ID = "support-checkout-description";
                 </span>
               </a>
             </Tooltip>
+            <img
+              class="support__cat"
+              src="/assets/support-cat.svg"
+              alt=""
+              width="240"
+              height="228"
+              loading="lazy"
+            />
           </div>
           {/* Visible until the page script arms the link: without
               JavaScript this localized notice is the only option. */}
@@ -252,6 +260,13 @@ const CHECKOUT_DESCRIPTION_ID = "support-checkout-description";
     &[hidden] {
       display: none;
     }
+  }
+
+  .support__cat {
+    width: clamp(9rem, 24vw, 12rem);
+    max-width: 100%;
+    height: auto;
+    margin-top: 2rem;
   }
 
   .support__donate-link {
