@@ -234,6 +234,8 @@ import { LANDING_SUPPORT_HREF } from "../lib/support";
   // pill; the focus ring is the global :focus-visible outline inherited
   // from the theme tokens. Normal flex flow: DOM order is the visual
   // order and the <= 640 px wrapping of the actions row stays untouched.
+  // The shine lives on the outer ring only (::after below); the heart
+  // itself keeps --color-text, as before.
   .site-header__support {
     position: relative;
     display: inline-flex;
@@ -268,6 +270,50 @@ import { LANDING_SUPPORT_HREF } from "../lib/support";
       transform: translate(-50%, -50%);
       inline-size: max(100%, 44px);
       block-size: max(100%, 44px);
+    }
+
+    // Rotating shine on the outer ring only: a soft gold arc travels
+    // around the pill border like a clock hand (8 s, clockwise). The
+    // radial mask confines it to the outer ~3 px, so the heart glyph is
+    // never covered, and pointer-events: none keeps hit testing on the
+    // anchor (and its ::before hit area) as before.
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: inherit;
+      pointer-events: none;
+      background: conic-gradient(
+        from 0deg,
+        transparent 0deg 310deg,
+        var(--color-accent) 340deg,
+        var(--color-accent-bright) 352deg,
+        transparent 360deg
+      );
+      -webkit-mask: radial-gradient(
+        closest-side,
+        transparent calc(100% - 3px),
+        #000 calc(100% - 2px)
+      );
+      mask: radial-gradient(
+        closest-side,
+        transparent calc(100% - 3px),
+        #000 calc(100% - 2px)
+      );
+      animation: support-shine-spin 8s linear infinite;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-header__support::after {
+      // Stop the rotation; the static arc stays as a soft highlight.
+      animation: none;
+    }
+  }
+
+  @keyframes support-shine-spin {
+    to {
+      transform: rotate(360deg);
     }
   }
 
