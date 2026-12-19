@@ -516,28 +516,13 @@ export const it: Translations = {
       "Le contribuzioni sono totalmente volontarie e ci aiutano a sviluppare e mantenere questi progetti. Non sbloccano funzioni, premi né alcun vantaggio: tutte le applicazioni resteranno gratuite per tutti, esattamente come oggi.",
     warning:
       "Questa pagina è in costruzione: al momento non è possibile contribuire.",
-    previewNotice:
-      "I pagamenti non sono ancora attivi: l'importo e il metodo qui sotto sono solo un'anteprima di come funzionerà la contribuzione.",
-    amountsTitle: "Scegli un importo",
-    otherAmount: "Altro importo",
-    customAmountLabel: "Il tuo importo",
-    customHint:
-      "Minimo 2 EUR. Puoi usare la virgola o il punto come separatore decimale.",
-    customError:
-      "Inserisci un importo di almeno 2 EUR, con al massimo due decimali.",
-    methodsTitle: "Metodo di pagamento",
-    methods: {
-      card: "Carta",
-      paypal: "PayPal",
-      transfer: "Bonifico bancario",
-    },
-    contribute: "Contribuisci",
-    ctaStatus:
-      "Solo un'anteprima: scegliere un importo o un metodo non addebita mai nulla e non apre alcuna pagina di pagamento.",
+    contribute: "Dona con Stripe",
     checkoutIntro:
       "Le contribuzioni vengono raccolte su una pagina di pagamento sicura e ospitata, dove scegli l'importo e il metodo di pagamento. Questo sito web non vede né conserva mai i dati del tuo pagamento.",
     checkoutUnavailable:
       "Attiva JavaScript e ricarica la pagina per aprire la pagina di pagamento sicura.",
+    checkoutDescription:
+      "Stripe è un'alternativa a PayPal. Inserirai i tuoi dati di pagamento sulla pagina di pagamento sicura e ospitata di Stripe, non su questo sito.",
   },
   footer: {
     copyright: "© 2026 celticbytes. Tutti i diritti riservati.",

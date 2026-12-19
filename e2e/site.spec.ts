@@ -5640,39 +5640,44 @@ for (const content of ["short", "empty", "long"]) {
 }
 
 // ---------------------------------------------------------------------------
-// Support page (/support): the voluntary-contribution preview shared by
-// every celticbytes app and website (default build). No payment is live:
-// the page renders the construction ribbon, an amount group (presets 2–100
-// EUR with 5 as the suggested default, plus the custom "other" amount), a
-// payment-method group (card, PayPal, bank transfer — preview names, no
-// initial selection) and a single natively disabled CTA. There is no form,
-// no anchor and no payment path with or without JavaScript, and arbitrary
-// query input — including a valid attribution source — changes nothing.
-// The header heart and the footer link carry the tracked internal href
-// (the independent literals at the top of this file). The Spanish pass
-// checks the localized copy, the currency-formatted labels, persistence
-// and the 320 px layout in both themes. The opt-in "configured Stripe
-// checkout" tests below cover the hosted-checkout build instead.
+// Support page (/support): voluntary contributions via a hosted Stripe
+// Payment Link. With no explicit STRIPE_SUPPORT_PAYMENT_LINK override the
+// shipped default (production) link applies, so the default build already
+// offers the checkout: the checkoutIntro, one branded same-tab CTA link
+// (visible text plus a decorative white Stripe wordmark) whose descriptive
+// tooltip names Stripe as an alternative to PayPal, armed only by
+// JavaScript, and the no-JavaScript fallback. There is never an amount or
+// method panel, radio or form, and arbitrary query input never reaches
+// the checkout. The header heart and footer link carry the tracked
+// internal href. The "configured Stripe checkout" suite below runs the
+// same expectations against the production default and, when built with
+// the synthetic override, against that fixture instead.
 // ---------------------------------------------------------------------------
 
-/**
- * Expected preset amount label: the page formats the presets with
- * Intl.NumberFormat (EUR, no fractional digits, no grouping) in the active
- * language, so the tests compute the same string instead of hardcoding the
- * locale-specific spacing (e.g. the non-breaking space in "5 €").
- */
-function eurLabel(language: string, amount: number): string {
-  return new Intl.NumberFormat(language, {
-    style: "currency",
-    currency: "EUR",
-    useGrouping: false,
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
+/** The shipped default payment link (src/lib/support-checkout.ts). */
+const PRODUCTION_STRIPE_PAYMENT_LINK =
+  "https://buy.stripe.com/cNi14g4Iq0CSeC3gHs1Nu00";
+/** Synthetic build-time override used for the opt-in checkout suite. */
+const SYNTHETIC_STRIPE_PAYMENT_LINK = "https://buy.stripe.com/test_synthetic";
+const SYNTHETIC_INVALID_STRIPE_PAYMENT_LINK =
+  "https://buy.stripe.com/test_synthetic?";
+// The gates compare the environment to the fixtures directly, never
+// through the production validator, so a validator regression cannot
+// silently skip a suite. An unset override means the production default;
+// a synthetic override means the synthetic fixture.
+const checkoutBuildEnv = process.env.STRIPE_SUPPORT_PAYMENT_LINK;
+const isSyntheticCheckoutBuild =
+  checkoutBuildEnv === SYNTHETIC_STRIPE_PAYMENT_LINK;
+const isInvalidConfiguredBuild =
+  checkoutBuildEnv === SYNTHETIC_INVALID_STRIPE_PAYMENT_LINK;
+const EXPECTED_STRIPE_BASE = isSyntheticCheckoutBuild
+  ? SYNTHETIC_STRIPE_PAYMENT_LINK
+  : PRODUCTION_STRIPE_PAYMENT_LINK;
 
-/** The preset amounts and the "other" option, in DOM order. */
-const AMOUNT_VALUES = ["2", "5", "10", "20", "50", "100", "other"] as const;
-const PRESET_AMOUNTS = [2, 5, 10, 20, 50, 100] as const;
+/** The support checkout description bubble (the descriptive tooltip). */
+function supportTip(page: Page) {
+  return page.locator('main [data-i18n="support.checkoutDescription"]');
+}
 
 /**
  * Shared geometry and hit-test evidence for the header support heart
@@ -5703,9 +5708,6 @@ async function expectHeartPillGeometry(page: Page): Promise<void> {
     const gb = lang.getBoundingClientRect();
     const ib = link.querySelector("svg")!.getBoundingClientRect();
     const tib = themeIcon.getBoundingClientRect();
-    // Points near the four edges and corners of the centered 44x44 px hit
-    // area: outside the painted ring (half-width 15 px) but inside the
-    // target (half-width 22 px).
     const cx = hb.x + hb.width / 2;
     const cy = hb.y + hb.height / 2;
     const reach = 21;
@@ -5764,14 +5766,11 @@ async function expectHeartPillGeometry(page: Page): Promise<void> {
   ).toBe(true);
 }
 
-test("support page: footer keyboard journey, amount and method preview and skip-link order", async ({
+test("support page: footer keyboard journey, checkout CTA and skip-link order", async ({
   page,
 }) => {
   await page.goto("/");
 
-  // The footer carries the localized Support link after Contact, and the
-  // keyboard follows it to the tracked support URL (focus + Enter, like
-  // the Meovies card journey).
   const footerSupport = page.locator(
     `.site-footer a[href='${TRACKED_SUPPORT_HREF}']`,
   );
@@ -5784,8 +5783,6 @@ test("support page: footer keyboard journey, amount and method preview and skip-
     "the footer link carries the tracked source",
   ).toBe(TRACKED_SUPPORT_QUERY);
 
-  // The page introduces itself with its own H1 and the live metadata
-  // matches the dictionary.
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     en.support.title,
   );
@@ -5799,168 +5796,115 @@ test("support page: footer keyboard journey, amount and method preview and skip-
   await expect(page.locator(".support__voluntary")).toHaveText(
     en.support.voluntary,
   );
-  // The static preview notice sits before the choices: payments are not
-  // enabled and the choices are only a preview.
-  await expect(page.locator("main .support__notice")).toHaveText(
-    en.support.previewNotice,
+  await expect(page.locator(".support__checkout-intro")).toHaveText(
+    en.support.checkoutIntro,
   );
 
-  // The construction ribbon is the only role="status" in main, with the
-  // localized warning and the decorative construction icon (empty alt, no
-  // translation marker) loaded.
-  const ribbon = page.locator("main .development-ribbon");
-  await expect(ribbon).toHaveCount(1);
-  await expect(page.locator("main").getByRole("status")).toHaveCount(1);
-  await expect(ribbon.locator(".development-ribbon__text")).toHaveText(
-    en.support.warning,
-  );
-  const icon = ribbon.locator("img.development-ribbon__icon");
-  await expect(icon).toHaveAttribute("src", "/assets/construction.svg");
-  await expect(icon).toHaveAttribute("alt", "");
-  expect(
-    await icon.evaluate((img) => (img as HTMLImageElement).naturalWidth),
-    "construction.svg loaded",
-  ).toBeGreaterThan(0);
-
-  // Amount group: a named radio group with exactly the preset sequence
-  // 2, 5, 10, 20, 50, 100 EUR plus "other" in DOM order; the labels carry
-  // the EUR currency format of the active language and 5 is checked as the
-  // suggested default.
-  const amountGroup = page.getByRole("group", {
-    name: en.support.amountsTitle,
-    exact: true,
-  });
-  await expect(amountGroup).toHaveCount(1);
-  const amountRadios = amountGroup.getByRole("radio");
-  await expect(amountRadios).toHaveCount(7);
-  expect(
-    await amountRadios.evaluateAll((radios) =>
-      radios.map((radio) => (radio as HTMLInputElement).value),
-    ),
-    "the preset sequence and the other option",
-  ).toEqual([...AMOUNT_VALUES]);
-  const amountLabels = amountGroup.locator(".support__amount");
-  await expect(amountLabels).toHaveCount(PRESET_AMOUNTS.length);
-  for (let index = 0; index < PRESET_AMOUNTS.length; index += 1) {
-    await expect(amountLabels.nth(index)).toHaveText(
-      eurLabel("en", PRESET_AMOUNTS[index]),
-    );
-  }
-  await expect(
-    amountGroup.getByRole("radio", {
-      name: en.support.otherAmount,
-      exact: true,
-    }),
-  ).toHaveCount(1);
-  const suggestedPreset = amountGroup.getByRole("radio", {
-    name: eurLabel("en", 5),
-    exact: true,
-  });
-  await expect(suggestedPreset).toBeChecked();
-  for (const value of AMOUNT_VALUES.filter((value) => value !== "5")) {
-    await expect(
-      amountGroup.locator(`input[name="support-amount"][value="${value}"]`),
-    ).not.toBeChecked();
-  }
-
-  // Method group: a named radio group with card, PayPal and bank transfer
-  // in DOM order — the stable integration seam — and no initial selection.
-  const methodGroup = page.getByRole("group", {
-    name: en.support.methodsTitle,
-    exact: true,
-  });
-  await expect(methodGroup).toHaveCount(1);
-  const methodRadios = methodGroup.getByRole("radio");
-  await expect(methodRadios).toHaveCount(3);
-  expect(
-    await methodRadios.evaluateAll((radios) =>
-      radios.map((radio) => (radio as HTMLInputElement).value),
-    ),
-    "the method values are the stable integration seam",
-  ).toEqual(["card", "paypal", "transfer"]);
-  const methodLabels = [
-    en.support.methods.card,
-    en.support.methods.paypal,
-    en.support.methods.transfer,
-  ];
-  for (let index = 0; index < methodLabels.length; index += 1) {
-    await expect(methodRadios.nth(index)).toHaveAccessibleName(
-      methodLabels[index],
-    );
-  }
-  for (const radio of await methodRadios.all()) {
-    await expect(radio).not.toBeChecked();
-  }
-
-  // The custom amount input stays hidden while a preset is selected.
-  await expect(page.locator("#support-custom-amount")).toBeHidden();
-
-  // One disabled CTA with the preview status right below it, and no
-  // payment path anywhere: no form, no anchors in main, no external link.
-  const cta = page.locator("main button.support__cta");
-  await expect(cta).toHaveCount(1);
-  await expect(cta).toBeDisabled();
-  await expect(cta).toHaveText(en.support.contribute);
-  await expect(page.locator("main .support__cta-status")).toHaveText(
-    en.support.ctaStatus,
-  );
-  await expect(page.locator("main a")).toHaveCount(0);
-  await expect(page.locator("main a[href^='http']")).toHaveCount(0);
+  // No preview panel anywhere: no ribbon in a valid build, no inputs,
+  // no form, no amount/method radios.
+  await expect(page.locator("main .development-ribbon")).toHaveCount(0);
+  await expect(page.locator("main input")).toHaveCount(0);
+  await expect(page.locator("main [role='radio']")).toHaveCount(0);
   await expect(page.locator("form")).toHaveCount(0);
-  // The CTA keeps the 44 px touch target.
-  const ctaHeight = await cta.evaluate((button) => {
-    const rect = button.getBoundingClientRect();
-    return rect.height;
-  });
-  expect(ctaHeight).toBeGreaterThanOrEqual(44);
 
-  // Keyboard journey: the skip link lands on main, the next Tab enters the
-  // amount group at the selected preset (the suggested 5 EUR), the arrows
-  // move within the group and the following Tab exits to the first method
-  // radio (the group has no selection, so its first option takes the tab
-  // stop). The custom input is hidden and must stay out of the way.
+  // The single branded checkout CTA: one same-tab link armed with the
+  // tracked source, accessible name from its visible text leaf, the
+  // decorative white wordmark, and the descriptive tooltip referenced
+  // through aria-describedby.
+  const link = page.locator("[data-support-checkout-link]");
+  await expect(link).toHaveCount(1);
+  await expect(link).toHaveAttribute(
+    "href",
+    `${EXPECTED_STRIPE_BASE}?client_reference_id=${TRACKED_SUPPORT_SOURCE}`,
+  );
+  await expect(link).toHaveText(en.support.contribute);
+  await expect(link).toHaveAccessibleName(en.support.contribute);
+  await expect(link).toHaveAccessibleDescription(
+    en.support.checkoutDescription,
+  );
+  await expect(link).toHaveAttribute("referrerpolicy", "no-referrer");
+  await expect(link).toHaveAttribute(
+    "aria-describedby",
+    "support-checkout-description",
+  );
+  const mark = link.locator("img.support__stripe-mark");
+  await expect(mark).toHaveCount(1);
+  await expect(mark).toHaveAttribute(
+    "src",
+    "/assets/stripe-wordmark-white.svg",
+  );
+  await expect(mark).toHaveAttribute("alt", "");
+  await expect(mark).toHaveAttribute("width", "360");
+  await expect(mark).toHaveAttribute("height", "151");
+  expect(
+    await mark.evaluate((img) => (img as HTMLImageElement).naturalWidth),
+    "stripe wordmark loaded",
+  ).toBeGreaterThan(0);
+  const tip = supportTip(page);
+  await expect(tip).toHaveCount(1);
+  await expect(tip).toHaveAttribute("id", "support-checkout-description");
+  await expect(tip).toHaveAttribute("role", "tooltip");
+  await expect(tip).toHaveText(en.support.checkoutDescription);
+  await expect(page.locator("[data-support-checkout-fallback]")).toBeHidden();
+  expect(
+    (await link.boundingBox())!.height,
+    "the checkout link keeps a >= 44 px touch target",
+  ).toBeGreaterThanOrEqual(44);
+  const contrast = await page.evaluate(() => {
+    const el = document.querySelector<HTMLElement>(
+      "[data-support-checkout-link]",
+    )!;
+    const cs = getComputedStyle(el);
+    return { color: cs.color, background: cs.backgroundColor };
+  });
+  expect(
+    contrastRatio(contrast.color, contrast.background),
+    "CTA text vs its brand fill",
+  ).toBeGreaterThanOrEqual(4.5);
+
+  // Keyboard journey: skip link lands on main, then a real Tab walk
+  // reaches the CTA, which shows its description immediately and keeps
+  // a visible focus ring. Escape dismisses the bubble without moving
+  // focus, and the description does not reappear while focus stays put.
   await page.keyboard.press("Tab");
   const skip = page.locator(".skip-link");
   await expect(skip).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.locator("main")).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(suggestedPreset).toBeFocused();
-  await page.keyboard.press("ArrowRight");
-  const nextPreset = amountGroup.getByRole("radio", {
-    name: eurLabel("en", 10),
-    exact: true,
+  await tabToControl(page, "[data-support-checkout-link]");
+  await expect(link).toBeFocused();
+  const ring = await page.evaluate(() => {
+    const cs = getComputedStyle(
+      document.querySelector<HTMLElement>("[data-support-checkout-link]")!,
+    );
+    return { style: cs.outlineStyle, width: cs.outlineWidth };
   });
-  await expect(nextPreset).toBeFocused();
-  await expect(nextPreset).toBeChecked();
-  await page.keyboard.press("ArrowLeft");
-  await expect(suggestedPreset).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(methodRadios.nth(0)).toBeFocused();
-
-  // The next Tab skips the hidden custom input and the disabled CTA: with
-  // no other focusable element in main, focus continues to the first
-  // footer control (the wordmark link) instead of any payment control.
-  await page.keyboard.press("Tab");
-  const afterMethod = await page.evaluate(() => {
-    const active = document.activeElement;
-    return {
-      isDisabledButton: active instanceof HTMLButtonElement && active.disabled,
-      isFooterWordmark: Boolean(active?.matches(".site-footer .wordmark")),
-      href:
-        active instanceof HTMLAnchorElement
-          ? active.getAttribute("href")
-          : null,
-    };
-  });
-  expect(afterMethod.isDisabledButton, "Tab must skip the disabled CTA").toBe(
-    false,
-  );
+  expect(ring.style, "focused CTA must show a ring").not.toBe("none");
+  expect(parseFloat(ring.width)).toBeGreaterThanOrEqual(3);
   expect(
-    afterMethod.isFooterWordmark,
-    "focus continues to the first footer control",
+    await page.evaluate(
+      () =>
+        getComputedStyle(
+          document.querySelector<HTMLElement>(
+            '[data-i18n="support.checkoutDescription"]',
+          )!,
+        ).visibility === "visible",
+    ),
+    "keyboard focus shows the description immediately",
   ).toBe(true);
-  expect(afterMethod.href).toBe("/");
+  await page.keyboard.press("Escape");
+  expect(
+    await page.evaluate(
+      () =>
+        getComputedStyle(
+          document.querySelector<HTMLElement>(
+            '[data-i18n="support.checkoutDescription"]',
+          )!,
+        ).visibility === "visible",
+    ),
+    "Escape dismisses the description",
+  ).toBe(false);
+  await expect(link).toBeFocused();
 });
 
 test("support page: Spanish localization persists and holds at 320 px in both themes", async ({
@@ -5968,9 +5912,6 @@ test("support page: Spanish localization persists and holds at 320 px in both th
 }) => {
   await page.goto("/support");
 
-  // Switch to Spanish through the switcher: title, description, footer
-  // link, heading, copy, group legends, currency-formatted amount labels,
-  // method names and the CTA all follow the dictionary.
   await page.locator(".lang-switcher__btn").click();
   await page.locator('[data-lang="es"]').click();
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
@@ -5991,60 +5932,14 @@ test("support page: Spanish localization persists and holds at 320 px in both th
   await expect(page.locator(".support__voluntary")).toHaveText(
     es.support.voluntary,
   );
-  await expect(page.locator("main .support__notice")).toHaveText(
-    es.support.previewNotice,
+  await expect(page.locator(".support__checkout-intro")).toHaveText(
+    es.support.checkoutIntro,
   );
-  const ribbon = page.locator("main .development-ribbon");
-  await expect(ribbon.locator(".development-ribbon__text")).toHaveText(
-    es.support.warning,
-  );
-  // The decorative icon survives the language switch.
-  await expect(ribbon.locator("img.development-ribbon__icon")).toHaveAttribute(
-    "src",
-    "/assets/construction.svg",
-  );
-  // The two groups keep their Spanish legends, the preset labels follow
-  // the Spanish currency format, and the option/method names, the CTA and
-  // the status are translated.
-  const amountGroupEs = page.getByRole("group", {
-    name: es.support.amountsTitle,
-    exact: true,
-  });
-  await expect(amountGroupEs).toHaveCount(1);
-  await expect(
-    page.getByRole("group", {
-      name: es.support.methodsTitle,
-      exact: true,
-    }),
-  ).toHaveCount(1);
-  const amountLabelsEs = amountGroupEs.locator(".support__amount");
-  await expect(amountLabelsEs).toHaveCount(PRESET_AMOUNTS.length);
-  for (let index = 0; index < PRESET_AMOUNTS.length; index += 1) {
-    await expect(amountLabelsEs.nth(index)).toHaveText(
-      eurLabel("es", PRESET_AMOUNTS[index]),
-    );
-  }
-  await expect(
-    page.getByRole("radio", { name: es.support.otherAmount, exact: true }),
-  ).toHaveCount(1);
-  for (const label of [
-    es.support.methods.card,
-    es.support.methods.paypal,
-    es.support.methods.transfer,
-  ]) {
-    await expect(
-      page.getByRole("radio", { name: label, exact: true }),
-    ).toHaveCount(1);
-  }
-  await expect(page.locator("main button.support__cta")).toHaveText(
-    es.support.contribute,
-  );
-  await expect(page.locator("main .support__cta-status")).toHaveText(
-    es.support.ctaStatus,
-  );
-  // The header heart link follows the language too: its accessible name is
-  // the localized nav.support, carried by the aria-label while the
-  // decorative SVG stays untouched inside.
+  const link = page.locator("[data-support-checkout-link]");
+  await expect(link).toHaveText(es.support.contribute);
+  await expect(link).toHaveAccessibleName(es.support.contribute);
+  await expect(supportTip(page)).toHaveText(es.support.checkoutDescription);
+  await expect(link).toHaveAttribute("href", EXPECTED_STRIPE_BASE);
   const heartEs = page.locator(".site-header").getByRole("link", {
     name: es.nav.support,
     exact: true,
@@ -6052,11 +5947,7 @@ test("support page: Spanish localization persists and holds at 320 px in both th
   await expect(heartEs).toHaveCount(1);
   await expect(heartEs).toHaveAttribute("href", TRACKED_SUPPORT_HREF);
   await expect(heartEs.locator("svg")).toHaveCount(1);
-  await expect(heartEs.locator("svg")).toHaveAttribute("aria-hidden", "true");
 
-  // The choice persists on reload: the localized metadata, heading, ribbon
-  // text (with its icon), currency-formatted amount labels, group legends,
-  // method names and the CTA stay Spanish.
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
   await expect(page).toHaveTitle(formatPageTitle(es.support.title));
@@ -6067,24 +5958,11 @@ test("support page: Spanish localization persists and holds at 320 px in both th
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     es.support.title,
   );
-  await expect(ribbon.locator(".development-ribbon__text")).toHaveText(
-    es.support.warning,
-  );
-  await expect(ribbon.locator("img.development-ribbon__icon")).toHaveCount(1);
-  await expect(amountLabelsEs).toHaveCount(PRESET_AMOUNTS.length);
-  await expect(amountLabelsEs.nth(1)).toHaveText(eurLabel("es", 5));
-  await expect(
-    page.getByRole("radio", { name: es.support.methods.card, exact: true }),
-  ).toHaveCount(1);
-  await expect(page.locator("main button.support__cta")).toHaveText(
-    es.support.contribute,
-  );
-  // The heart keeps its Spanish name and its SVG across the reload.
+  await expect(link).toHaveText(es.support.contribute);
+  await expect(supportTip(page)).toHaveText(es.support.checkoutDescription);
+  await expect(link).toHaveAttribute("href", EXPECTED_STRIPE_BASE);
   await expect(heartEs).toHaveCount(1);
-  await expect(heartEs.locator("svg")).toHaveCount(1);
 
-  // 320 px with the localized (longer) copy in place: no horizontal
-  // overflow in either theme.
   await page.setViewportSize({ width: 320, height: 800 });
   const overflow = () =>
     page.evaluate(
@@ -6098,25 +5976,8 @@ test("support page: Spanish localization persists and holds at 320 px in both th
     await overflow(),
     "horizontal overflow on /support (dark)",
   ).toBeLessThanOrEqual(0);
-  // The heart keeps the theme button's painted size and the invisible
-  // 44x44 px hit area at 320 px with the localized copy in place (the
-  // page-level overflow is checked above for both themes). This runs
-  // before the custom-input pass below because selecting a radio scrolls
-  // the page and moves the header off the top of the viewport.
   await page.evaluate(() => window.scrollTo(0, 0));
   await expectHeartPillGeometry(page);
-  // The custom amount block also holds at 320 px: reveal it through the
-  // native "other" radio (CSS-only) and re-check, then go back to a
-  // preset and scroll to the top so the theme flip below runs in the
-  // default state with the header in place.
-  await page.locator('input[name="support-amount"][value="other"]').check();
-  await expect(page.locator("#support-custom-amount")).toBeVisible();
-  expect(
-    await overflow(),
-    "horizontal overflow on /support with the custom input (dark)",
-  ).toBeLessThanOrEqual(0);
-  await page.locator('input[name="support-amount"][value="5"]').check();
-  await page.evaluate(() => window.scrollTo(0, 0));
   await page.locator(".theme-toggle__btn").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   expect(
@@ -6125,141 +5986,88 @@ test("support page: Spanish localization persists and holds at 320 px in both th
   ).toBeLessThanOrEqual(0);
 });
 
-test("support page: custom amount preview, validation and correction", async ({
+test("support page: checkout tooltip shows on hover, stays on the bubble and stays in the viewport", async ({
   page,
 }) => {
   await page.goto("/support");
-
-  const input = page.locator("#support-custom-amount");
-  const error = page.locator("#support-custom-error");
-  const otherRadio = page.locator(
-    'input[name="support-amount"][value="other"]',
+  const link = page.locator("[data-support-checkout-link]");
+  const tip = supportTip(page);
+  await expect(tip).toBeHidden();
+  const box = (await link.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.waitForTimeout(500); // past the 450 ms hover delay
+  await expect(tip).toBeVisible();
+  const tipBox = (await tip.boundingBox())!;
+  expect(
+    tipBox.x,
+    "the description must stay inside the viewport",
+  ).toBeGreaterThanOrEqual(0);
+  expect(tipBox.x + tipBox.width).toBeLessThanOrEqual(
+    page.viewportSize()!.width,
   );
-
-  // The custom input is hidden while a preset is selected and revealed by
-  // the "other" radio through native selection (CSS-only, no JS needed).
-  await expect(input).toBeHidden();
-  await otherRadio.check();
-  await expect(input).toBeVisible();
-  await expect(input).toHaveAttribute("inputmode", "decimal");
-  // The hint names the minimum and the accepted decimal separators.
-  await expect(page.locator("#support-custom-hint")).toHaveText(
-    en.support.customHint,
+  // Moving onto the bubble keeps it open (contiguous hover region).
+  await page.mouse.move(
+    tipBox.x + tipBox.width / 2,
+    tipBox.y + tipBox.height / 2,
   );
-  // Revealing the field alone never flashes an error.
-  await expect(error).toBeEmpty();
-  await expect(input).not.toHaveAttribute("aria-invalid");
-
-  // The blank field's only boundary is its border: it must keep at least
-  // 3:1 contrast against the adjacent panel (WCAG 1.4.11) in both themes,
-  // checked over the actually rendered computed colors.
-  const boundaryContrast = async () => {
-    const colors = await page.evaluate(() => {
-      const input = document.querySelector<HTMLInputElement>(
-        "#support-custom-amount",
-      )!;
-      const panel = document.querySelector<HTMLElement>(".support__panel")!;
-      return {
-        border: getComputedStyle(input).borderTopColor,
-        panel: getComputedStyle(panel).backgroundColor,
-      };
-    });
-    return contrastRatio(colors.border, colors.panel);
-  };
-  expect(
-    await boundaryContrast(),
-    "custom input border vs panel (dark)",
-  ).toBeGreaterThanOrEqual(3);
-
-  // The error is a polite atomic live region (deliberately no status
-  // role: the construction ribbon stays the only status in main), stays
-  // mounted while "other" is selected, and takes no space while empty.
-  await expect(error).toHaveAttribute("aria-live", "polite");
-  await expect(error).toHaveAttribute("aria-atomic", "true");
-  await expect(error).not.toHaveAttribute("role");
-  await expect(page.locator("main").getByRole("status")).toHaveCount(1);
-  expect(
-    await error.evaluate((el) => el.getBoundingClientRect().height),
-    "empty live region takes no space",
-  ).toBe(0);
-
-  // Leaving the field blank is invalid on blur: the error is localized and
-  // linked through aria-invalid.
-  await input.focus();
-  await input.blur();
-  await expect(input).toHaveAttribute("aria-invalid", "true");
-  await expect(error).toHaveText(en.support.customError);
-  // The message occupies layout once shown (the live region was mounted).
-  expect(
-    await error.evaluate((el) => el.getBoundingClientRect().height),
-    "shown error occupies layout",
-  ).toBeGreaterThan(0);
-
-  // The state is correctable: typing a valid value clears the error live.
-  await input.fill("2,50");
-  await expect(input).not.toHaveAttribute("aria-invalid");
-  await expect(error).toBeEmpty();
-
-  // Below the minimum is invalid on blur.
-  await input.fill("1");
-  await input.blur();
-  await expect(input).toHaveAttribute("aria-invalid", "true");
-
-  // Exponent notation and more than two fractional digits are invalid.
-  await input.fill("1e3");
-  await input.blur();
-  await expect(input).toHaveAttribute("aria-invalid", "true");
-  await input.fill("2.500");
-  await input.blur();
-  await expect(input).toHaveAttribute("aria-invalid", "true");
-
-  // A point decimal is valid and blurring a valid value stays clean.
-  await input.fill("2.50");
-  await expect(error).toBeEmpty();
-  await input.blur();
-  await expect(input).not.toHaveAttribute("aria-invalid");
-
-  // No stale error reaches the hidden input, and the edit survives: an
-  // invalid value followed by switching to a preset clears the error
-  // state; toggling back keeps the typed value without an error.
-  await input.fill("abc");
-  await input.blur();
-  await expect(input).toHaveAttribute("aria-invalid", "true");
-  await page.locator('input[name="support-amount"][value="20"]').check();
-  await expect(input).toBeHidden();
-  await expect(input).not.toHaveAttribute("aria-invalid");
-  await expect(error).toBeEmpty();
-  await otherRadio.check();
-  await expect(input).toHaveValue("abc");
-  await expect(input).not.toHaveAttribute("aria-invalid");
-
-  // With both choices valid the CTA stays disabled, the selected method
-  // is checked, and there is still no form to pay through.
-  await input.fill("20");
-  await expect(error).toBeEmpty();
-  await page.locator('input[name="support-method"][value="paypal"]').check();
-  await expect(
-    page.locator('input[name="support-method"][value="paypal"]'),
-  ).toBeChecked();
-  await expect(page.locator("main button.support__cta")).toBeDisabled();
-  await expect(page.locator("form")).toHaveCount(0);
-
-  // Light theme: the blank field's boundary keeps its >= 3:1 contrast
-  // against the panel too.
-  await page.locator(".theme-toggle__btn").click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  expect(
-    await boundaryContrast(),
-    "custom input border vs panel (light)",
-  ).toBeGreaterThanOrEqual(3);
+  await expect(tip).toBeVisible();
+  // Leaving both hides it again.
+  await page.mouse.move(10, 10);
+  await expect(tip).toBeHidden();
 });
 
-test("support page: no payment path with JavaScript disabled or query input", async ({
+test("support page: hoverless touch shows the description in normal flow below the CTA", async ({
   browser,
 }) => {
-  // A context without JavaScript: the static page must render the preview
-  // and keep every payment path closed — no form, no checkout link, the
-  // single CTA natively disabled.
+  const context = await browser.newContext({
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: 390, height: 844 },
+  });
+  const touchPage = await context.newPage();
+  await touchPage.goto("/support");
+  const link = touchPage.locator("[data-support-checkout-link]");
+  const tip = supportTip(touchPage);
+  await expect(link).toBeVisible();
+  // No hover, no focus: the description is already readable, in normal
+  // flow below the CTA (static position, below the link's box).
+  await expect(tip).toBeVisible();
+  await expect(tip).toHaveText(en.support.checkoutDescription);
+  const positions = await touchPage.evaluate(() => {
+    const l = document
+      .querySelector<HTMLElement>("[data-support-checkout-link]")!
+      .getBoundingClientRect();
+    const b = document
+      .querySelector<HTMLElement>('[data-i18n="support.checkoutDescription"]')!
+      .getBoundingClientRect();
+    return {
+      linkBottom: l.bottom,
+      tipTop: b.top,
+      position: getComputedStyle(
+        document.querySelector<HTMLElement>(
+          '[data-i18n="support.checkoutDescription"]',
+        )!,
+      ).position,
+    };
+  });
+  expect(positions.position).toBe("static");
+  expect(positions.tipTop).toBeGreaterThanOrEqual(positions.linkBottom);
+  expect(
+    await touchPage.evaluate(
+      () =>
+        Math.max(
+          document.documentElement.scrollWidth,
+          document.body.scrollWidth,
+        ) - document.documentElement.clientWidth,
+    ),
+    "horizontal overflow on touch /support",
+  ).toBeLessThanOrEqual(0);
+  await context.close();
+});
+
+test("support page: no payment href with JavaScript disabled or query input", async ({
+  browser,
+}) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto("/support");
@@ -6267,53 +6075,39 @@ test("support page: no payment path with JavaScript disabled or query input", as
     en.support.title,
   );
   await expect(page.locator("form")).toHaveCount(0);
-  await expect(page.locator("main a[href^='http']")).toHaveCount(0);
-  await expect(page.locator("main button.support__cta[disabled]")).toHaveCount(
-    1,
-  );
-  // Native radio selection works without JS: "other" reveals the custom
-  // input through the CSS relational selector alone.
-  await page.locator('input[name="support-amount"][value="other"]').check();
-  await expect(page.locator("#support-custom-amount")).toBeVisible();
+  await expect(page.locator("main a[href]")).toHaveCount(0);
+  await expect(page.locator("main input")).toHaveCount(0);
+  await expect(page.locator("[data-support-checkout]")).toBeHidden();
+  await expect(
+    page.locator("[data-support-checkout-link]"),
+  ).not.toHaveAttribute("href");
+  const fallback = page.locator("[data-support-checkout-fallback]");
+  await expect(fallback).toBeVisible();
+  await expect(fallback).toHaveText(en.support.checkoutUnavailable);
 
-  // Arbitrary amount/method/query input changes nothing: the page stays
-  // the same static preview with the suggested preset still selected.
   await page.goto(
     "/support?amount=100000&method=card&cta=https://example.com/checkout",
   );
   await expect(page.locator("form")).toHaveCount(0);
-  await expect(page.locator("main a[href^='http']")).toHaveCount(0);
-  await expect(
-    page.locator('input[name="support-amount"][value="5"]'),
-  ).toBeChecked();
-  await expect(page.locator("main button.support__cta[disabled]")).toHaveCount(
-    1,
-  );
+  await expect(page.locator("main a[href]")).toHaveCount(0);
+  await expect(fallback).toBeVisible();
   await context.close();
 });
 
-test("support page: a valid source with fake checkout query input never unlocks the preview build", async ({
+test("support page: a valid source with fake checkout query input forwards only the source", async ({
   page,
 }) => {
-  // JavaScript enabled and a valid attribution source in the URL, together
-  // with fake checkout/amount/method parameters: the default build has no
-  // payment configuration, so the page must stay the disabled preview —
-  // the source only attributes a contribution, it never activates one.
   await page.goto(
     "/support?client_reference_id=External_App-42&amount=100000&method=card&cta=https://example.com/checkout",
   );
-  await expect(page.locator("main .development-ribbon")).toHaveCount(1);
-  await expect(page.locator("main .support__notice")).toHaveCount(1);
-  await expect(page.locator("main a[href]")).toHaveCount(0);
+  await expect(page.locator("main .development-ribbon")).toHaveCount(0);
+  await expect(page.locator("main a[href]")).toHaveCount(1);
   await expect(page.locator("form")).toHaveCount(0);
-  await expect(page.locator("main button.support__cta[disabled]")).toHaveCount(
-    1,
+  await expect(page.locator("main input")).toHaveCount(0);
+  await expect(page.locator("[data-support-checkout-link]")).toHaveAttribute(
+    "href",
+    `${EXPECTED_STRIPE_BASE}?client_reference_id=External_App-42`,
   );
-  // The suggested preset stays selected and no checkout element exists.
-  await expect(
-    page.locator('input[name="support-amount"][value="5"]'),
-  ).toBeChecked();
-  await expect(page.locator("[data-support-checkout]")).toHaveCount(0);
 });
 
 test("support page: header heart link reaches /support from anywhere", async ({
@@ -6321,10 +6115,6 @@ test("support page: header heart link reaches /support from anywhere", async ({
 }) => {
   await page.goto("/");
 
-  // One icon-only header link, named by nav.support: a native anchor to
-  // the tracked support href whose accessible name is the aria-label (no
-  // visible text), with the decorative heart hidden from the accessibility
-  // tree and out of the tab order. No text marker sits on the icon.
   const heart = page.locator(".site-header").getByRole("link", {
     name: en.nav.support,
     exact: true,
@@ -6337,10 +6127,6 @@ test("support page: header heart link reaches /support from anywhere", async ({
   await expect(heart.locator("svg")).toHaveAttribute("aria-hidden", "true");
   await expect(heart.locator("svg")).toHaveAttribute("focusable", "false");
 
-  // Real Tab walk through the header from the document start: skip link,
-  // logo, wordmark, Software, About, heart, theme, language. Walking to
-  // About and pressing Tab twice proves the About -> heart -> theme
-  // adjacency in the real tab order (DOM order = visual order).
   const about = page.locator('.site-nav > a[href="/about"]');
   let reachedAbout = false;
   for (let press = 0; press < 10; press += 1) {
@@ -6355,9 +6141,6 @@ test("support page: header heart link reaches /support from anywhere", async ({
   await page.keyboard.press("Tab");
   await expect(page.locator(".theme-toggle__btn")).toBeFocused();
 
-  // Enter on the focused heart navigates to the tracked support URL with
-  // plain anchor behavior; Shift+Tab returns focus so the same key press
-  // is exercised from the heart itself.
   await page.keyboard.press("Shift+Tab");
   await expect(heart).toBeFocused();
   await page.keyboard.press("Enter");
@@ -6370,26 +6153,18 @@ test("support page: header heart link reaches /support from anywhere", async ({
     en.support.title,
   );
 
-  // The native route link stays active while contributions stay
-  // preview-only: the header anchor is enabled and the page still renders
-  // the single disabled CTA.
+  // The native route link stays enabled and the page arms its checkout
+  // CTA with the tracked reference.
   await expect(heart).toBeEnabled();
-  await expect(page.locator("main button.support__cta[disabled]")).toHaveCount(
-    1,
+  await expect(page.locator("[data-support-checkout-link]")).toHaveAttribute(
+    "href",
+    `${EXPECTED_STRIPE_BASE}?client_reference_id=${TRACKED_SUPPORT_SOURCE}`,
   );
 
-  // Focus visibility and icon contrast in both themes: with the heart
-  // keyboard-focused, the inherited :focus-visible ring is on, and the
-  // theme-text icon keeps at least 3:1 against the page background (WCAG
-  // 1.4.11) in each theme, with a different ink per theme. The shared
-  // pill geometry and hit area are asserted by expectHeartPillGeometry()
-  // once per theme below.
   const probeHeart = () =>
     page.evaluate(() => {
       const el = document.querySelector<HTMLElement>(".site-header__support")!;
       const cs = getComputedStyle(el);
-      // Effective background: the header paints none, so walk up to the
-      // first opaque ancestor (the page background).
       const parse = (value: string) => {
         const m = value.match(
           /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/,
@@ -6420,11 +6195,6 @@ test("support page: header heart link reaches /support from anywhere", async ({
       };
     });
 
-  // Keyboard-focus the heart from a fresh load in the dark theme (the
-  // default), assert the shared pill geometry and probe it. The focused
-  // heart shows its tooltip, so this also proves the open tip never
-  // covers the heart's own 44x44 px hit area (the wrapper keeps the
-  // control above the bubble while open).
   await page.goto("/");
   for (let press = 0; press < 12; press += 1) {
     await page.keyboard.press("Tab");
@@ -6447,9 +6217,6 @@ test("support page: header heart link reaches /support from anywhere", async ({
   ).not.toBe("none");
   expect(parseFloat(dark.outlineWidth)).toBeGreaterThanOrEqual(2);
 
-  // Light theme: flip it, Shift+Tab back to the heart (the theme button
-  // owns focus after the click), re-assert the shared geometry with the
-  // open tip and probe again.
   await page.locator(".theme-toggle__btn").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.keyboard.press("Shift+Tab");
@@ -6466,45 +6233,29 @@ test("support page: header heart link reaches /support from anywhere", async ({
 });
 
 // ---------------------------------------------------------------------------
-// Configured Stripe checkout (opt-in — grep "configured Stripe checkout"):
-// skipped by default; build with the synthetic fixture, then run the grep
-// subset (the same Playwright webServer serves that build; nothing here
-// mocks the build configuration, and the external-navigation test
-// intercepts the synthetic Stripe origin, so no real traffic ever leaves
-// the machine):
+// Stripe checkout: runs normally against the shipped default link; when
+// built with the synthetic override it exercises the same expectations
+// against that fixture (nothing mocks the build configuration, and the
+// external-navigation test intercepts every Stripe request, so no real
+// traffic ever leaves the machine):
 //
 //   STRIPE_SUPPORT_PAYMENT_LINK=https://buy.stripe.com/test_synthetic npm run build
 //   STRIPE_SUPPORT_PAYMENT_LINK=https://buy.stripe.com/test_synthetic npm run test:e2e -- --grep 'configured Stripe checkout'
 //
-// The fail-closed test additionally runs against the exact invalid
+// The fail-closed test below additionally runs against the exact invalid
 // fixture "https://buy.stripe.com/test_synthetic?" (trailing "?" — a bare
-// URL shape the validator must reject). The gates below compare the
-// environment to the fixtures directly, never through the production
-// validator, so a validator regression cannot silently skip it.
+// URL shape the validator must reject).
 // ---------------------------------------------------------------------------
-
-const SYNTHETIC_STRIPE_PAYMENT_LINK = "https://buy.stripe.com/test_synthetic";
-const SYNTHETIC_INVALID_STRIPE_PAYMENT_LINK =
-  "https://buy.stripe.com/test_synthetic?";
-const configuredCheckoutEnv = process.env.STRIPE_SUPPORT_PAYMENT_LINK;
-const isConfiguredStripeBuild =
-  configuredCheckoutEnv === SYNTHETIC_STRIPE_PAYMENT_LINK;
-const isInvalidConfiguredBuild =
-  configuredCheckoutEnv === SYNTHETIC_INVALID_STRIPE_PAYMENT_LINK;
 
 test.describe("configured Stripe checkout", () => {
   test.skip(
-    !isConfiguredStripeBuild,
-    "opt-in: build with STRIPE_SUPPORT_PAYMENT_LINK=" +
-      SYNTHETIC_STRIPE_PAYMENT_LINK +
-      " first (see the README support section)",
+    isInvalidConfiguredBuild,
+    "invalid-override build: see the fail-closed test below",
   );
 
   test("forwards a valid external source verbatim and never any other query input", async ({
     page,
   }) => {
-    // Any uncaught exception fails the run here: the configured page must
-    // stay free of runtime failures.
     const pageErrors: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(String(error)));
 
@@ -6512,33 +6263,36 @@ test.describe("configured Stripe checkout", () => {
       "/support?client_reference_id=External_App-42&amount=100000&method=card&redirect_url=https://example.com/checkout",
     );
 
-    // The checkout link is armed with exactly the configured base plus the
-    // source (case preserved): the fake amount/method/redirect query never
-    // reaches it.
     const link = page.locator("[data-support-checkout-link]");
     await expect(link).toHaveAttribute(
       "href",
-      `${SYNTHETIC_STRIPE_PAYMENT_LINK}?client_reference_id=External_App-42`,
+      `${EXPECTED_STRIPE_BASE}?client_reference_id=External_App-42`,
     );
-    // One same-tab link whose accessible name comes from its visible text.
     await expect(
       page.getByRole("link", { name: en.support.contribute, exact: true }),
     ).toHaveCount(1);
     await expect(link).toHaveText(en.support.contribute);
     await expect(link).toHaveAttribute("referrerpolicy", "no-referrer");
-    // The link keeps the shared pill's 44 px touch target.
+    await expect(link.locator("img.support__stripe-mark")).toHaveCount(1);
+    await expect(link.locator("img.support__stripe-mark")).toHaveAttribute(
+      "alt",
+      "",
+    );
+    await expect(supportTip(page)).toHaveText(en.support.checkoutDescription);
     expect(
       (await link.boundingBox())!.height,
       "the checkout link keeps its 44 px target",
     ).toBeGreaterThanOrEqual(44);
 
-    // No simulated preview anywhere: no ribbon, no preview notice, no
-    // inputs, no form — and the fallback is gone once the link is armed.
+    // No ribbon, no inputs, no form — and the fallback is gone once the
+    // link is armed. The checkout intro stays visible.
     await expect(page.locator("main .development-ribbon")).toHaveCount(0);
-    await expect(page.locator("main .support__notice")).toHaveCount(0);
     await expect(page.locator("main input")).toHaveCount(0);
     await expect(page.locator("form")).toHaveCount(0);
     await expect(page.locator("[data-support-checkout-fallback]")).toBeHidden();
+    await expect(page.locator(".support__checkout-intro")).toHaveText(
+      en.support.checkoutIntro,
+    );
     expect(pageErrors, "no runtime failures on the configured page").toEqual(
       [],
     );
@@ -6551,7 +6305,7 @@ test.describe("configured Stripe checkout", () => {
     await page.goto(`/support?client_reference_id=${longSource}`);
     await expect(page.locator("[data-support-checkout-link]")).toHaveAttribute(
       "href",
-      `${SYNTHETIC_STRIPE_PAYMENT_LINK}?client_reference_id=${longSource}`,
+      `${EXPECTED_STRIPE_BASE}?client_reference_id=${longSource}`,
     );
   });
 
@@ -6560,8 +6314,6 @@ test.describe("configured Stripe checkout", () => {
   }) => {
     await page.goto("/");
 
-    // Both entry links carry the tracked href (the same independent
-    // literal the default-build tests assert).
     await expect(page.locator(".site-header__support")).toHaveAttribute(
       "href",
       TRACKED_SUPPORT_HREF,
@@ -6570,19 +6322,14 @@ test.describe("configured Stripe checkout", () => {
       page.locator(`.site-footer a[href='${TRACKED_SUPPORT_HREF}']`),
     ).toHaveCount(1);
 
-    // Keyboard entry: focus the heart and press Enter — the real anchor
-    // navigation lands on the tracked URL ...
     const heart = page.locator(".site-header__support");
     await heart.focus();
     await page.keyboard.press("Enter");
     await page.waitForURL(/\/support\/?(\?.*)?$/);
-    // ... with the internal reference intact ...
     expect(new URL(page.url()).search).toBe(TRACKED_SUPPORT_QUERY);
-    // ... and the configured checkout link arms with that reference: one
-    // of the two entry links provably goes to the configured target.
     await expect(page.locator("[data-support-checkout-link]")).toHaveAttribute(
       "href",
-      `${SYNTHETIC_STRIPE_PAYMENT_LINK}?client_reference_id=${TRACKED_SUPPORT_SOURCE}`,
+      `${EXPECTED_STRIPE_BASE}?client_reference_id=${TRACKED_SUPPORT_SOURCE}`,
     );
   });
 
@@ -6608,38 +6355,34 @@ test.describe("configured Stripe checkout", () => {
     ];
     for (const [label, url] of cases) {
       await page.goto(url);
-      // Invalid sources are omitted, not guessed or truncated: the link
-      // stays the bare configured base (the checkout itself remains
-      // offered — attribution is best effort).
       await expect(
         link,
         `${label}: the source must be omitted`,
-      ).toHaveAttribute("href", SYNTHETIC_STRIPE_PAYMENT_LINK);
+      ).toHaveAttribute("href", EXPECTED_STRIPE_BASE);
     }
 
-    // A later direct visit does not reuse the previous source: nothing is
-    // stored anywhere, so the plain route arms the bare base again.
     await page.goto("/support?client_reference_id=External_App-42");
     await expect(link).toHaveAttribute(
       "href",
-      `${SYNTHETIC_STRIPE_PAYMENT_LINK}?client_reference_id=External_App-42`,
+      `${EXPECTED_STRIPE_BASE}?client_reference_id=External_App-42`,
     );
     await page.goto("/support");
     await expect(
       link,
       "the previous source must not be reused",
-    ).toHaveAttribute("href", SYNTHETIC_STRIPE_PAYMENT_LINK);
+    ).toHaveAttribute("href", EXPECTED_STRIPE_BASE);
   });
 
-  test("keyboard activation opens the synthetic checkout URL (intercepted — no real Stripe traffic)", async ({
+  test("keyboard activation opens the checkout URL (intercepted — no real Stripe traffic)", async ({
     page,
   }) => {
-    // Intercept the synthetic Stripe origin before any navigation: the
-    // test asserts the real request URL and fulfills it locally, so no
-    // request ever reaches a real Stripe host.
     const requestedUrls: string[] = [];
     await page.route(
-      (url) => url.hostname === "buy.stripe.com",
+      (url) =>
+        url.hostname === "buy.stripe.com" ||
+        url.hostname === "stripe.com" ||
+        url.hostname.endsWith(".stripe.com") ||
+        url.hostname.endsWith(".stripeassets.com"),
       (route) => {
         requestedUrls.push(route.request().url());
         return route.fulfill({
@@ -6652,17 +6395,13 @@ test.describe("configured Stripe checkout", () => {
 
     await page.goto("/support?client_reference_id=External_App-42");
     const link = page.locator("[data-support-checkout-link]");
-    const expectedUrl = `${SYNTHETIC_STRIPE_PAYMENT_LINK}?client_reference_id=External_App-42`;
+    const expectedUrl = `${EXPECTED_STRIPE_BASE}?client_reference_id=External_App-42`;
     await expect(link).toHaveAttribute("href", expectedUrl);
 
-    // Real keyboard activation of the focused link: the browser starts a
-    // same-tab navigation to the armed URL.
     await link.focus();
     await page.keyboard.press("Enter");
     await page.waitForURL(/buy\.stripe\.com/);
 
-    // Exactly one request, to exactly the armed URL: nothing else (amount,
-    // method, return URL, extra parameters) went with it.
     expect(requestedUrls).toEqual([expectedUrl]);
   });
 
@@ -6674,8 +6413,6 @@ test.describe("configured Stripe checkout", () => {
       en.support.checkoutIntro,
     );
 
-    // Switch to Spanish through the switcher: the explanation and the CTA
-    // label follow the dictionary; the armed link keeps its href.
     await page.locator(".lang-switcher__btn").click();
     await page.locator('[data-lang="es"]').click();
     await expect(page.locator("html")).toHaveAttribute("lang", "es");
@@ -6685,13 +6422,12 @@ test.describe("configured Stripe checkout", () => {
     await expect(page.locator("[data-support-checkout-link]")).toHaveText(
       es.support.contribute,
     );
+    await expect(supportTip(page)).toHaveText(es.support.checkoutDescription);
     await expect(page.locator("[data-support-checkout-link]")).toHaveAttribute(
       "href",
-      `${SYNTHETIC_STRIPE_PAYMENT_LINK}?client_reference_id=External_App-42`,
+      `${EXPECTED_STRIPE_BASE}?client_reference_id=External_App-42`,
     );
 
-    // The choice persists on reload: Spanish copy and the armed link with
-    // the same source (the URL keeps its query across the reload).
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("lang", "es");
     await expect(page.locator(".support__checkout-intro")).toHaveText(
@@ -6699,7 +6435,7 @@ test.describe("configured Stripe checkout", () => {
     );
     await expect(page.locator("[data-support-checkout-link]")).toHaveAttribute(
       "href",
-      `${SYNTHETIC_STRIPE_PAYMENT_LINK}?client_reference_id=External_App-42`,
+      `${EXPECTED_STRIPE_BASE}?client_reference_id=External_App-42`,
     );
     await expect(page.locator("[data-support-checkout-fallback]")).toBeHidden();
   });
@@ -6709,8 +6445,6 @@ test.describe("configured Stripe checkout", () => {
   }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
-    // Even with a valid source in the URL the static HTML never carries a
-    // payment href: the wrapper stays hidden and the link has no href.
     await page.goto("/support?client_reference_id=External_App-42");
     await expect(page.locator("[data-support-checkout]")).toBeHidden();
     await expect(page.locator("[data-support-checkout-link]")).toHaveCount(1);
@@ -6719,7 +6453,6 @@ test.describe("configured Stripe checkout", () => {
     ).not.toHaveAttribute("href");
     await expect(page.locator("main a[href]")).toHaveCount(0);
     await expect(page.locator("form")).toHaveCount(0);
-    // The localized fallback is the visible, readable option.
     const fallback = page.locator("[data-support-checkout-fallback]");
     await expect(fallback).toBeVisible();
     await expect(fallback).toHaveText(en.support.checkoutUnavailable);
@@ -6752,12 +6485,9 @@ test.describe("configured Stripe checkout", () => {
   });
 });
 
-test("configured Stripe checkout: an invalid configured link fails closed to the preview", async ({
+test("configured Stripe checkout: an invalid configured link fails closed", async ({
   page,
 }) => {
-  // Opt-in with the exact invalid fixture (see the section comment): the
-  // build must fall back to the preview exactly like an unconfigured one —
-  // even with a valid source in the URL.
   test.skip(
     !isInvalidConfiguredBuild,
     "opt-in: build with STRIPE_SUPPORT_PAYMENT_LINK=" +
@@ -6767,14 +6497,18 @@ test("configured Stripe checkout: an invalid configured link fails closed to the
   await page.goto(
     "/support?client_reference_id=landing_celticbytes&amount=100000",
   );
+  // Warning alone: no checkout, no amount/method panel, no "enable
+  // JavaScript" fallback, and no href anywhere in main.
   await expect(page.locator("main .development-ribbon")).toHaveCount(1);
-  await expect(page.locator("main .support__notice")).toHaveCount(1);
-  await expect(page.locator("main a[href]")).toHaveCount(0);
-  await expect(page.locator("form")).toHaveCount(0);
-  await expect(page.locator("main button.support__cta[disabled]")).toHaveCount(
-    1,
+  await expect(page.locator("main .development-ribbon__text")).toHaveText(
+    en.support.warning,
   );
+  await expect(page.locator(".support__checkout-intro")).toHaveCount(0);
   await expect(page.locator("[data-support-checkout-link]")).toHaveCount(0);
+  await expect(page.locator("[data-support-checkout-fallback]")).toHaveCount(0);
+  await expect(page.locator("main a[href]")).toHaveCount(0);
+  await expect(page.locator("main input")).toHaveCount(0);
+  await expect(page.locator("form")).toHaveCount(0);
 });
 
 // ---------------------------------------------------------------------------

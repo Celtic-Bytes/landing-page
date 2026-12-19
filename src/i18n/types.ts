@@ -535,13 +535,15 @@ export interface Translations {
   };
   /**
    * Support page (/support): voluntary contributions shared by every
-   * celticbytes app and website, with two build-time modes. Default (no
-   * valid `STRIPE_SUPPORT_PAYMENT_LINK`): preview only — the construction
-   * ribbon (`warning`), the preview notice, the amount/method groups and
-   * the disabled CTA (`contribute`, `ctaStatus`) render; see the README.
-   * Configured: the preview is not rendered — `checkoutIntro` explains
-   * the hosted payment page, `contribute` labels the checkout link, and
-   * `checkoutUnavailable` is the no-JavaScript fallback. The copy never
+   * celticbytes app and website, via a hosted Stripe Payment Link. With no
+   * explicit `STRIPE_SUPPORT_PAYMENT_LINK` build-time override the shipped
+   * default link is used; a valid explicit override replaces it. An
+   * explicit malformed or empty override fails closed: the construction
+   * ribbon (`warning`) renders alone, with no checkout link, no amount or
+   * method choices and no "enable JavaScript" fallback. In the valid
+   * state, `checkoutIntro` explains the hosted payment page,
+   * `checkoutUnavailable` is the no-JavaScript fallback, and the branded
+   * CTA (`contribute`) is armed only by JavaScript. The copy never
    * promises payment methods, availability, timing or taxes.
    */
   support: {
@@ -552,65 +554,36 @@ export interface Translations {
     /** Voluntary/no-benefits statement under the introduction. */
     voluntary: string;
     /**
-     * Standalone construction warning (DevelopmentRibbon), rendered while
-     * contributions cannot be made yet: it must say the page is under
-     * construction and contributions cannot be made yet.
+     * Standalone construction warning (DevelopmentRibbon), rendered only
+     * when an explicit build-time override is malformed or empty: it must
+     * say the page is under construction and contributions cannot be made
+     * yet.
      */
     warning: string;
     /**
-     * Static notice rendered before the choices: payments are not enabled
-     * yet, so the amount and method choices are only a preview. It carries
-     * no placeholder copy and no money details.
-     */
-    previewNotice: string;
-    /** Legend (accessible group name) of the amount radio group. */
-    amountsTitle: string;
-    /** Label of the "other" amount radio, which reveals the custom input. */
-    otherAmount: string;
-    /** Visible label of the custom amount input. */
-    customAmountLabel: string;
-    /**
-     * Hint under the custom amount input: the minimum amount and the
-     * accepted decimal separators. The currency stays the invariant EUR.
-     */
-    customHint: string;
-    /**
-     * Error shown for an invalid custom amount (blank, nonnumeric,
-     * exponent notation, below the minimum or more than two fractional
-     * digits); linked to the input through aria-describedby and
-     * aria-invalid, and announced politely (aria-live on a mounted
-     * element, no status role) when it appears on blur.
-     */
-    customError: string;
-    /** Legend (accessible group name) of the payment-method radio group. */
-    methodsTitle: string;
-    /**
-     * Payment-method labels: card, PayPal and bank transfer. Preview names
-     * only — they name no processor brand and imply no confirmed
-     * availability.
-     */
-    methods: { card: string; paypal: string; transfer: string };
-    /**
-     * Contribution CTA label: the disabled button in preview mode, the
-     * visible text (and accessible name) of the checkout link when
-     * configured.
+     * Branded CTA label: the visible text leaf (and accessible name) of the
+     * checkout link when configured. The Spanish value is exactly
+     * "Dona con Stripe"; brand names stay invariant in every language.
      */
     contribute: string;
     /**
-     * Status near the CTA (preview mode only): nothing is charged and
-     * nothing navigates.
-     */
-    ctaStatus: string;
-    /**
-     * Configured mode only: the amount and the method are chosen on the
-     * provider's secure payment page. Names no processor brand.
+     * Valid mode only: the amount and the method are chosen on Stripe's
+     * secure hosted payment page, and payment details never reach this
+     * website.
      */
     checkoutIntro: string;
     /**
-     * Configured mode only: the no-JavaScript fallback shown until the
+     * Valid mode only: the no-JavaScript fallback shown until the
      * checkout link can be armed.
      */
     checkoutUnavailable: string;
+    /**
+     * Descriptive tooltip / accessible description of the checkout CTA:
+     * names Stripe as an alternative to PayPal and states that payment
+     * details are entered on Stripe's secure hosted page, not on this
+     * site. No endorsement, bank or legality claim.
+     */
+    checkoutDescription: string;
   };
   footer: {
     copyright: string;

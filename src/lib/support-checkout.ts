@@ -15,6 +15,32 @@
  */
 const SOURCE_PARAM = "client_reference_id";
 
+/**
+ * Out-of-the-box hosted payment link, used when the build sets no
+ * `STRIPE_SUPPORT_PAYMENT_LINK` override (an absent value, not an empty
+ * one). It is a public checkout URL, not a secret. An explicit override
+ * that is empty or malformed fails closed instead of falling back to this
+ * default; see `resolveSupportCheckoutBase`.
+ */
+export const DEFAULT_SUPPORT_PAYMENT_LINK =
+  "https://buy.stripe.com/cNi14g4Iq0CSeC3gHs1Nu00";
+
+/**
+ * Resolves the checkout base for a build: an absent override (`undefined`)
+ * uses {@link DEFAULT_SUPPORT_PAYMENT_LINK}; any explicit value, including
+ * an empty string, must itself pass `getSupportCheckoutBase` and otherwise
+ * fails closed to null. Exported for the page's frontmatter so the
+ * unset-vs-explicit distinction lives beside the validation it drives.
+ */
+export function resolveSupportCheckoutBase(
+  rawOverride: unknown,
+): string | null {
+  if (rawOverride === undefined) {
+    return getSupportCheckoutBase(DEFAULT_SUPPORT_PAYMENT_LINK);
+  }
+  return getSupportCheckoutBase(rawOverride);
+}
+
 /** Bare hosted payment-link shape: the fixed prefix, nothing else. */
 const PAYMENT_LINK_PREFIX = "https://buy.stripe.com/";
 
@@ -25,7 +51,7 @@ const PAYMENT_LINK_PREFIX = "https://buy.stripe.com/";
  * The raw string is checked directly — no URL parsing — so ports,
  * credentials, query/fragment delimiters, encodings and dot segments can
  * never slip through normalization. Fails closed: missing or malformed
- * returns null and the page keeps its preview UI.
+ * returns null and the page renders no checkout link.
  */
 export function getSupportCheckoutBase(rawValue: unknown): string | null {
   if (typeof rawValue !== "string") return null;

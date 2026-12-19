@@ -1,11 +1,14 @@
 ---
-// Reusable visual tooltip wrapper for an existing single control. The
-// control keeps its own markup, classes, accessible name and behavior;
-// the wrapper only adds a supplemental visual action label below it.
+// Reusable tooltip wrapper for an existing single control. The control
+// keeps its own markup, classes, accessible name and behavior; the
+// wrapper only adds a supplemental label below it. The default variant
+// is purely visual (`aria-hidden`); the descriptive variant exposes the
+// bubble as the control's accessible description.
 
 /** Dictionary keys a shared tooltip may label: extend together with
  *  src/i18n/types.ts when a new surface needs one. */
-export type TooltipKey = "nav.support" | "theme.change";
+export type TooltipKey =
+  "nav.support" | "theme.change" | "support.checkoutDescription";
 
 interface Props {
   /** Dotted dictionary key of the tooltip text (the bubble's `data-i18n` marker). */
@@ -16,27 +19,61 @@ interface Props {
    * of every other `data-i18n` element.
    */
   label: string;
+  /**
+   * Opt-in descriptive variant: when set, the bubble gets this `id` and
+   * `role="tooltip"` instead of `aria-hidden="true"`, and the caller sets
+   * `aria-describedby={descriptionId}` on the wrapped control so the text
+   * becomes its accessible description. Omit for the purely visual
+   * header variant.
+   */
+  descriptionId?: string;
+  /**
+   * Opt-in touch-flow variant: on hoverless devices the bubble leaves the
+   * absolute tooltip position and renders in normal flow directly below
+   * the control, so the description is readable without a hover or a tap.
+   * Desktop hover/focus behaviour is unchanged.
+   */
+  flowOnTouch?: boolean;
 }
 
-const { labelKey, label } = Astro.props;
+const { labelKey, label, descriptionId, flowOnTouch = false } = Astro.props;
 ---
 
 <!--
   Wrap around an existing single control (native button or link) that
-  already carries its own accessible name, and add a supplemental visual
-  label. The bubble repeats or paraphrases that name and stays
-  aria-hidden="true": it is visual decoration, never the accessible
+  already carries its own accessible name, and add a supplemental label.
+  In the default variant the bubble repeats or paraphrases that name and
+  stays aria-hidden="true": visual decoration only, never the accessible
   description — do not use this helper for controls without an
   independently named accessible name, and never with a native `title`.
+  Without JavaScript the default bubble stays hidden and the control
+  works unchanged.
 
-  The wrapper adds no focusable element and no layout weight; without
-  JavaScript the bubble stays hidden and the control works unchanged.
+  The descriptive variant (`descriptionId`) instead exposes the bubble as
+  `role="tooltip"` referenced by the control's `aria-describedby`. With
+  `flowOnTouch`, that same bubble renders in normal flow below the
+  control on hoverless devices (CSS only, so it is visible there without
+  hover or JavaScript).
 -->
-<div class="tooltip" data-tooltip>
+<div
+  class:list={["tooltip", flowOnTouch && "tooltip--flow-touch"]}
+  data-tooltip
+>
   <slot />
-  <span class="tooltip__bubble" aria-hidden="true" data-i18n={labelKey}>
-    {label}
-  </span>
+  {descriptionId ? (
+    <span
+      class="tooltip__bubble"
+      id={descriptionId}
+      role="tooltip"
+      data-i18n={labelKey}
+    >
+      {label}
+    </span>
+  ) : (
+    <span class="tooltip__bubble" aria-hidden="true" data-i18n={labelKey}>
+      {label}
+    </span>
+  )}
 </div>
 
 <style lang="scss">
@@ -94,6 +131,30 @@ const { labelKey, label } = Astro.props;
   .tooltip--open .tooltip__bubble {
     visibility: visible;
   }
+
+  // Touch-flow variant: on hoverless devices the bubble is in normal
+  // flow below the control and always visible — the same single bubble
+  // element, never a duplicate. The wrapper becomes a column so the
+  // bubble sits under the control instead of overlaying it. No script
+  // inline style applies here: the clamp below is skipped for this
+  // variant on hoverless devices and the bubble's `right` has no effect
+  // in static layout.
+  @media (hover: none) {
+    .tooltip--flow-touch {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .tooltip--flow-touch .tooltip__bubble {
+      position: static;
+      visibility: visible;
+      inline-size: 100%;
+      max-inline-size: calc(100vw - 2 * var(--gutter));
+      margin-top: 0.75rem;
+      text-align: center;
+    }
+  }
 </style>
 
 <script>
@@ -132,6 +193,18 @@ const { labelKey, label } = Astro.props;
    * still ends inside the viewport.
    */
   function clampBubble(state: TipState): void {
+    // Touch-flow variant on hoverless devices: the bubble is in static
+    // flow, so viewport clamping must never write an inline `right`
+    // into that layout.
+    if (
+      state.root.classList.contains("tooltip--flow-touch") &&
+      window.matchMedia("(hover: none)").matches
+    ) {
+      const flowBubble =
+        state.root.querySelector<HTMLElement>(".tooltip__bubble");
+      flowBubble?.style.removeProperty("right");
+      return;
+    }
     const bubble = state.root.querySelector<HTMLElement>(".tooltip__bubble");
     if (!bubble) return;
     bubble.style.removeProperty("right");

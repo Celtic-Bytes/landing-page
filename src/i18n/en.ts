@@ -515,28 +515,13 @@ export const en: Translations = {
       "Contributions are entirely voluntary and help us develop and maintain these projects. They unlock no features, rewards or perks of any kind: every app stays free for everyone, exactly as it is today.",
     warning:
       "This page is under construction — contributions cannot be made yet.",
-    previewNotice:
-      "Payments are not enabled yet: the amount and the method below are only a preview of how contributing will work.",
-    amountsTitle: "Choose an amount",
-    otherAmount: "Other amount",
-    customAmountLabel: "Your amount",
-    customHint:
-      "Minimum 2 EUR. You can use a comma or a point as the decimal separator.",
-    customError:
-      "Enter an amount of at least 2 EUR, with up to two decimal places.",
-    methodsTitle: "Payment method",
-    methods: {
-      card: "Card",
-      paypal: "PayPal",
-      transfer: "Bank transfer",
-    },
-    contribute: "Contribute",
-    ctaStatus:
-      "Preview only: choosing an amount or a method never charges anything and never opens a payment page.",
+    contribute: "Donate with Stripe",
     checkoutIntro:
       "Contributions are collected on a secure hosted payment page, where you choose the amount and the payment method. This website never sees or stores your payment details.",
     checkoutUnavailable:
       "Enable JavaScript and reload to open the secure payment page.",
+    checkoutDescription:
+      "Stripe is an alternative to PayPal. You will enter your payment details on Stripe's secure hosted payment page, not on this site.",
   },
   footer: {
     copyright: "© 2026 celticbytes. All rights reserved.",

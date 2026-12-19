@@ -1,66 +1,34 @@
 ---
 import Base from "../layouts/Base.astro";
 import DevelopmentRibbon from "../components/DevelopmentRibbon.astro";
-import { i18n, DEFAULT_LANGUAGE } from "../i18n";
-import { getSupportCheckoutBase } from "../lib/support-checkout";
-
-/**
- * Preset contribution amounts in EUR, in stable display order, plus the
- * suggested default (5, per the monetization note). "Other" is not an
- * amount: it reveals the local-only custom amount input. The radio values
- * are the integration seam a future payment provider must honor — the
- * presets carry their exact EUR value and the custom input carries the
- * free text — together with the method values below.
- */
-const AMOUNT_PRESETS = [2, 5, 10, 20, 50, 100] as const;
-const SUGGESTED_AMOUNT = 5;
-
-/**
- * Preview payment methods in stable display order. These are method names
- * only (PayPal as explicitly requested — never "PayPal Business" and never
- * a processor brand): nothing here activates a checkout, and no provider,
- * fee, date or wallet/Bizum availability is implied. The `value`s are the
- * stable integration seam: a future integration must honor the selected
- * method together with the exact amount.
- */
-const METHODS = [
-  { value: "card", label: i18n.support.methods.card },
-  { value: "paypal", label: i18n.support.methods.paypal },
-  { value: "transfer", label: i18n.support.methods.transfer },
-] as const;
-
-/**
- * Server-rendered preset labels use the initial DEFAULT_LANGUAGE currency
- * format (Intl.NumberFormat, EUR, no fractional digits, no grouping). The
- * page script re-renders them on language changes; the initial render must
- * not read the mutable runtime language (see Base.astro's title logic).
- */
-const amountFormatter = new Intl.NumberFormat(DEFAULT_LANGUAGE, {
-  style: "currency",
-  currency: "EUR",
-  useGrouping: false,
-  maximumFractionDigits: 0,
-});
-const formatAmount = (amount: number): string => amountFormatter.format(amount);
+import Tooltip from "../components/Tooltip.astro";
+import { i18n } from "../i18n";
+import { resolveSupportCheckoutBase } from "../lib/support-checkout";
 
 /**
  * The hosted payment-link URL is a build-time configuration read here only
  * (client bundles never see non-PUBLIC_ variables) and validated before
- * rendering. Missing or malformed values fail closed: the page keeps the
- * default preview UI. See the README for the activation steps.
+ * rendering. With no explicit override the shipped default link applies;
+ * an explicit empty or malformed override fails closed: the existing
+ * prose still renders, but the payment area shows only the construction
+ * ribbon — no checkout link, amount or method choices, or "enable
+ * JavaScript" fallback. See the README.
  */
-const configuredCheckoutLink: unknown = import.meta.env
-  .STRIPE_SUPPORT_PAYMENT_LINK;
-const checkoutBase: string | null = getSupportCheckoutBase(
-  configuredCheckoutLink,
+const checkoutBase: string | null = resolveSupportCheckoutBase(
+  import.meta.env.STRIPE_SUPPORT_PAYMENT_LINK,
 );
+
+/** Stable id linking the CTA's `aria-describedby` to the tooltip bubble. */
+const CHECKOUT_DESCRIPTION_ID = "support-checkout-description";
 ---
 
 <Base titleKey="support.title" descriptionKey="support">
   <section class="content-page support">
     <div class="container">
       {/* Standalone ribbon (same design as the Meovies page notice),
-          default build only: a configured build renders no ribbon. */}
+          rendered only for a failed explicit override: the page is under
+          construction and contributions cannot be made yet. A valid
+          build (default or explicit override) renders no ribbon. */}
       {checkoutBase === null && (
         <div class="support__ribbon">
           <DevelopmentRibbon
@@ -79,170 +47,54 @@ const checkoutBase: string | null = getSupportCheckoutBase(
       <p class="support__voluntary" data-i18n="support.voluntary">
         {i18n.support.voluntary}
       </p>
-      {/* Static notice before the choices, default build only: the amount
-          and method below are only a preview. */}
-      {checkoutBase === null && (
-        <p class="support__notice" data-i18n="support.previewNotice">
-          {i18n.support.previewNotice}
-        </p>
-      )}
 
-      {/* Default (or malformed) build: the compact contribution preview
-          panel. A configured build replaces it with the hosted checkout
-          link below. */}
-      {checkoutBase === null ? (
-        <div class="support__panel">
-          <fieldset class="support__group support__amounts-group">
-            <legend class="support__legend" data-i18n="support.amountsTitle">
-              {i18n.support.amountsTitle}
-            </legend>
-            <div class="support__amounts">
-              {AMOUNT_PRESETS.map((amount) => (
-                <label class="support__choice">
-                  <input
-                    class="support__amount-radio"
-                    type="radio"
-                    name="support-amount"
-                    value={String(amount)}
-                    checked={amount === SUGGESTED_AMOUNT}
-                  />
-                  {/* Currency-formatted text leaf: not a dictionary string,
-                    so it carries data-amount for the page script instead
-                    of a translation marker. */}
-                  <span class="support__amount" data-amount={amount}>
-                    {formatAmount(amount)}
-                  </span>
-                </label>
-              ))}
-              <label class="support__choice">
-                <input
-                  class="support__amount-radio support__amount-other"
-                  type="radio"
-                  name="support-amount"
-                  value="other"
-                />
-                <span data-i18n="support.otherAmount">
-                  {i18n.support.otherAmount}
-                </span>
-              </label>
-            </div>
-
-            {/* The custom amount, revealed by the "other" radio through a
-              CSS relational selector (:has), so native selection works
-              without JS and the hidden input is not a tab stop. The JS
-              below only adds local preview validation — nothing is
-              submitted, fetched or persisted across visits. */}
-            <div class="support__custom">
-              <label
-                class="support__custom-label"
-                for="support-custom-amount"
-                data-i18n="support.customAmountLabel"
-              >
-                {i18n.support.customAmountLabel}
-              </label>
-              <div class="support__custom-row">
-                <input
-                  id="support-custom-amount"
-                  class="support__custom-input"
-                  name="support-custom-amount"
-                  type="text"
-                  inputmode="decimal"
-                  autocomplete="off"
-                  aria-describedby="support-custom-hint support-custom-error"
-                />
-                {/* Invariant ISO currency code: visible currency context for
-                  the input, never translated. The hint repeats it for
-                  assistive tech through aria-describedby. */}
-                <span class="support__custom-currency">EUR</span>
-              </div>
-              <p
-                class="support__custom-hint"
-                id="support-custom-hint"
-                data-i18n="support.customHint"
-              >
-                {i18n.support.customHint}
-              </p>
-              {/* Error leaf: a polite atomic live region, filled by the page
-                script only while the value is invalid. It stays mounted
-                (no display:none) so the blur-time message can be
-                announced; empty it carries no margin and takes no space.
-                Deliberately no role="status": the construction ribbon
-                stays the only status region in main. */}
-              <p
-                class="support__custom-error"
-                id="support-custom-error"
-                aria-live="polite"
-                aria-atomic="true"
-              ></p>
-            </div>
-          </fieldset>
-
-          <fieldset class="support__group">
-            <legend class="support__legend" data-i18n="support.methodsTitle">
-              {i18n.support.methodsTitle}
-            </legend>
-            <div class="support__methods">
-              {METHODS.map((method) => (
-                <label class="support__choice">
-                  {/* No initial selection on purpose: the method stays a
-                    preview choice until a real integration exists. */}
-                  <input
-                    class="support__method-radio"
-                    type="radio"
-                    name="support-method"
-                    value={method.value}
-                  />
-                  <span data-i18n={`support.methods.${method.value}`}>
-                    {method.label}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-
-          <div class="support__actions">
-            {/* The single contribution CTA: a native disabled button — no
-              click handler, no link, skipped by the tab order — that
-              stays disabled even when both choices are valid. */}
-            <button
-              type="button"
-              class="support__cta"
-              disabled
-              data-i18n="support.contribute"
-            >
-              {i18n.support.contribute}
-            </button>
-            {/* Clear readable status near the CTA: the methods are a preview
-              only, nothing is charged and nothing navigates. */}
-            <p class="support__cta-status" data-i18n="support.ctaStatus">
-              {i18n.support.ctaStatus}
-            </p>
-          </div>
-        </div>
-      ) : (
+      {checkoutBase !== null && (
         <>
           <p class="support__checkout-intro" data-i18n="support.checkoutIntro">
             {i18n.support.checkoutIntro}
           </p>
           {/* The single checkout CTA: one same-tab native link to the
-              hosted payment page, reusing the shared .content-page__cta
-              wrapper and .content-page__button pill. The wrapper starts
-              hidden and the link has no href until the page script arms
-              it, so the static HTML never offers a checkout. */}
+              hosted payment page, wrapped in the descriptive Tooltip
+              variant. The wrapper starts hidden and the link has no
+              href until the page script arms it, so the static HTML
+              never offers a checkout. The link's accessible name comes
+              from its visible text leaf; the decorative Stripe wordmark
+              carries an empty alt, and the tooltip bubble is the link's
+              accessible description via aria-describedby. */}
           <div
             class="content-page__cta support__checkout-cta"
             hidden
             data-support-checkout
           >
-            <a
-              class="content-page__button support__checkout-link"
-              data-support-checkout-link
-              data-checkout-base={checkoutBase}
-              referrerpolicy="no-referrer"
-              data-i18n="support.contribute"
+            <Tooltip
+              labelKey="support.checkoutDescription"
+              label={i18n.support.checkoutDescription}
+              descriptionId={CHECKOUT_DESCRIPTION_ID}
+              flowOnTouch
             >
-              {i18n.support.contribute}
-            </a>
+              <a
+                class="support__donate-link"
+                data-support-checkout-link
+                data-checkout-base={checkoutBase}
+                referrerpolicy="no-referrer"
+                aria-describedby={CHECKOUT_DESCRIPTION_ID}
+              >
+                <img
+                  class="support__stripe-mark"
+                  src="/assets/stripe-wordmark-white.svg"
+                  alt=""
+                  width="360"
+                  height="151"
+                  loading="eager"
+                />
+                <span
+                  class="support__donate-text"
+                  data-i18n="support.contribute"
+                >
+                  {i18n.support.contribute}
+                </span>
+              </a>
+            </Tooltip>
           </div>
           {/* Visible until the page script arms the link: without
               JavaScript this localized notice is the only option. */}
@@ -260,18 +112,18 @@ const checkoutBase: string | null = getSupportCheckoutBase(
 </Base>
 
 <script>
-  import { I18N_CHANGE_EVENT, getCurrentLanguage, t } from "../i18n";
   import { parseSupportSource } from "../lib/support";
   import { getSupportCheckoutUrl } from "../lib/support-checkout";
 
   // ---------------------------------------------------------------------
-  // Configured checkout link (valid STRIPE_SUPPORT_PAYMENT_LINK build
-  // only; inert on the default build). The link starts without href
-  // inside a hidden wrapper, so the static HTML never offers a checkout.
-  // This script prepares the link automatically from the current URL's
-  // source — no referrer, cookie or storage is consulted, so a later
-  // direct visit stays unattributed — and only the visitor's explicit
-  // activation navigates; nothing prefetches or fetches.
+  // Checkout link (valid default or explicit override build only; the
+  // elements are absent on a failed explicit override). The link starts
+  // without href inside a hidden wrapper, so the static HTML never
+  // offers a checkout. This script prepares the link automatically from
+  // the current URL's source — no referrer, cookie or storage is
+  // consulted, so a later direct visit stays unattributed — and only
+  // the visitor's explicit activation navigates; nothing prefetches or
+  // fetches.
   // ---------------------------------------------------------------------
   const checkoutCta = document.querySelector<HTMLElement>(
     "[data-support-checkout]",
@@ -296,135 +148,13 @@ const checkoutBase: string | null = getSupportCheckoutBase(
       checkoutFallback.hidden = true;
     }
   }
-
-  // ---------------------------------------------------------------------
-  // Preset amount labels: Intl.NumberFormat in the current language.
-  // The server renders them with the initial DEFAULT_LANGUAGE format; this
-  // re-renders them whenever the language changes. The immediate first
-  // render also covers startup order: Base's init script may have applied
-  // a stored language before this listener registers (its event was
-  // already dispatched).
-  // ---------------------------------------------------------------------
-  const amountEls = Array.from(
-    document.querySelectorAll<HTMLElement>("[data-amount]"),
-  );
-
-  function renderAmounts(): void {
-    const formatter = new Intl.NumberFormat(getCurrentLanguage(), {
-      style: "currency",
-      currency: "EUR",
-      useGrouping: false,
-      maximumFractionDigits: 0,
-    });
-    for (const el of amountEls) {
-      el.textContent = formatter.format(Number(el.dataset.amount));
-    }
-  }
-
-  renderAmounts();
-  window.addEventListener(I18N_CHANGE_EVENT, renderAmounts);
-
-  // ---------------------------------------------------------------------
-  // Custom amount field: local-only preview validation. There is no form,
-  // no network call and no persistence across visits; the script only
-  // shows a localized hint-driven error while the value is invalid and
-  // clears it as soon as the value can be corrected.
-  // ---------------------------------------------------------------------
-  const customInput = document.querySelector<HTMLInputElement>(
-    "#support-custom-amount",
-  );
-  const customError = document.querySelector<HTMLParagraphElement>(
-    "#support-custom-error",
-  );
-  const otherRadio = document.querySelector<HTMLInputElement>(
-    ".support__amount-other",
-  );
-  if (customInput && customError && otherRadio) {
-    // The narrowed copies let the nested functions below use them without
-    // repeated null checks (TS does not preserve narrowing inside
-    // function declarations).
-    const input = customInput;
-    const errorEl = customError;
-    const other = otherRadio;
-
-    const MINIMUM_AMOUNT = 2;
-    // Digits only, with a comma or a point and at most two fractional
-    // digits: no grouping separators and no exponent notation. Blank,
-    // nonnumeric and exponent values never match.
-    const AMOUNT_PATTERN = /^\d+(?:[.,]\d{1,2})?$/;
-
-    function isCustomAmountValid(value: string): boolean {
-      const trimmed = value.trim();
-      if (trimmed === "" || !AMOUNT_PATTERN.test(trimmed)) return false;
-      const amount = Number(trimmed.replace(",", "."));
-      return Number.isFinite(amount) && amount >= MINIMUM_AMOUNT;
-    }
-
-    function showError(): void {
-      errorEl.textContent = t("support.customError");
-      input.setAttribute("aria-invalid", "true");
-    }
-
-    function clearError(): void {
-      errorEl.textContent = "";
-      input.removeAttribute("aria-invalid");
-    }
-
-    // Validate when the user leaves the field. The field never flashes an
-    // error the moment it is revealed: blur only fires after the user has
-    // focused it, and the guard keeps a stale error from reaching the
-    // hidden input when focus leaves while another preset is already
-    // selected.
-    input.addEventListener("blur", () => {
-      if (!other.checked) {
-        clearError();
-        return;
-      }
-      if (isCustomAmountValid(input.value)) clearError();
-      else showError();
-    });
-
-    // Correctable state: while the error is showing, re-evaluate on every
-    // keystroke so a corrected value clears it immediately. No validation
-    // runs before the first error exists.
-    input.addEventListener("input", () => {
-      if (
-        input.hasAttribute("aria-invalid") &&
-        isCustomAmountValid(input.value)
-      ) {
-        clearError();
-      }
-    });
-
-    // Leaving "other" clears any stale error: the hidden input must never
-    // keep an error for later, and re-revealing the field stays clean.
-    // The edit itself survives toggling away and back (display:none keeps
-    // the value) and across language switches (applyLanguage never touches
-    // input values).
-    for (const radio of document.querySelectorAll<HTMLInputElement>(
-      'input[name="support-amount"]',
-    )) {
-      radio.addEventListener("change", () => {
-        if (!other.checked) clearError();
-      });
-    }
-
-    // A visible error follows the language: applyLanguage sets the current
-    // language before dispatching the event, so t() already resolves the
-    // new message here. The field's value is never rewritten.
-    window.addEventListener(I18N_CHANGE_EVENT, () => {
-      if (input.hasAttribute("aria-invalid")) {
-        errorEl.textContent = t("support.customError");
-      }
-    });
-  }
 </script>
 
 <style lang="scss">
   // The section reuses the shared .content-page shell (padding, centered
   // title/lead); the scoped pieces below add the ribbon spacing, the
-  // voluntary statement, the preview notice, the contribution panel and
-  // the configured-checkout explanation/fallback.
+  // voluntary statement and the checkout explanation, branded CTA and
+  // no-JavaScript fallback.
 
   .support__ribbon {
     margin-bottom: 2.5rem;
@@ -436,22 +166,8 @@ const checkoutBase: string | null = getSupportCheckoutBase(
     text-align: center;
   }
 
-  // Static notice before the choices: same muted centered treatment as the
-  // lead paragraph, slightly smaller.
-  .support__notice {
-    max-width: 60ch;
-    margin: 0 auto 2.5rem;
-    color: var(--color-text-muted);
-    font-size: 0.9375rem;
-    line-height: 1.6;
-    text-align: center;
-  }
-
-  // Configured checkout mode (valid STRIPE_SUPPORT_PAYMENT_LINK build):
-  // the explanation paragraph and the no-JavaScript fallback. The CTA
-  // wrapper reuses the shared .content-page__cta/.content-page__button
-  // pair — the wrapper's only rule is centering, so it never overrides
-  // the hidden attribute the page script removes when the link is armed.
+  // The checkout explanation and the no-JavaScript fallback: muted
+  // centered treatment, slightly smaller than the lead.
   .support__checkout-intro {
     max-width: 60ch;
     margin: 0 auto 2.5rem;
@@ -478,226 +194,63 @@ const checkoutBase: string | null = getSupportCheckoutBase(
     }
   }
 
-  // The compact centered panel: one column on every viewport, shared
-  // surface/line tokens, generous but bounded width.
-  .support__panel {
-    display: grid;
-    gap: 2rem;
-    max-width: 46rem;
-    margin: 0 auto;
-    padding: clamp(1.25rem, 3vw, 2rem);
-    background-color: var(--color-surface);
-    border: 1px solid var(--color-line);
-    border-radius: 12px;
-  }
-
-  // Native radio groups: the fieldset carries no visual border of its own
-  // (the panel is the visual container); the legend reads as the group
-  // heading. min-width: 0 keeps the fieldset shrinkable inside the grid.
-  .support__group {
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-
-  .support__legend {
-    margin-bottom: 1rem;
-    padding: 0;
-    font-family: var(--font-display);
-    font-size: 1.25rem;
-    font-weight: 600;
-    line-height: 1.3;
-  }
-
-  // Preset amounts: three columns on roomy panels, two on narrow phones so
-  // the longest translations never overflow at 320 px.
-  .support__amounts {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.75rem;
-  }
-
-  // Payment methods: three columns on roomy panels, one column on narrow
-  // phones so "bank transfer"-style labels never overflow.
-  .support__methods {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.75rem;
-  }
-
-  @media (max-width: 600px) {
-    .support__amounts {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .support__methods {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-
-  // One choice (radio + label): a 44 px-tall row with the native radio
-  // kept visible and tinted with the accent. The checked state is never
-  // color-alone: the native dot changes shape/fill and the row gets an
-  // accent border. The focus ring moves to the whole row (the native ring
-  // on the small radio is suppressed only where :has is supported, so
-  // unsupported browsers keep the inherited outline).
-  .support__choice {
+  // The branded primary CTA: a native anchor styled as a pill button in
+  // the Stripe brand purple (role tokens, identical in both themes) with
+  // the white wordmark and the localized text leaf. The wrapper rule is
+  // only centering, so it never overrides the hidden attribute the page
+  // script removes when the link is armed. The wrapper also centers the
+  // Tooltip's flow-on-touch column, whose bubble then sits below the
+  // link in normal flow on hoverless devices.
+  .support__checkout-cta {
     display: flex;
+    flex-direction: column;
     align-items: center;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .support__donate-link {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
     gap: 0.625rem;
-    min-height: 44px;
-    padding: 0.625rem 0.75rem;
-    border: 1px solid var(--color-line);
-    border-radius: 10px;
-    font-size: 0.9375rem;
-    line-height: 1.4;
-    cursor: pointer;
-    accent-color: var(--color-accent);
-    transition:
-      border-color 0.15s ease,
-      background-color 0.15s ease;
+    max-width: 100%;
+    min-height: 48px;
+    padding: 0.625rem 1.25rem;
+    border-radius: 999px;
+    background-color: var(--color-stripe);
+    color: var(--color-on-stripe);
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.15s ease;
 
-    input {
-      flex: none;
-      width: 1.125rem;
-      height: 1.125rem;
-      margin: 0;
+    &:hover {
+      background-color: var(--color-stripe-hover);
     }
 
-    &:has(input:checked) {
-      border-color: var(--color-accent);
-      background-color: color-mix(
-        in srgb,
-        var(--color-accent) 14%,
-        transparent
-      );
-    }
-
-    &:has(input:focus-visible) {
-      outline: 2px solid var(--color-accent-ink);
+    // Clearly visible ring on the page background (the offset keeps it
+    // off the purple fill): the theme text ink keeps at least 4.5:1
+    // against the page background in both themes.
+    &:focus-visible {
+      outline: 3px solid var(--color-text);
       outline-offset: 3px;
     }
   }
 
-  @supports selector(:has(*)) {
-    .support__choice input:focus-visible {
-      outline: none;
-    }
-  }
-
-  // The custom amount block: hidden until the "other" radio is checked.
-  // The relational selector keeps native selection working without JS and
-  // keeps the hidden input out of the layout and the tab order.
-  .support__custom {
-    display: none;
-    margin-top: 1rem;
-  }
-
-  .support__amounts-group:has(.support__amount-other:checked) .support__custom {
+  // Intrinsic dimensions are reserved by the width/height attributes;
+  // the CSS cap keeps the mark from stretching the pill at any viewport.
+  .support__stripe-mark {
     display: block;
-  }
-
-  .support__custom-label {
-    display: block;
-    margin-bottom: 0.5rem;
-    font-weight: 600;
-  }
-
-  .support__custom-row {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    max-width: 16rem;
-  }
-
-  .support__custom-input {
-    flex: 1;
-    min-width: 0;
-    min-height: 44px;
-    padding: 0.5rem 0.75rem;
-    // The blank field's only boundary is its border (WCAG 1.4.11 needs
-    // 3:1 against the adjacent surface). The shared line token equals the
-    // panel surface in the dark theme (and nearly matches it in light), so
-    // the muted text token is used here instead: it stays >= 3:1 against
-    // the panel in both themes. The invalid state below keeps its own
-    // accent-ink border.
-    border: 1px solid var(--color-text-muted);
-    border-radius: 10px;
-    background-color: var(--color-bg);
-    color: var(--color-text);
-    font: inherit;
-
-    // Invalid state: a visible accent-ink border plus the error text below
-    // (the palette has no danger token and none is added for a preview
-    // field; the two signals together are never color-alone).
-    &[aria-invalid="true"] {
-      border-color: var(--color-accent-ink);
-    }
-  }
-
-  .support__custom-currency {
+    width: auto;
+    height: 1.25rem;
     flex: none;
-    color: var(--color-text-muted);
-    font-weight: 600;
   }
 
-  .support__custom-hint {
-    margin: 0.5rem 0 0;
-    color: var(--color-text-muted);
-    font-size: 0.875rem;
-    line-height: 1.5;
-  }
-
-  // The error leaf: a polite atomic live region (aria-live in the markup,
-  // deliberately no role="status" so the construction ribbon stays the
-  // only status in main). It stays mounted while "other" is selected so
-  // the announcement works; while empty it carries no margin and takes no
-  // space, and the page script fills it only while the value is invalid.
-  .support__custom-error {
-    margin: 0;
-    color: var(--color-accent-ink);
-    font-size: 0.875rem;
-    font-weight: 600;
-    line-height: 1.5;
-
-    &:not(:empty) {
-      margin: 0.5rem 0 0;
-    }
-  }
-
-  // The CTA area: one centered disabled pill with the preview status right
-  // below it. The disabled state keeps the pill shape with the page
-  // background and the shared line, and muted but readable text — visible
-  // in both themes (fill contrast on dark, border contrast on light).
-  .support__actions {
-    display: grid;
-    justify-items: center;
-    gap: 0.875rem;
-  }
-
-  .support__cta {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 44px;
-    padding: 0.625rem 1.5rem;
-    border: 1px solid var(--color-line);
-    border-radius: 999px;
-    background-color: var(--color-bg);
-    color: var(--color-text-muted);
-    font: inherit;
-    font-weight: 600;
-    text-align: center;
-    cursor: not-allowed;
-  }
-
-  .support__cta-status {
-    max-width: 46ch;
-    margin: 0;
-    color: var(--color-text-muted);
-    font-size: 0.875rem;
-    line-height: 1.5;
+  .support__donate-text {
+    overflow-wrap: break-word;
     text-align: center;
   }
 </style>
