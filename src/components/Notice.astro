@@ -1,8 +1,13 @@
 ---
 // A static, non-interactive informational notice: a lightly tinted panel
-// with a leading accent rule, an optional decorative icon and a short
-// title above the message. It carries no ARIA role and is not styled like
-// a button or a live alert: the content is simply read in place.
+// with a leading rule, an optional decorative icon and a short title above
+// the message. It carries no ARIA role and is not styled like a button or
+// a live alert: the content is simply read in place.
+//
+// The variant only recolors the rule, the icon and the panel tint; the
+// title and message keep the normal text color in every variant. The
+// default variant uses the accent color; the others use the
+// `--color-notice-*` role tokens in the global stylesheet.
 //
 // The title and message are text-only elements. When a translation key is
 // provided, `data-i18n` marks them so live language switching replaces the
@@ -16,12 +21,24 @@ interface Props {
   titleKey?: string;
   /** Translation key of the message (adds `data-i18n`). */
   messageKey?: string;
+  /**
+   * Color variant of the rule, icon and tint: `default` (accent),
+   * `info` (blue), `success` (green), `warning` (orange) or `danger`
+   * (red). Defaults to `default`.
+   */
+  variant?: "default" | "info" | "success" | "warning" | "danger";
 }
 
-const { title, message, titleKey, messageKey } = Astro.props;
+const {
+  title,
+  message,
+  titleKey,
+  messageKey,
+  variant = "default",
+} = Astro.props;
 ---
 
-<div class="notice">
+<div class:list={["notice", variant !== "default" && `notice--${variant}`]}>
   <p class="notice__title">
     <span class="notice__icon" aria-hidden="true">
       <slot name="icon" />
@@ -34,22 +51,49 @@ const { title, message, titleKey, messageKey } = Astro.props;
 </div>
 
 <style lang="scss">
-  // Side-rule panel: a 4 px accent rule on the leading edge and a light
-  // tint of the accent color as the surface. The radius stays small and
-  // the text plain, so the panel reads as an informational note rather
-  // than a control.
+  // Side-rule panel: a 4 px rule on the leading edge and a light tint of
+  // the variant color as the surface. The radius stays small and the text
+  // plain, so the panel reads as an informational note rather than a
+  // control. `--notice-color` (and `--notice-tint`) are the only inputs:
+  // the base rule is the accent color and each variant modifier below
+  // only swaps `--notice-color`.
   .notice {
+    --notice-color: var(--color-accent);
+    --notice-tint: 8%;
+
     min-width: 0;
     padding: 1rem 1.25rem;
-    border-left: 4px solid var(--color-accent);
+    border-left: 4px solid var(--notice-color);
     border-radius: 0 3px 3px 0;
-    background-color: color-mix(in srgb, var(--color-accent) 8%, transparent);
+    background-color: color-mix(
+      in srgb,
+      var(--notice-color) var(--notice-tint),
+      transparent
+    );
   }
 
   // On the light theme the tint needs a little more presence to stay
   // visible on white.
   :global(:root[data-theme="light"]) .notice {
-    background-color: color-mix(in srgb, var(--color-accent) 12%, transparent);
+    --notice-tint: 12%;
+  }
+
+  // Color variants: only the rule, icon and tint change; the text keeps
+  // the normal text color.
+  .notice--info {
+    --notice-color: var(--color-notice-info);
+  }
+
+  .notice--success {
+    --notice-color: var(--color-notice-success);
+  }
+
+  .notice--warning {
+    --notice-color: var(--color-notice-warning);
+  }
+
+  .notice--danger {
+    --notice-color: var(--color-notice-danger);
   }
 
   .notice__title {
@@ -66,7 +110,7 @@ const { title, message, titleKey, messageKey } = Astro.props;
   .notice__icon {
     display: inline-flex;
     flex: none;
-    color: var(--color-accent);
+    color: var(--notice-color);
   }
 
   // The icon comes from the consumer through the icon slot, so it carries

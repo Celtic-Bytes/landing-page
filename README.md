@@ -340,9 +340,13 @@ Keep the proxy rules in place across domain changes and redeployments:
   in both themes at the desktop and 320 px mobile viewports.
 - [src/components/Notice.astro](src/components/Notice.astro) renders a static,
   non-interactive informational notice: a lightly tinted panel with a leading
-  accent rule, an optional decorative icon slot and text-only title and
-  message. The Support page uses it for the single payment-data notice below
-  its checkout intro (valid builds only). The Ducktor page uses it for the two notices above its download
+  rule, an optional decorative icon slot and text-only title and message. Its
+  `variant` prop only recolors the rule, icon and tint (the text keeps the
+  normal text color): `default` (accent), `info` (blue), `success` (green),
+  `warning` (orange) and `danger` (red), from the `--color-notice-*` tokens
+  in [src/styles/global.scss](src/styles/global.scss). The Support page uses
+  it for the single payment-data notice below its checkout intro (valid
+  builds only) in the green `success` variant. The Ducktor page uses it for the two notices above its download
   section (translation models first, then the alpha note); the alpha notice
   reuses the shared `ducktor.status` note as its message. The OpenAI Use page
   uses it for the two notices on one row beneath its intro (description

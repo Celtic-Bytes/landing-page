@@ -36,6 +36,19 @@ $badge-free-light: #177245;
 $badge-oss-light: #2563a8;
 $badge-ads-light: #a35b12;
 $badge-dev-light: #6d28d9;
+// Notice variants (src/components/Notice.astro): the rule, icon and tint of
+// a notice. Same hues as the badge palette, kept as separate roles so the
+// notice colors can change without moving the badges. The light theme
+// overrides with the darker variants so the rule and icon keep contrast on
+// white.
+$notice-info: #6aa9ff;
+$notice-success: #57c98b;
+$notice-warning: #f0a04b;
+$notice-danger: #ff8a80;
+$notice-info-light: #2563a8;
+$notice-success-light: #177245;
+$notice-warning-light: #a35b12;
+$notice-danger-light: #ad241e;
 
 :root {
   // Dark theme (default — also what renders before JavaScript runs).
@@ -57,6 +70,12 @@ $badge-dev-light: #6d28d9;
   --color-badge-oss: #{$badge-oss};
   --color-badge-ads: #{$badge-ads};
   --color-badge-dev: #{$badge-dev};
+  // Notice variants: info (blue), success (green), warning (orange) and
+  // danger (red). The default notice variant uses --color-accent.
+  --color-notice-info: #{$notice-info};
+  --color-notice-success: #{$notice-success};
+  --color-notice-warning: #{$notice-warning};
+  --color-notice-danger: #{$notice-danger};
   // In-development status ribbon: same value in both themes (declared here
   // once; the light theme does not override it).
   --color-status-in-development: #{$status-in-development};
@@ -96,6 +115,11 @@ $badge-dev-light: #6d28d9;
   --color-badge-oss: #{$badge-oss-light};
   --color-badge-ads: #{$badge-ads-light};
   --color-badge-dev: #{$badge-dev-light};
+  // Darker notice variant colors so the rule and icon keep contrast on white.
+  --color-notice-info: #{$notice-info-light};
+  --color-notice-success: #{$notice-success-light};
+  --color-notice-warning: #{$notice-warning-light};
+  --color-notice-danger: #{$notice-danger-light};
   // --color-status-in-development is intentionally not overridden: the
   // status ribbon keeps the same yellow and dark ink in both themes.
   --shadow-panel: 0 10px 30px rgba(27, 30, 34, 0.12);

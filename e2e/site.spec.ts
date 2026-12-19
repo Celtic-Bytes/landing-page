@@ -5810,6 +5810,25 @@ test("support page: footer keyboard journey, checkout CTA and skip-link order", 
     en.support.notices.paymentData.text,
   );
   await expect(paymentNotice.locator(".notice__icon svg")).toHaveCount(1);
+  // The payment-data notice uses the green (success) variant: the
+  // modifier class, and the rule/icon painted with the dark-theme
+  // success green (#57c98b) while the text stays the normal ink.
+  await expect(paymentNotice).toHaveClass(/notice--success/);
+  const successPaint = await page.evaluate(() => {
+    const notice = document.querySelector<HTMLElement>(
+      ".support__notice .notice",
+    )!;
+    const icon = notice.querySelector<HTMLElement>(".notice__icon")!;
+    const text = notice.querySelector<HTMLElement>(".notice__text")!;
+    return {
+      borderLeftColor: getComputedStyle(notice).borderLeftColor,
+      iconColor: getComputedStyle(icon).color,
+      textColor: getComputedStyle(text).color,
+    };
+  });
+  expect(successPaint.borderLeftColor).toBe("rgb(87, 201, 139)");
+  expect(successPaint.iconColor).toBe("rgb(87, 201, 139)");
+  expect(successPaint.textColor).not.toBe(successPaint.iconColor);
   // All three prose paragraphs share the normal text color (not muted).
   const proseColors = await page.evaluate(() => {
     const colorOf = (selector: string) =>
@@ -6012,6 +6031,15 @@ test("support page: Spanish localization persists and holds at 320 px in both th
   await expectHeartPillGeometry(page);
   await page.locator(".theme-toggle__btn").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  // The success variant keeps its green in the light theme, with the
+  // darker success token (#177245) for contrast on white.
+  const lightIconColor = await page.evaluate(
+    () =>
+      getComputedStyle(
+        document.querySelector<HTMLElement>(".support__notice .notice__icon")!,
+      ).color,
+  );
+  expect(lightIconColor).toBe("rgb(23, 114, 69)");
   expect(
     await overflow(),
     "horizontal overflow on /support (light)",

@@ -55,10 +55,12 @@ const CHECKOUT_DESCRIPTION_ID = "support-checkout-description";
             {i18n.support.checkoutIntro}
           </p>
           {/* The payment-data statement as a shared `Notice` (same panel
-              as the product pages), below the checkout intro and above the
-              CTA. Valid mode only, like the intro it was split from. */}
+              as the product pages) in the green `success` variant, below
+              the checkout intro and above the CTA. Valid mode only, like
+              the intro it was split from. */}
           <div class="support__notice">
             <Notice
+              variant="success"
               title={i18n.support.notices.paymentData.title}
               message={i18n.support.notices.paymentData.text}
               titleKey="support.notices.paymentData.title"
