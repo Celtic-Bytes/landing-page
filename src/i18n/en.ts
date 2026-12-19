@@ -527,7 +527,7 @@ export const en: Translations = {
     checkoutUnavailable:
       "Enable JavaScript and reload to open the secure payment page.",
     checkoutDescription:
-      "Stripe is an alternative to PayPal. You will enter your payment details on Stripe's secure hosted payment page, not on this site.",
+      "Stripe is an alternative to PayPal. You will enter your payment details on Stripe's secure hosted payment page, not on this site. The payment link opens in a new tab.",
   },
   footer: {
     copyright: "© 2026 celticbytes. All rights reserved.",

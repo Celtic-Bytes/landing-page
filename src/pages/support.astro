@@ -81,14 +81,19 @@ const CHECKOUT_DESCRIPTION_ID = "support-checkout-description";
               </span>
             </Notice>
           </div>
-          {/* The single checkout CTA: one same-tab native link to the
+          {/* The single checkout CTA: one new-tab native link to the
               hosted payment page, wrapped in the descriptive Tooltip
               variant. The wrapper starts hidden and the link has no
               href until the page script arms it, so the static HTML
-              never offers a checkout. The link's accessible name comes
-              from its visible text leaf; the decorative Stripe wordmark
-              carries an empty alt, and the tooltip bubble is the link's
-              accessible description via aria-describedby. */}
+              never offers a checkout. target="_blank" with
+              rel="noopener noreferrer" keeps the donation in a separate
+              browsing context: attribution rides on the armed URL itself
+              (client_reference_id), never on the opener or the referrer,
+              so opening a new tab cannot break it. The link's accessible
+              name comes from its visible text leaf; the decorative
+              Stripe wordmark carries an empty alt, and the tooltip
+              bubble is the link's accessible description via
+              aria-describedby. */}
           <div
             class="content-page__cta support__checkout-cta"
             hidden
@@ -105,6 +110,8 @@ const CHECKOUT_DESCRIPTION_ID = "support-checkout-description";
                 data-support-checkout-link
                 data-checkout-base={checkoutBase}
                 referrerpolicy="no-referrer"
+                target="_blank"
+                rel="noopener noreferrer"
                 aria-describedby={CHECKOUT_DESCRIPTION_ID}
               >
                 <img
@@ -158,8 +165,8 @@ const CHECKOUT_DESCRIPTION_ID = "support-checkout-description";
   // offers a checkout. This script prepares the link automatically from
   // the current URL's source — no referrer, cookie or storage is
   // consulted, so a later direct visit stays unattributed — and only
-  // the visitor's explicit activation navigates; nothing prefetches or
-  // fetches.
+  // the visitor's explicit activation opens the hosted page (in a new
+  // tab); nothing prefetches or fetches.
   // ---------------------------------------------------------------------
   const checkoutCta = document.querySelector<HTMLElement>(
     "[data-support-checkout]",

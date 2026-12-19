@@ -5643,7 +5643,7 @@ for (const content of ["short", "empty", "long"]) {
 // Support page (/support): voluntary contributions via a hosted Stripe
 // Payment Link. With no explicit STRIPE_SUPPORT_PAYMENT_LINK override the
 // shipped default (production) link applies, so the default build already
-// offers the checkout: the checkoutIntro, the payment-data Notice, one branded same-tab CTA link
+// offers the checkout: the checkoutIntro, the payment-data Notice, one branded new-tab CTA link
 // (visible text plus a decorative white Stripe wordmark) whose descriptive
 // tooltip names Stripe as an alternative to PayPal, armed only by
 // JavaScript, and the no-JavaScript fallback. There is never an amount or
@@ -5852,7 +5852,7 @@ test("support page: footer keyboard journey, checkout CTA and skip-link order", 
   await expect(page.locator("main [role='radio']")).toHaveCount(0);
   await expect(page.locator("form")).toHaveCount(0);
 
-  // The single branded checkout CTA: one same-tab link armed with the
+  // The single branded checkout CTA: one new-tab link armed with the
   // tracked source, accessible name from its visible text leaf, the
   // decorative white wordmark, and the descriptive tooltip referenced
   // through aria-describedby.
@@ -5868,6 +5868,8 @@ test("support page: footer keyboard journey, checkout CTA and skip-link order", 
     en.support.checkoutDescription,
   );
   await expect(link).toHaveAttribute("referrerpolicy", "no-referrer");
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAttribute("rel", "noopener noreferrer");
   await expect(link).toHaveAttribute(
     "aria-describedby",
     "support-checkout-description",
@@ -6336,6 +6338,8 @@ test.describe("configured Stripe checkout", () => {
     ).toHaveCount(1);
     await expect(link).toHaveText(en.support.contribute);
     await expect(link).toHaveAttribute("referrerpolicy", "no-referrer");
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("rel", "noopener noreferrer");
     await expect(link.locator("img.support__stripe-mark")).toHaveCount(1);
     await expect(link.locator("img.support__stripe-mark")).toHaveAttribute(
       "alt",
@@ -6440,11 +6444,15 @@ test.describe("configured Stripe checkout", () => {
     ).toHaveAttribute("href", EXPECTED_STRIPE_BASE);
   });
 
-  test("keyboard activation opens the checkout URL (intercepted — no real Stripe traffic)", async ({
+  test("checkout activation opens a new tab (intercepted — no real Stripe traffic)", async ({
     page,
   }) => {
+    // Context-scoped interception: a target="_blank" link opens a popup,
+    // and a popup's first request is not seen by page.route, so every
+    // Stripe host is intercepted at the browsing-context level. No real
+    // Stripe traffic is ever sent.
     const requestedUrls: string[] = [];
-    await page.route(
+    await page.context().route(
       (url) =>
         url.hostname === "buy.stripe.com" ||
         url.hostname === "stripe.com" ||
@@ -6465,11 +6473,42 @@ test.describe("configured Stripe checkout", () => {
     const expectedUrl = `${EXPECTED_STRIPE_BASE}?client_reference_id=External_App-42`;
     await expect(link).toHaveAttribute("href", expectedUrl);
 
-    await link.focus();
-    await page.keyboard.press("Enter");
-    await page.waitForURL(/buy\.stripe\.com/);
-
-    expect(requestedUrls).toEqual([expectedUrl]);
+    // Both input modalities behave the same: a real activation opens the
+    // armed URL in a separate browsing context. The bounded popup wait
+    // also pins the behavior: without target="_blank" no popup appears
+    // and the originating tab navigates instead.
+    const originUrl = page.url();
+    const activations: Array<[string, () => Promise<void>]> = [
+      [
+        "keyboard Enter",
+        async () => {
+          await link.focus();
+          await page.keyboard.press("Enter");
+        },
+      ],
+      ["pointer click", () => link.click()],
+    ];
+    for (const [label, activate] of activations) {
+      requestedUrls.length = 0;
+      const [popup] = await Promise.all([
+        page.context().waitForEvent("page", { timeout: 3_000 }),
+        activate(),
+      ]);
+      await expect(popup).toHaveURL(expectedUrl, { timeout: 3_000 });
+      // Exactly one intercepted request: the final checkout URL with the
+      // valid mixed-case source forwarded verbatim.
+      expect(requestedUrls, `${label}: intercepted requests`).toEqual([
+        expectedUrl,
+      ]);
+      // The originating tab never leaves the armed /support URL.
+      expect(page.url(), `${label}: originating tab`).toBe(originUrl);
+      // rel="noopener" severs the popup's handle on the opener.
+      expect(
+        await popup.evaluate(() => window.opener === null),
+        `${label}: window.opener must be null`,
+      ).toBe(true);
+      await popup.close();
+    }
   });
 
   test("the configured copy is localized and persists across the reload", async ({

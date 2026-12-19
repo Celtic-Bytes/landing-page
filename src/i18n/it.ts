@@ -528,7 +528,7 @@ export const it: Translations = {
     checkoutUnavailable:
       "Attiva JavaScript e ricarica la pagina per aprire la pagina di pagamento sicura.",
     checkoutDescription:
-      "Stripe è un'alternativa a PayPal. Inserirai i tuoi dati di pagamento sulla pagina di pagamento sicura e ospitata di Stripe, non su questo sito.",
+      "Stripe è un'alternativa a PayPal. Inserirai i tuoi dati di pagamento sulla pagina di pagamento sicura e ospitata di Stripe, non su questo sito. Il link di pagamento si apre in una nuova scheda.",
   },
   footer: {
     copyright: "© 2026 celticbytes. Tutti i diritti riservati.",

@@ -202,14 +202,19 @@ Keep the proxy rules in place across domain changes and redeployments:
   payment-data notice, amount or method choices, or no-JavaScript fallback.
   In a valid build the payment area shows `support.checkoutIntro`, the
   `support.notices.paymentData` notice (the shared `Notice` panel, stating
-  payment details never reach this website) and one branded same-tab CTA
-  (Stripe-purple pill from the role tokens in
+  payment details never reach this website) and one branded new-tab CTA
+  (`target="_blank"` with `rel="noopener noreferrer"`, matching the
+  plugin/project links: a Stripe-purple pill from the role tokens in
   [src/styles/global.scss](src/styles/global.scss), the vendored official
   white wordmark at
   [public/assets/stripe-wordmark-white.svg](public/assets/stripe-wordmark-white.svg)
   as a decorative `alt=""` image beside a localized text leaf, and a
   descriptive tooltip stating payment details go to Stripe's secure hosted
-  page, not this site — no endorsement or legality claim). A decorative
+  page, not this site, and that the link opens in a new tab — no
+  endorsement or legality claim). The new tab cannot break attribution:
+  the source rides on the armed destination URL itself
+  (`client_reference_id`), never on the opener or the referrer. A
+  decorative
   [thank-you cat](public/assets/support-cat.svg) sits below the checkout
   controls and shares their visibility. The link is
   hidden and href-less until JS arms it from the current URL's source
@@ -474,7 +479,7 @@ when SMTP credentials are missing, and the authenticated delivery of every
 captured message) plus a scan proving the built output carries no synthetic
 contact data, the support page (keyboard journey from the footer and the header heart over
 the tracked internal href, the branded Stripe checkout CTA with its
-decorative wordmark, descriptive tooltip and accessible description, the
+decorative wordmark, descriptive tooltip, accessible description and new-tab opening, the
 Tab and hover tooltip behaviour with Escape dismissal, the hoverless
 touch flow, the 44 px target, Spanish persistence and the 320 px layout in
 both themes, the no-JavaScript fallback with no payment href and arbitrary
@@ -492,8 +497,9 @@ then run
 to exercise the override path (external source forwarded verbatim while
 every other query parameter is dropped, the 200-character limit, the
 internal landing entry arming the tracked reference, invalid/missing
-sources omitted without reusing a previous one, a real keyboard CTA
-navigation intercepted at every Stripe host, the localized copy with
+sources omitted without reusing a previous one, a real CTA activation
+(keyboard and pointer) opening the checkout in a new tab — intercepted at
+every Stripe host with the originating tab kept on /support — the localized copy with
 persistence, the no-JavaScript fallback with no payment href, and the
 320 px layout in both themes) plus the fail-closed check run against the
 exact invalid fixture `https://buy.stripe.com/test_synthetic?` (same
