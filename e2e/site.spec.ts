@@ -4617,7 +4617,7 @@ test("cb-skills page is reached from the home card and shows its content", async
       .filter({ hasText: "cb-app-screenshots" })
       .locator(".cb-skills__item-text"),
   ).toHaveText(
-    "Frame real screenshots locally and verify pixel by pixel that the interface stays intact.",
+    "Create screenshots of your product for your website, documentation and more.",
   );
 
   // Agents panel: the two verbatim agent ids in order and a representative
@@ -4781,7 +4781,7 @@ test("translates the cb-skills page into Spanish and keeps the invariant identif
       .filter({ hasText: "cb-app-screenshots" })
       .locator(".cb-skills__item-text"),
   ).toHaveText(
-    "Enmarca capturas reales en tu equipo y comprueba píxel a píxel que la interfaz se mantiene intacta.",
+    "Crea capturas de tu producto para poder usarlas en web, documentación, etc.",
   );
 
   // The three agents-lead paragraphs follow the switch too, keeping the

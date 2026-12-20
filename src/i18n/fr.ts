@@ -393,7 +393,7 @@ export const fr: Translations = {
       },
       {
         description:
-          "Encadre de vraies captures d’écran en local et vérifie pixel par pixel que l’interface reste intacte.",
+          "Crée des captures d’écran de ton produit pour ton site web, ta documentation, etc.",
       },
       {
         description:

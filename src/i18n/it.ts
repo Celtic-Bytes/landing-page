@@ -392,7 +392,7 @@ export const it: Translations = {
       },
       {
         description:
-          "Aggiunge una cornice agli screenshot reali in locale e verifica pixel per pixel che l’interfaccia resti intatta.",
+          "Crea screenshot del tuo prodotto per il tuo sito web, la documentazione e altro ancora.",
       },
       {
         description:

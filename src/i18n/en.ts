@@ -392,7 +392,7 @@ export const en: Translations = {
       },
       {
         description:
-          "Frame real screenshots locally and verify pixel by pixel that the interface stays intact.",
+          "Create screenshots of your product for your website, documentation and more.",
       },
       {
         description:

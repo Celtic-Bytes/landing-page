@@ -396,7 +396,7 @@ export const de: Translations = {
       },
       {
         description:
-          "Rahmt echte Screenshots lokal ein und prüft Pixel für Pixel, ob die Benutzeroberfläche unverändert bleibt.",
+          "Erstellt Screenshots deines Produkts für deine Website, deine Dokumentation und mehr.",
       },
       {
         description:

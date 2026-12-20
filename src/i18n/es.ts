@@ -392,7 +392,7 @@ export const es: Translations = {
       },
       {
         description:
-          "Enmarca capturas reales en tu equipo y comprueba píxel a píxel que la interfaz se mantiene intacta.",
+          "Crea capturas de tu producto para poder usarlas en web, documentación, etc.",
       },
       {
         description:
