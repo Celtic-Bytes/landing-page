@@ -120,8 +120,8 @@ export const productSections: ProductSection[] = [
         logoHeight: 300,
         screenshot: {
           src: "/assets/openai-use-sidepanel.png",
-          width: 372,
-          height: 149,
+          width: 1308,
+          height: 639,
         },
         badges: ["free", "openSource", "forDevelopers"],
       },

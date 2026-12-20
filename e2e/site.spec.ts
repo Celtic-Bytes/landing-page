@@ -3686,9 +3686,9 @@ test("openai-use page is reached from the home card and shows its content", asyn
   const shots = page.locator(".openai-use__screenshot img");
   await expect(shots).toHaveCount(3);
   const expected = [
-    { src: "/assets/openai-use-sidepanel.png", width: 372, height: 149 },
-    { src: "/assets/openai-use-condensed.png", width: 1408, height: 279 },
-    { src: "/assets/openai-use-usage-window.png", width: 754, height: 593 },
+    { src: "/assets/openai-use-sidepanel.png", width: 1308, height: 639 },
+    { src: "/assets/openai-use-condensed.png", width: 4374, height: 1029 },
+    { src: "/assets/openai-use-usage-window.png", width: 2454, height: 1971 },
   ];
   for (let i = 0; i < expected.length; i++) {
     await expect(shots.nth(i)).toHaveAttribute("src", expected[i].src);
@@ -3804,9 +3804,9 @@ test("openai-use page is reached from the home card and shows its content", asyn
     expect(side1!.top).toBeGreaterThanOrEqual(fig1!.bottom - 1);
     expect(side2!.top).toBeGreaterThanOrEqual(fig2!.bottom - 1);
   }
-  // The first image keeps its intrinsic 372x149 proportions in both
+  // The first image keeps its intrinsic 1308x639 proportions in both
   // cases.
-  expect(img0!.width / img0!.height).toBeCloseTo(372 / 149, 2);
+  expect(img0!.width / img0!.height).toBeCloseTo(1308 / 639, 2);
 
   // Features.
   for (let i = 0; i < dictionary.openaiUse.features.length; i++) {
