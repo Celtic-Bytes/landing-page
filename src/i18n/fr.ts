@@ -517,7 +517,7 @@ export const fr: Translations = {
       "Les contributions sont entièrement volontaires et nous aident à développer et à maintenir ces projets. Elles ne débloquent aucune fonctionnalité, aucune récompense ni aucun avantage : toutes les applications resteront gratuites pour tout le monde, exactement comme aujourd'hui.",
     warning:
       "Cette page est en construction : aucune contribution n'est encore possible.",
-    contribute: "Faire un don avec Stripe",
+    contribute: "Soutenir via",
     checkoutIntro:
       "Les contributions sont versées sur une page de paiement sécurisée et hébergée, où vous choisissez le montant et le moyen de paiement.",
     notices: {

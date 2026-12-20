@@ -89,10 +89,13 @@ const CHECKOUT_DESCRIPTION_ID = "support-checkout-description";
               rel="noopener noreferrer" keeps the donation in a separate
               browsing context: attribution rides on the armed URL itself
               (client_reference_id), never on the opener or the referrer,
-              so opening a new tab cannot break it. The link's accessible
-              name comes from its visible text leaf; the decorative
-              Stripe wordmark carries an empty alt, and the tooltip
-              bubble is the link's accessible description via
+              so opening a new tab cannot break it. The link leads with
+              the localized prefix text leaf (support.contribute, which
+              never contains the brand name) followed by the Stripe
+              wordmark, whose alt carries the sole brand word: together
+              they compute the link's full accessible name ("Support with
+              Stripe", "Apoya con Stripe", ...) without any aria-label.
+              The tooltip bubble is the link's accessible description via
               aria-describedby. */}
           <div
             class="content-page__cta support__checkout-cta"
@@ -114,20 +117,23 @@ const CHECKOUT_DESCRIPTION_ID = "support-checkout-description";
                 rel="noopener noreferrer"
                 aria-describedby={CHECKOUT_DESCRIPTION_ID}
               >
-                <img
-                  class="support__stripe-mark"
-                  src="/assets/stripe-wordmark-white.svg"
-                  alt=""
-                  width="360"
-                  height="151"
-                  loading="eager"
-                />
                 <span
                   class="support__donate-text"
                   data-i18n="support.contribute"
                 >
                   {i18n.support.contribute}
                 </span>
+                {/* The wordmark is the brand word, not decoration: its alt
+                    text completes the link's accessible name after the
+                    prefix text leaf above it. */}
+                <img
+                  class="support__stripe-mark"
+                  src="/assets/stripe-wordmark-white.svg"
+                  alt="Stripe"
+                  width="360"
+                  height="151"
+                  loading="eager"
+                />
               </a>
             </Tooltip>
             <img
@@ -195,9 +201,18 @@ const CHECKOUT_DESCRIPTION_ID = "support-checkout-description";
 
 <style lang="scss">
   // The section reuses the shared .content-page shell (padding, centered
-  // title/lead); the scoped pieces below add the ribbon spacing, the
-  // voluntary statement, the checkout explanation and payment-data notice,
-  // branded CTA and no-JavaScript fallback.
+  // title/lead); the scoped pieces below add the title reflow, the ribbon
+  // spacing, the voluntary statement, the checkout explanation and
+  // payment-data notice, branded CTA and no-JavaScript fallback.
+
+  // A single localized word in this page's title (e.g. the German
+  // "Unterstützung") can be wider than the narrowest viewport: `anywhere`
+  // lets its min-content shrink so the page shell's grid track follows the
+  // viewport instead of overflowing it. Scoped to this page only; words
+  // that fit render untouched.
+  .content-page__title {
+    overflow-wrap: anywhere;
+  }
 
   .support__ribbon {
     margin-bottom: 2.5rem;
@@ -253,12 +268,12 @@ const CHECKOUT_DESCRIPTION_ID = "support-checkout-description";
   }
 
   // The branded primary CTA: a native anchor styled as a pill button in
-  // the Stripe brand purple (role tokens, identical in both themes) with
-  // the white wordmark and the localized text leaf. The wrapper rule is
-  // only centering, so it never overrides the hidden attribute the page
-  // script removes when the link is armed. The wrapper also centers the
-  // Tooltip's flow-on-touch column, whose bubble then sits below the
-  // link in normal flow on hoverless devices.
+  // the Stripe brand purple (role tokens, identical in both themes), led
+  // by the localized text leaf and followed by the white wordmark. The
+  // wrapper rule is only centering, so it never overrides the hidden
+  // attribute the page script removes when the link is armed. The wrapper
+  // also centers the Tooltip's flow-on-touch column, whose bubble then
+  // sits below the link in normal flow on hoverless devices.
   .support__checkout-cta {
     display: flex;
     flex-direction: column;
@@ -281,7 +296,9 @@ const CHECKOUT_DESCRIPTION_ID = "support-checkout-description";
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 0.625rem;
+    // A single-space gap keeps the prefix text and the wordmark reading
+    // as one phrase ("Apoya con Stripe") without crowding them.
+    gap: 0.375rem;
     max-width: 100%;
     min-height: 48px;
     padding: 0.625rem 1.25rem;

@@ -515,7 +515,7 @@ export const en: Translations = {
       "Contributions are entirely voluntary and help us develop and maintain these projects. They unlock no features, rewards or perks of any kind: every app stays free for everyone, exactly as it is today.",
     warning:
       "This page is under construction — contributions cannot be made yet.",
-    contribute: "Donate with Stripe",
+    contribute: "Support with",
     checkoutIntro:
       "Contributions are collected on a secure hosted payment page, where you choose the amount and the payment method.",
     notices: {

@@ -562,9 +562,12 @@ export interface Translations {
      */
     warning: string;
     /**
-     * Branded CTA label: the visible text leaf (and accessible name) of the
-     * checkout link when configured. The Spanish value is exactly
-     * "Dona con Stripe"; brand names stay invariant in every language.
+     * Branded CTA prefix: the visible text leaf of the checkout link when
+     * configured, rendered ahead of the Stripe wordmark image. It names the
+     * intent only and must never contain the brand name — the word "Stripe"
+     * is contributed by the wordmark's alt text (invariant in every
+     * language), so the link's full accessible name is this prefix plus
+     * "Stripe". The Spanish value is exactly "Apoya con".
      */
     contribute: string;
     /**

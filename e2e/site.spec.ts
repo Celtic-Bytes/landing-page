@@ -5644,8 +5644,10 @@ for (const content of ["short", "empty", "long"]) {
 // Payment Link. With no explicit STRIPE_SUPPORT_PAYMENT_LINK override the
 // shipped default (production) link applies, so the default build already
 // offers the checkout: the checkoutIntro, the payment-data Notice, one branded new-tab CTA link
-// (visible text plus a decorative white Stripe wordmark) whose descriptive
-// tooltip names Stripe as an alternative to PayPal, armed only by
+// (a localized prefix text leaf followed by the white Stripe wordmark,
+// whose alt carries the brand word), a descriptive tooltip stating payment
+// details go to Stripe's secure hosted payment page, not this site, and
+// that the link opens in a new tab — armed only by
 // JavaScript, and the no-JavaScript fallback. There is never an amount or
 // method panel, radio or form, and arbitrary query input never reaches
 // the checkout. The header heart and footer link carry the tracked
@@ -5853,9 +5855,9 @@ test("support page: footer keyboard journey, checkout CTA and skip-link order", 
   await expect(page.locator("form")).toHaveCount(0);
 
   // The single branded checkout CTA: one new-tab link armed with the
-  // tracked source, accessible name from its visible text leaf, the
-  // decorative white wordmark, and the descriptive tooltip referenced
-  // through aria-describedby.
+  // tracked source, accessible name computed from its visible prefix
+  // text leaf plus the brand-word alt of the white wordmark that follows
+  // it, and the descriptive tooltip referenced through aria-describedby.
   const link = page.locator("[data-support-checkout-link]");
   await expect(link).toHaveCount(1);
   await expect(link).toHaveAttribute(
@@ -5863,7 +5865,7 @@ test("support page: footer keyboard journey, checkout CTA and skip-link order", 
     `${EXPECTED_STRIPE_BASE}?client_reference_id=${TRACKED_SUPPORT_SOURCE}`,
   );
   await expect(link).toHaveText(en.support.contribute);
-  await expect(link).toHaveAccessibleName(en.support.contribute);
+  await expect(link).toHaveAccessibleName(`${en.support.contribute} Stripe`);
   await expect(link).toHaveAccessibleDescription(
     en.support.checkoutDescription,
   );
@@ -5880,7 +5882,7 @@ test("support page: footer keyboard journey, checkout CTA and skip-link order", 
     "src",
     "/assets/stripe-wordmark-white.svg",
   );
-  await expect(mark).toHaveAttribute("alt", "");
+  await expect(mark).toHaveAttribute("alt", "Stripe");
   await expect(mark).toHaveAttribute("width", "360");
   await expect(mark).toHaveAttribute("height", "151");
   expect(
@@ -5990,7 +5992,10 @@ test("support page: Spanish localization persists and holds at 320 px in both th
   );
   const link = page.locator("[data-support-checkout-link]");
   await expect(link).toHaveText(es.support.contribute);
-  await expect(link).toHaveAccessibleName(es.support.contribute);
+  // Exact Spanish prefix, pinned as a literal so a dictionary edit cannot
+  // silently regress the required copy.
+  await expect(link.locator(".support__donate-text")).toHaveText("Apoya con");
+  await expect(link).toHaveAccessibleName(`${es.support.contribute} Stripe`);
   await expect(supportTip(page)).toHaveText(es.support.checkoutDescription);
   await expect(link).toHaveAttribute("href", EXPECTED_STRIPE_BASE);
   const heartEs = page.locator(".site-header").getByRole("link", {
@@ -6046,6 +6051,125 @@ test("support page: Spanish localization persists and holds at 320 px in both th
     await overflow(),
     "horizontal overflow on /support (light)",
   ).toBeLessThanOrEqual(0);
+});
+
+/**
+ * Focused localization and layout evidence for the checkout CTA in the
+ * language active on the page: the prefix text leaf comes first and the
+ * wordmark second — in the DOM and visually on one line — the visible
+ * copy never contains the brand name, the accessible name is the prefix
+ * plus the brand word from the wordmark alt, the tooltip stays the
+ * accessible description, and nothing clips or overflows horizontally.
+ * One page.evaluate per call; the caller only sets up language and
+ * viewport.
+ */
+async function expectSupportCtaLocalization(
+  page: Page,
+  code: Language,
+): Promise<void> {
+  const dictionary = translations[code];
+  const prefix = dictionary.support.contribute;
+  const link = page.locator("[data-support-checkout-link]");
+  const textLeaf = link.locator(".support__donate-text");
+  const mark = link.locator("img.support__stripe-mark");
+
+  // Across every locale the brand word lives in the wordmark's alt, never
+  // in the visible text.
+  expect(
+    prefix.toLowerCase(),
+    `${code}: the visible prefix must not contain the brand name`,
+  ).not.toContain("stripe");
+  await expect(textLeaf, `${code}: text leaf`).toHaveText(prefix);
+  await expect(link, `${code}: link text`).toHaveText(prefix);
+  // The full accessible name is the prefix plus the brand word, computed
+  // from content (the link carries no aria-label), and the tooltip stays
+  // the accessible description.
+  await expect(link, `${code}: accessible name`).toHaveAccessibleName(
+    `${prefix} Stripe`,
+  );
+  await expect(
+    link,
+    `${code}: accessible description`,
+  ).toHaveAccessibleDescription(dictionary.support.checkoutDescription);
+  // The wordmark stays loaded and sits after the text, both in the DOM
+  // and visually on one line; the CTA is never clipped.
+  await expect(mark, `${code}: wordmark alt`).toHaveAttribute("alt", "Stripe");
+  expect(
+    await mark.evaluate((img) => (img as HTMLImageElement).naturalWidth),
+    `${code}: stripe wordmark loaded`,
+  ).toBeGreaterThan(0);
+  const layout = await page.evaluate(() => {
+    const anchor = document.querySelector<HTMLElement>(
+      "[data-support-checkout-link]",
+    )!;
+    const text = anchor.querySelector<HTMLElement>(".support__donate-text")!;
+    const img = anchor.querySelector<HTMLElement>("img.support__stripe-mark")!;
+    const tb = text.getBoundingClientRect();
+    const ib = img.getBoundingClientRect();
+    const ab = anchor.getBoundingClientRect();
+    return {
+      domOrder: text.nextElementSibling === img,
+      sameLine:
+        Math.min(tb.bottom, ib.bottom) - Math.max(tb.top, ib.top) > 0 &&
+        ib.left >= tb.right - 1,
+      overflow:
+        Math.max(
+          document.documentElement.scrollWidth,
+          document.body.scrollWidth,
+        ) - document.documentElement.clientWidth,
+      insideViewport: ab.left >= 0 && ab.right <= window.innerWidth + 1,
+    };
+  });
+  expect(
+    layout.domOrder,
+    `${code}: the prefix text leaf comes first, the wordmark second`,
+  ).toBe(true);
+  expect(
+    layout.sameLine,
+    `${code}: prefix and wordmark share one visual line`,
+  ).toBe(true);
+  expect(
+    layout.overflow,
+    `${code}: no horizontal overflow on /support`,
+  ).toBeLessThanOrEqual(0);
+  expect(
+    layout.insideViewport,
+    `${code}: the checkout CTA stays inside the viewport`,
+  ).toBe(true);
+}
+
+test("support page: checkout CTA prefix and accessible name in every language, at the project viewports and at 320 px", async ({
+  page,
+}) => {
+  await page.goto("/support");
+  const link = page.locator("[data-support-checkout-link]");
+  await expect(link).toHaveCount(1);
+
+  const switchTo = async (code: Language): Promise<void> => {
+    if ((await page.locator("html").getAttribute("lang")) === code) return;
+    await page.locator(".lang-switcher__btn").click();
+    await page.locator(`[data-lang="${code}"]`).click();
+    await expect(page.locator("html")).toHaveAttribute("lang", code);
+  };
+
+  // One pass per registered language at the project viewport (the desktop
+  // and mobile projects both run this test), then a second pass at 320 px.
+  for (const { code } of supportedLanguages) {
+    await switchTo(code);
+    await expectSupportCtaLocalization(page, code);
+  }
+  await page.setViewportSize({ width: 320, height: 800 });
+  for (const { code } of supportedLanguages) {
+    await switchTo(code);
+    await expectSupportCtaLocalization(page, code);
+  }
+  // Pin German explicitly for the light-theme recheck below so it never
+  // depends on the iteration order above. The site starts in its dark
+  // default and one toggle covers light.
+  await switchTo("de");
+  await page.locator(".theme-toggle__btn").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expectSupportCtaLocalization(page, "de");
 });
 
 test("support page: checkout tooltip shows on hover, stays on the bubble and stays in the viewport", async ({
@@ -6334,7 +6458,10 @@ test.describe("configured Stripe checkout", () => {
       `${EXPECTED_STRIPE_BASE}?client_reference_id=External_App-42`,
     );
     await expect(
-      page.getByRole("link", { name: en.support.contribute, exact: true }),
+      page.getByRole("link", {
+        name: `${en.support.contribute} Stripe`,
+        exact: true,
+      }),
     ).toHaveCount(1);
     await expect(link).toHaveText(en.support.contribute);
     await expect(link).toHaveAttribute("referrerpolicy", "no-referrer");
@@ -6343,7 +6470,7 @@ test.describe("configured Stripe checkout", () => {
     await expect(link.locator("img.support__stripe-mark")).toHaveCount(1);
     await expect(link.locator("img.support__stripe-mark")).toHaveAttribute(
       "alt",
-      "",
+      "Stripe",
     );
     await expect(supportTip(page)).toHaveText(en.support.checkoutDescription);
     expect(
@@ -6531,6 +6658,9 @@ test.describe("configured Stripe checkout", () => {
     await expect(page.locator("[data-support-checkout-link]")).toHaveText(
       es.support.contribute,
     );
+    await expect(
+      page.locator("[data-support-checkout-link]"),
+    ).toHaveAccessibleName(`${es.support.contribute} Stripe`);
     await expect(supportTip(page)).toHaveText(es.support.checkoutDescription);
     await expect(page.locator("[data-support-checkout-link]")).toHaveAttribute(
       "href",
