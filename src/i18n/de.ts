@@ -518,7 +518,7 @@ export const de: Translations = {
     voluntary:
       "Beiträge sind völlig freiwillig und helfen uns bei der Entwicklung und Wartung dieser Projekte. Sie schalten keine Funktionen, keine Prämien und keine Vorteile frei: Alle Anwendungen bleiben für alle kostenlos, genau wie heute.",
     warning: "Diese Seite ist im Aufbau — derzeit sind keine Beiträge möglich.",
-    contribute: "Unterstützen über",
+    contribute: "Unterstütze uns",
     checkoutIntro:
       "Beiträge werden auf einer sicheren, gehosteten Zahlungsseite geleistet, auf der du den Betrag und die Zahlungsart wählst.",
     notices: {

@@ -5644,8 +5644,7 @@ for (const content of ["short", "empty", "long"]) {
 // Payment Link. With no explicit STRIPE_SUPPORT_PAYMENT_LINK override the
 // shipped default (production) link applies, so the default build already
 // offers the checkout: the checkoutIntro, the payment-data Notice, one branded new-tab CTA link
-// (a localized prefix text leaf followed by the white Stripe wordmark,
-// whose alt carries the brand word), a descriptive tooltip stating payment
+// (a text-only anchor showing the localized label `support.contribute`), a descriptive tooltip stating payment
 // details go to Stripe's secure hosted payment page, not this site, and
 // that the link opens in a new tab — armed only by
 // JavaScript, and the no-JavaScript fallback. There is never an amount or
@@ -5675,6 +5674,18 @@ const isInvalidConfiguredBuild =
 const EXPECTED_STRIPE_BASE = isSyntheticCheckoutBuild
   ? SYNTHETIC_STRIPE_PAYMENT_LINK
   : PRODUCTION_STRIPE_PAYMENT_LINK;
+
+/**
+ * The exact user-facing checkout CTA labels, pinned per locale so a
+ * dictionary edit cannot silently regress the expected wording.
+ */
+const PINNED_SUPPORT_CONTRIBUTE: Record<Language, string> = {
+  en: "Support us",
+  es: "Apóyanos",
+  fr: "Soutenez-nous",
+  it: "Sostienici",
+  de: "Unterstütze uns",
+};
 
 /** The support checkout description bubble (the descriptive tooltip). */
 function supportTip(page: Page) {
@@ -5854,10 +5865,9 @@ test("support page: footer keyboard journey, checkout CTA and skip-link order", 
   await expect(page.locator("main [role='radio']")).toHaveCount(0);
   await expect(page.locator("form")).toHaveCount(0);
 
-  // The single branded checkout CTA: one new-tab link armed with the
-  // tracked source, accessible name computed from its visible prefix
-  // text leaf plus the brand-word alt of the white wordmark that follows
-  // it, and the descriptive tooltip referenced through aria-describedby.
+  // The single branded checkout CTA: one new-tab text-only link armed
+  // with the tracked source, its accessible name equal to the visible
+  // label, and the descriptive tooltip referenced through aria-describedby.
   const link = page.locator("[data-support-checkout-link]");
   await expect(link).toHaveCount(1);
   await expect(link).toHaveAttribute(
@@ -5865,7 +5875,7 @@ test("support page: footer keyboard journey, checkout CTA and skip-link order", 
     `${EXPECTED_STRIPE_BASE}?client_reference_id=${TRACKED_SUPPORT_SOURCE}`,
   );
   await expect(link).toHaveText(en.support.contribute);
-  await expect(link).toHaveAccessibleName(`${en.support.contribute} Stripe`);
+  await expect(link).toHaveAccessibleName(en.support.contribute);
   await expect(link).toHaveAccessibleDescription(
     en.support.checkoutDescription,
   );
@@ -5876,19 +5886,8 @@ test("support page: footer keyboard journey, checkout CTA and skip-link order", 
     "aria-describedby",
     "support-checkout-description",
   );
-  const mark = link.locator("img.support__stripe-mark");
-  await expect(mark).toHaveCount(1);
-  await expect(mark).toHaveAttribute(
-    "src",
-    "/assets/stripe-wordmark-white.svg",
-  );
-  await expect(mark).toHaveAttribute("alt", "Stripe");
-  await expect(mark).toHaveAttribute("width", "360");
-  await expect(mark).toHaveAttribute("height", "151");
-  expect(
-    await mark.evaluate((img) => (img as HTMLImageElement).naturalWidth),
-    "stripe wordmark loaded",
-  ).toBeGreaterThan(0);
+  // Text-only anchor: no image inside the link.
+  await expect(link.locator("img")).toHaveCount(0);
   const tip = supportTip(page);
   await expect(tip).toHaveCount(1);
   await expect(tip).toHaveAttribute("id", "support-checkout-description");
@@ -5992,10 +5991,10 @@ test("support page: Spanish localization persists and holds at 320 px in both th
   );
   const link = page.locator("[data-support-checkout-link]");
   await expect(link).toHaveText(es.support.contribute);
-  // Exact Spanish prefix, pinned as a literal so a dictionary edit cannot
-  // silently regress the required copy.
-  await expect(link.locator(".support__donate-text")).toHaveText("Apoya con");
-  await expect(link).toHaveAccessibleName(`${es.support.contribute} Stripe`);
+  // Exact Spanish label and native accessible name, pinned as literals so
+  // a dictionary edit cannot silently regress the required copy.
+  await expect(link).toHaveText("Apóyanos");
+  await expect(link).toHaveAccessibleName("Apóyanos");
   await expect(supportTip(page)).toHaveText(es.support.checkoutDescription);
   await expect(link).toHaveAttribute("href", EXPECTED_STRIPE_BASE);
   const heartEs = page.locator(".site-header").getByRole("link", {
@@ -6055,63 +6054,47 @@ test("support page: Spanish localization persists and holds at 320 px in both th
 
 /**
  * Focused localization and layout evidence for the checkout CTA in the
- * language active on the page: the prefix text leaf comes first and the
- * wordmark second — in the DOM and visually on one line — the visible
- * copy never contains the brand name, the accessible name is the prefix
- * plus the brand word from the wordmark alt, the tooltip stays the
- * accessible description, and nothing clips or overflows horizontally.
- * One page.evaluate per call; the caller only sets up language and
- * viewport.
+ * language active on the page: the link is a text-only anchor whose
+ * visible label is pinned to the expected wording for every locale,
+ * the accessible name equals that label (the link carries no aria-label
+ * and holds no image), the tooltip stays the accessible description, and
+ * nothing clips or overflows horizontally. One page.evaluate per call;
+ * the caller only sets up language and viewport.
  */
 async function expectSupportCtaLocalization(
   page: Page,
   code: Language,
 ): Promise<void> {
   const dictionary = translations[code];
-  const prefix = dictionary.support.contribute;
+  const label = dictionary.support.contribute;
   const link = page.locator("[data-support-checkout-link]");
-  const textLeaf = link.locator(".support__donate-text");
-  const mark = link.locator("img.support__stripe-mark");
 
-  // Across every locale the brand word lives in the wordmark's alt, never
-  // in the visible text.
+  // The exact user-facing wording is pinned per locale so a dictionary
+  // edit cannot silently regress it.
   expect(
-    prefix.toLowerCase(),
-    `${code}: the visible prefix must not contain the brand name`,
-  ).not.toContain("stripe");
-  await expect(textLeaf, `${code}: text leaf`).toHaveText(prefix);
-  await expect(link, `${code}: link text`).toHaveText(prefix);
-  // The full accessible name is the prefix plus the brand word, computed
-  // from content (the link carries no aria-label), and the tooltip stays
-  // the accessible description.
-  await expect(link, `${code}: accessible name`).toHaveAccessibleName(
-    `${prefix} Stripe`,
-  );
+    label,
+    `${code}: the checkout CTA label must match the pinned copy`,
+  ).toBe(PINNED_SUPPORT_CONTRIBUTE[code]);
+  await expect(link, `${code}: link text`).toHaveText(label);
+  // Text-only anchor: no image inside the link.
+  await expect(
+    link.locator("img"),
+    `${code}: no image inside the link`,
+  ).toHaveCount(0);
+  // The whole accessible name is the visible label, computed from content
+  // (the link carries no aria-label), and the tooltip stays the
+  // accessible description.
+  await expect(link, `${code}: accessible name`).toHaveAccessibleName(label);
   await expect(
     link,
     `${code}: accessible description`,
   ).toHaveAccessibleDescription(dictionary.support.checkoutDescription);
-  // The wordmark stays loaded and sits after the text, both in the DOM
-  // and visually on one line; the CTA is never clipped.
-  await expect(mark, `${code}: wordmark alt`).toHaveAttribute("alt", "Stripe");
-  expect(
-    await mark.evaluate((img) => (img as HTMLImageElement).naturalWidth),
-    `${code}: stripe wordmark loaded`,
-  ).toBeGreaterThan(0);
   const layout = await page.evaluate(() => {
     const anchor = document.querySelector<HTMLElement>(
       "[data-support-checkout-link]",
     )!;
-    const text = anchor.querySelector<HTMLElement>(".support__donate-text")!;
-    const img = anchor.querySelector<HTMLElement>("img.support__stripe-mark")!;
-    const tb = text.getBoundingClientRect();
-    const ib = img.getBoundingClientRect();
     const ab = anchor.getBoundingClientRect();
     return {
-      domOrder: text.nextElementSibling === img,
-      sameLine:
-        Math.min(tb.bottom, ib.bottom) - Math.max(tb.top, ib.top) > 0 &&
-        ib.left >= tb.right - 1,
       overflow:
         Math.max(
           document.documentElement.scrollWidth,
@@ -6120,14 +6103,6 @@ async function expectSupportCtaLocalization(
       insideViewport: ab.left >= 0 && ab.right <= window.innerWidth + 1,
     };
   });
-  expect(
-    layout.domOrder,
-    `${code}: the prefix text leaf comes first, the wordmark second`,
-  ).toBe(true);
-  expect(
-    layout.sameLine,
-    `${code}: prefix and wordmark share one visual line`,
-  ).toBe(true);
   expect(
     layout.overflow,
     `${code}: no horizontal overflow on /support`,
@@ -6138,7 +6113,7 @@ async function expectSupportCtaLocalization(
   ).toBe(true);
 }
 
-test("support page: checkout CTA prefix and accessible name in every language, at the project viewports and at 320 px", async ({
+test("support page: checkout CTA label and accessible name in every language, at the project viewports and at 320 px", async ({
   page,
 }) => {
   await page.goto("/support");
@@ -6459,7 +6434,7 @@ test.describe("configured Stripe checkout", () => {
     );
     await expect(
       page.getByRole("link", {
-        name: `${en.support.contribute} Stripe`,
+        name: en.support.contribute,
         exact: true,
       }),
     ).toHaveCount(1);
@@ -6467,11 +6442,8 @@ test.describe("configured Stripe checkout", () => {
     await expect(link).toHaveAttribute("referrerpolicy", "no-referrer");
     await expect(link).toHaveAttribute("target", "_blank");
     await expect(link).toHaveAttribute("rel", "noopener noreferrer");
-    await expect(link.locator("img.support__stripe-mark")).toHaveCount(1);
-    await expect(link.locator("img.support__stripe-mark")).toHaveAttribute(
-      "alt",
-      "Stripe",
-    );
+    // Text-only anchor: no image inside the link.
+    await expect(link.locator("img")).toHaveCount(0);
     await expect(supportTip(page)).toHaveText(en.support.checkoutDescription);
     expect(
       (await link.boundingBox())!.height,
@@ -6660,7 +6632,7 @@ test.describe("configured Stripe checkout", () => {
     );
     await expect(
       page.locator("[data-support-checkout-link]"),
-    ).toHaveAccessibleName(`${es.support.contribute} Stripe`);
+    ).toHaveAccessibleName(es.support.contribute);
     await expect(supportTip(page)).toHaveText(es.support.checkoutDescription);
     await expect(page.locator("[data-support-checkout-link]")).toHaveAttribute(
       "href",

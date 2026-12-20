@@ -202,19 +202,16 @@ Keep the proxy rules in place across domain changes and redeployments:
   payment-data notice, amount or method choices, or no-JavaScript fallback.
   In a valid build the payment area shows `support.checkoutIntro`, the
   `support.notices.paymentData` notice (the shared `Notice` panel, stating
-  payment details never reach this website) and one branded new-tab CTA
-  (`target="_blank"` with `rel="noopener noreferrer"`, matching the
+  payment details never reach this website) and one branded new-tab CTA.
+  The CTA is a text-only checkout link showing only the localized label
+  `support.contribute` (e.g. "Support us", "Apóyanos"), opened with
+  `target="_blank"` and `rel="noopener noreferrer"` like the
   plugin/project links: a Stripe-purple pill from the role tokens in
-  [src/styles/global.scss](src/styles/global.scss), led by the localized
-  prefix text leaf `support.contribute` — which never contains the brand
-  name — and followed by the vendored official white wordmark at
-  [public/assets/stripe-wordmark-white.svg](public/assets/stripe-wordmark-white.svg)
-  whose `alt="Stripe"` carries the sole brand word. The link carries no
-  aria-label: its accessible name is computed from its content as the
-  prefix plus "Stripe" (e.g. "Support with Stripe", "Apoya con Stripe"),
-  and a descriptive tooltip states payment details go to Stripe's secure
-  hosted page, not this site, and that the link opens in a new tab — no
-  endorsement or legality claim). The new tab cannot break attribution:
+  [src/styles/global.scss](src/styles/global.scss). The link carries no
+  aria-label: its accessible name is its visible label. A descriptive
+  tooltip states payment details go to Stripe's secure hosted page, not
+  this site, and that the link opens in a new tab — no endorsement or
+  legality claim. The new tab cannot break attribution:
   the source rides on the armed destination URL itself
   (`client_reference_id`), never on the opener or the referrer. A
   decorative
@@ -481,12 +478,12 @@ throttle, the 503 on delivery failure, the 503 without any transport send
 when SMTP credentials are missing, and the authenticated delivery of every
 captured message) plus a scan proving the built output carries no synthetic
 contact data, the support page (keyboard journey from the footer and the header heart over
-the tracked internal href, the branded Stripe checkout CTA led by its
-localized prefix text with the wordmark carrying the brand alt (accessible
-name = prefix + "Stripe" in every language), descriptive tooltip,
+the tracked internal href, the branded Stripe checkout CTA as a text-only
+link showing the exact localized label pinned per language (accessible
+name = the label), descriptive tooltip,
 accessible description and new-tab opening, the
 Tab and hover tooltip behaviour with Escape dismissal, the hoverless
-touch flow, the 44 px target, the CTA prefix and accessible name iterated
+touch flow, the 44 px target, the CTA label and accessible name iterated
 over every language at the project viewports and at 320 px (German also
 rechecked in the light theme at 320 px), Spanish persistence and the
 320 px layout in both themes, the no-JavaScript fallback with no payment href and arbitrary

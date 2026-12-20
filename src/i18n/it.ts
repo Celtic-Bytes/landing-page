@@ -516,7 +516,7 @@ export const it: Translations = {
       "Le contribuzioni sono totalmente volontarie e ci aiutano a sviluppare e mantenere questi progetti. Non sbloccano funzioni, premi né alcun vantaggio: tutte le applicazioni resteranno gratuite per tutti, esattamente come oggi.",
     warning:
       "Questa pagina è in costruzione: al momento non è possibile contribuire.",
-    contribute: "Sostieni con",
+    contribute: "Sostienici",
     checkoutIntro:
       "Le contribuzioni vengono raccolte su una pagina di pagamento sicura e ospitata, dove scegli l'importo e il metodo di pagamento.",
     notices: {
