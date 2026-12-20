@@ -16,7 +16,7 @@ export const it: Translations = {
       ducktor:
         "Ducktor traduce testi e ne controlla l'ortografia con l'IA locale. È un'app gratuita e open source che funziona offline una volta scaricato un modello.",
       openaiUse:
-        "OpenAI Use è un plugin gratuito e open source per Opencode con un riepilogo d'uso di 30 giorni e tracciamento opzionale della quota ChatGPT.",
+        "OpenAI Use è un plugin gratuito e open source per Opencode con un riepilogo d'uso di 30 giorni e letture automatiche della quota ChatGPT.",
       systemResources:
         "System Resources è un plugin gratuito e open source per Opencode che mostra letture live di CPU, RAM, swap e GPU nel terminale.",
       cbSkills:
@@ -213,7 +213,7 @@ export const it: Translations = {
         name: "OpenAI Use",
         beforeOpencode: " è un plugin per ",
         afterOpencode:
-          " che mostra in tempo reale il consumo del tuo abbonamento OpenAI (ChatGPT).",
+          " che mostra il consumo del tuo abbonamento OpenAI (ChatGPT), aggiornato automaticamente.",
       },
       license: {
         lead: "Questo plugin è ",
@@ -260,8 +260,8 @@ export const it: Translations = {
         text: "L'utilizzo del tuo abbonamento ChatGPT e gli orari di reset compaiono nella barra laterale della sessione, o come una riga compatta sopra il compositor quando la barra laterale è nascosta.",
       },
       {
-        title: "Quota opzionale",
-        text: "La lettura della quota è disattivata per impostazione predefinita. Abilita l'opzione codexQuota e accedi con un account ChatGPT compatibile per vedere la tua quota rimanente; senza di essa, /openai-use mostra comunque il riepilogo d'uso registrato.",
+        title: "Quota automatica",
+        text: "La lettura della quota è automatica: con un accesso ChatGPT compatibile salvato da Opencode, la tua quota rimanente appare senza alcuna opzione da configurare. Se non viene trovato alcun accesso compatibile, il plugin spiega come effettuare l'accesso (/connect → OpenAI → Codex), e /openai-use mostra comunque il riepilogo d'uso registrato. Se un aggiornamento fallisce, l'ultima lettura resta visibile — segnalata come datata — per i primi due fallimenti transitori; al terzo appare un motivo specifico.",
       },
       {
         title: "Riepilogo d'uso di 30 giorni",
@@ -269,7 +269,7 @@ export const it: Translations = {
       },
       {
         title: "Privacy prima di tutto",
-        text: "Nessuna telemetria, nessun prompt inviato a qualsiasi modello, nessun file o database letto. Le statistiche di sessione del server vengono lette solo quando apri i dettagli, e il pannello della quota effettua una sola richiesta con il tuo accesso ChatGPT salvato.",
+        text: "Nessuna telemetria, nessun prompt inviato a qualsiasi modello, nessun file o database letto. Le statistiche di sessione del server vengono lette solo quando apri i dettagli, e il pannello della quota effettua una sola richiesta per aggiornamento con l'accesso ChatGPT salvato da Opencode.",
       },
     ],
     installTitle: "Installazione",

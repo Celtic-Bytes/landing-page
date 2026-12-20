@@ -16,7 +16,7 @@ export const es: Translations = {
       ducktor:
         "Ducktor traduce y corrige la ortografía con IA local. Gratuito y de código abierto; funciona offline tras descargar un modelo.",
       openaiUse:
-        "OpenAI Use es un plugin gratuito y de código abierto para Opencode con un resumen de uso de 30 días y seguimiento opcional de la cuota de ChatGPT.",
+        "OpenAI Use es un plugin gratuito y de código abierto para Opencode con un resumen de uso de 30 días y lecturas automáticas de la cuota de ChatGPT.",
       systemResources:
         "System Resources es un plugin gratuito y de código abierto para Opencode que muestra en tiempo real las lecturas de CPU, RAM, swap y GPU en la terminal.",
       cbSkills:
@@ -213,7 +213,7 @@ export const es: Translations = {
         name: "OpenAI Use",
         beforeOpencode: " es un plugin para ",
         afterOpencode:
-          " que muestra en tiempo real el consumo de tu suscripción de OpenAI (ChatGPT).",
+          " que muestra el consumo de tu suscripción de OpenAI (ChatGPT), actualizado automáticamente.",
       },
       license: {
         lead: "Este plugin es ",
@@ -260,8 +260,8 @@ export const es: Translations = {
         text: "El uso de tu suscripción de ChatGPT y las horas de reinicio aparecen en la barra lateral de la sesión, o como una línea compacta sobre el compositor cuando la barra lateral está oculta.",
       },
       {
-        title: "Cuota opcional",
-        text: "La lectura de la cuota está desactivada por defecto. Activa la opción codexQuota e inicia sesión con una cuenta de ChatGPT compatible para ver tu cuota restante; sin ella, /openai-use sigue mostrando el resumen de uso registrado.",
+        title: "Cuota automática",
+        text: "La lectura de la cuota es automática: con un inicio de sesión de ChatGPT compatible guardado por Opencode, tu cuota restante aparece sin ninguna opción que configurar. Si no se encuentra ninguno, el plugin explica los pasos para iniciar sesión (/connect → OpenAI → Codex), y /openai-use sigue mostrando el resumen de uso registrado. Cuando una actualización falla, la última lectura permanece visible — marcada como obsoleta — durante los dos primeros fallos transitorios; en el tercero aparece un motivo concreto.",
       },
       {
         title: "Resumen de uso de 30 días",
@@ -269,7 +269,7 @@ export const es: Translations = {
       },
       {
         title: "La privacidad primero",
-        text: "Sin telemetría, sin prompts enviados a ningún modelo y sin archivos ni bases de datos leídos. Las estadísticas de sesión del servidor solo se consultan al abrir los detalles, y el panel de cuota realiza una única petición con tu inicio de sesión de ChatGPT guardado.",
+        text: "Sin telemetría, sin prompts enviados a ningún modelo y sin archivos ni bases de datos leídos. Las estadísticas de sesión del servidor solo se consultan al abrir los detalles, y el panel de cuota realiza una única petición por actualización con el inicio de sesión de ChatGPT guardado por Opencode.",
       },
     ],
     installTitle: "Instalación",

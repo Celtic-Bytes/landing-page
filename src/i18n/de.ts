@@ -16,7 +16,7 @@ export const de: Translations = {
       ducktor:
         "Ducktor übersetzt Texte und prüft die Rechtschreibung mit lokaler KI. Das Programm ist kostenlos und quelloffen. Nach dem Modelldownload funktioniert es offline.",
       openaiUse:
-        "OpenAI Use ist ein kostenloses Open-Source-Plugin für Opencode mit 30-Tage-Nutzungszusammenfassung und optionaler Anzeige der ChatGPT-Quota.",
+        "OpenAI Use ist ein kostenloses Open-Source-Plugin für Opencode mit 30-Tage-Nutzungszusammenfassung und automatischem Auslesen der ChatGPT-Quota.",
       systemResources:
         "System Resources ist ein kostenloses Open-Source-Plugin für Opencode, das live CPU-, RAM-, Swap- und GPU-Werte im Terminal anzeigt.",
       cbSkills:
@@ -217,7 +217,7 @@ export const de: Translations = {
         name: "OpenAI Use",
         beforeOpencode: " ist ein Plugin für ",
         afterOpencode:
-          ", das den Verbrauch deines OpenAI-Abos (ChatGPT) in Echtzeit anzeigt.",
+          ", das den Verbrauch deines OpenAI-Abos (ChatGPT) automatisch aktuell hält.",
       },
       license: {
         lead: "Das Plugin ist ",
@@ -264,8 +264,8 @@ export const de: Translations = {
         text: "Die Nutzung deines ChatGPT-Abos und die Reset-Zeiten erscheinen in der Sitzungs-Seitenleiste oder als kompakte Zeile über dem Composer, wenn die Seitenleiste ausgeblendet ist.",
       },
       {
-        title: "Opt-in-Quota",
-        text: "Die Quota-Lesung ist standardmäßig deaktiviert. Aktiviere die Option codexQuota und melde dich mit einem kompatiblen ChatGPT-Account an, um deine verbleibende Quota zu sehen; ohne sie zeigt /openai-use weiterhin die erfasste Nutzungszusammenfassung.",
+        title: "Automatischer Quota-Abruf",
+        text: "Der Quota-Abruf läuft automatisch: Mit einem von Opencode gespeicherten kompatiblen ChatGPT-Login erscheint deine verbleibende Quota ohne jede Option zum Konfigurieren. Wird kein kompatibler Login gefunden, erklärt das Plugin die Anmelde-Schritte (/connect → OpenAI → Codex), und /openai-use zeigt weiterhin die erfasste Nutzungszusammenfassung. Fällt eine Aktualisierung aus, bleibt die letzte Lesung für die ersten beiden vorübergehenden Fehler sichtbar und deutlich als veraltet gekennzeichnet; beim dritten erscheint ein konkreter Grund.",
       },
       {
         title: "30-Tage-Nutzungszusammenfassung",
@@ -273,7 +273,7 @@ export const de: Translations = {
       },
       {
         title: "Privatsphäre zuerst",
-        text: "Keine Telemetrie, keine an ein Modell gesendeten Prompts und keine gelesenen Dateien oder Datenbanken. Die Sitzungsstatistiken des Servers werden nur abgerufen, wenn du die Details öffnest, und das Quota-Panel sendet eine einzige Anfrage mit deinem gespeicherten ChatGPT-Login.",
+        text: "Keine Telemetrie, keine an ein Modell gesendeten Prompts und keine gelesenen Dateien oder Datenbanken. Die Sitzungsstatistiken des Servers werden nur abgerufen, wenn du die Details öffnest, und das Quota-Panel sendet pro Aktualisierung genau eine Anfrage mit dem von Opencode gespeicherten ChatGPT-Login.",
       },
     ],
     installTitle: "Installieren",

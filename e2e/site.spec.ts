@@ -3824,7 +3824,7 @@ test("openai-use page is reached from the home card and shows its content", asyn
   // Install section: the recommended Git package command and the single
   // GitHub repository CTA (href only — no external browsing happens).
   await expect(page.locator(".openai-use__code code")).toHaveText(
-    "opencode plugin add 'github:Celtic-Bytes/gpt-use-plugin#v0.4.0'",
+    "opencode plugin add 'github:Celtic-Bytes/gpt-use-plugin#v0.5.0'",
   );
   const project = page.getByRole("link", {
     name: dictionary.pluginLinks.project,
@@ -3959,7 +3959,7 @@ for (const language of supportedLanguages) {
     // dictionary).
     if (language.code === "es") {
       await expect(description.locator("p").nth(0)).toHaveText(
-        "OpenAI Use es un plugin para Opencode que muestra en tiempo real el consumo de tu suscripción de OpenAI (ChatGPT).",
+        "OpenAI Use es un plugin para Opencode que muestra el consumo de tu suscripción de OpenAI (ChatGPT), actualizado automáticamente.",
       );
       await expect(description.locator("p").nth(1)).toHaveText(
         "Este plugin es gratuito y de código abierto.",
@@ -4200,7 +4200,7 @@ test("install commands wrap instead of scrolling at 320 px", async ({
       url: "/openai-use",
       selector: ".openai-use__code",
       texts: [
-        "opencode plugin add 'github:Celtic-Bytes/gpt-use-plugin#v0.4.0'",
+        "opencode plugin add 'github:Celtic-Bytes/gpt-use-plugin#v0.5.0'",
       ],
     },
     {

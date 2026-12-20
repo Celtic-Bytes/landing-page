@@ -16,7 +16,7 @@ export const en: Translations = {
       ducktor:
         "Ducktor is a free, open-source app that translates text and checks spelling with local AI. It works offline after you download a model.",
       openaiUse:
-        "OpenAI Use is a free, open-source Opencode plugin with a 30-day usage summary and optional ChatGPT quota tracking.",
+        "OpenAI Use is a free, open-source Opencode plugin with a 30-day usage summary and automatic ChatGPT quota reads.",
       systemResources:
         "System Resources is a free, open-source Opencode plugin showing live CPU, RAM, swap and GPU readings in the terminal.",
       cbSkills:
@@ -213,7 +213,7 @@ export const en: Translations = {
         name: "OpenAI Use",
         beforeOpencode: " is a plugin for ",
         afterOpencode:
-          " that shows your OpenAI (ChatGPT) subscription usage in real time.",
+          " that shows your OpenAI (ChatGPT) subscription usage, refreshed automatically.",
       },
       license: {
         lead: "This plugin is ",
@@ -260,8 +260,8 @@ export const en: Translations = {
         text: "ChatGPT subscription usage and reset times appear in the session sidebar, or as a compact line above the composer when the sidebar is hidden.",
       },
       {
-        title: "Opt-in quota",
-        text: "Quota reads are off by default. Enable the codexQuota option and sign in with a compatible ChatGPT login to see your remaining quota; without it, /openai-use still shows the recorded usage summary.",
+        title: "Automatic quota reads",
+        text: "Quota reads run automatically: with a compatible ChatGPT login stored by Opencode, your remaining quota appears with no option to set. If no compatible login is found, the plugin explains the sign-in steps (/connect → OpenAI → Codex), and /openai-use still shows the recorded usage summary. After a failed refresh, the last reading stays visible — marked as stale — through the first two transient failures; on the third, a specific reason takes over.",
       },
       {
         title: "30-day usage summary",
@@ -269,7 +269,7 @@ export const en: Translations = {
       },
       {
         title: "Privacy first",
-        text: "No telemetry, no prompts sent to any model, and no files or databases read. The server's session stats are only fetched when you open the details, and the quota panel makes a single request with your stored ChatGPT login.",
+        text: "No telemetry, no prompts sent to any model, and no files or databases read. The server's session stats are only fetched when you open the details, and the quota panel makes one request per refresh using the ChatGPT login stored by Opencode.",
       },
     ],
     installTitle: "Install",

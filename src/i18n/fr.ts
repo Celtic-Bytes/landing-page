@@ -16,7 +16,7 @@ export const fr: Translations = {
       ducktor:
         "Ducktor traduit et vérifie l'orthographe avec une IA locale. Gratuite et open source, l'application fonctionne hors ligne après le téléchargement d'un modèle.",
       openaiUse:
-        "OpenAI Use est un plugin Opencode gratuit et open source avec un résumé d'utilisation sur 30 jours et un suivi optionnel du quota ChatGPT.",
+        "OpenAI Use est un plugin Opencode gratuit et open source avec un résumé d'utilisation sur 30 jours et des lectures automatiques du quota ChatGPT.",
       systemResources:
         "System Resources est un plugin Opencode gratuit et open source qui affiche en temps réel les lectures CPU, RAM, swap et GPU dans le terminal.",
       cbSkills:
@@ -214,7 +214,7 @@ export const fr: Translations = {
         name: "OpenAI Use",
         beforeOpencode: " est un plugin pour ",
         afterOpencode:
-          " qui affiche en temps réel la consommation de votre abonnement OpenAI (ChatGPT).",
+          " qui affiche la consommation de votre abonnement OpenAI (ChatGPT), mise à jour automatiquement.",
       },
       license: {
         lead: "Ce plugin est ",
@@ -261,8 +261,8 @@ export const fr: Translations = {
         text: "L'utilisation de votre abonnement ChatGPT et les heures de réinitialisation s'affichent dans la barre latérale de la session, ou en ligne compacte au-dessus du composeur quand la barre latérale est masquée.",
       },
       {
-        title: "Quota facultatif",
-        text: "La lecture du quota est désactivée par défaut. Activez l'option codexQuota et connectez-vous avec un compte ChatGPT compatible pour voir votre quota restant ; sans cela, /openai-use affiche toujours le résumé d'utilisation enregistré.",
+        title: "Quota automatique",
+        text: "La lecture du quota est automatique : avec une connexion ChatGPT compatible enregistrée par Opencode, votre quota restant s'affiche sans aucune option à configurer. Si aucune connexion compatible n'est trouvée, le plugin explique les étapes de connexion (/connect → OpenAI → Codex), et /openai-use affiche toujours le résumé d'utilisation enregistré. Quand une actualisation échoue, la dernière lecture reste visible — marquée comme périmée — pendant les deux premiers échecs transitoires ; au troisième, un motif précis la remplace.",
       },
       {
         title: "Résumé d'utilisation sur 30 jours",
@@ -270,7 +270,7 @@ export const fr: Translations = {
       },
       {
         title: "La confidentialité d'abord",
-        text: "Aucune télémétrie, aucun prompt envoyé à un modèle et aucun fichier ou base de données lu. Les statistiques de session du serveur ne sont consultées que lorsque vous ouvrez les détails, et le panneau de quota n'effectue qu'une seule requête avec votre connexion ChatGPT stockée.",
+        text: "Aucune télémétrie, aucun prompt envoyé à un modèle et aucun fichier ou base de données lu. Les statistiques de session du serveur ne sont consultées que lorsque vous ouvrez les détails, et le panneau de quota n'effectue qu'une requête par actualisation avec la connexion ChatGPT enregistrée par Opencode.",
       },
     ],
     installTitle: "Installation",
