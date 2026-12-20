@@ -9,25 +9,26 @@ const repository = "Celtic-Bytes/cb-skills";
 const repositoryUrl = `https://github.com/${repository}`;
 const readmeUrl = `${repositoryUrl}/blob/main/README.md`;
 
-// The two CLI install commands from the upstream README. The commands are
+// CLI install commands for the package and a single skill. The commands are
 // verbatim identifiers: rendered as-is, never translated, never executed by
 // the site (this page documents them, it is not an installer).
 const installAllCommand = `npx skills add ${repository} --agent opencode --skill '*' --yes`;
-const installOneCommand = `npx skills add ${repository} --agent opencode --skill goal-loop --yes`;
+const installOneCommand = `npx skills add ${repository} --agent opencode --skill cb-goal-loop --yes`;
 
 // Skill ids, in the stable display order shared with i18n.cbSkills.skills
 // (index-marked dictionary keys, the same pattern as
 // systemResources.features). Ids are verbatim identifiers owned by this
 // page; only their descriptions are translated.
 const skillIds = [
-  "goal-loop",
-  "improve-seo",
-  "improve-a11y",
-  "improve-llamacpp-config",
-  "teach-me",
-  "pr-message",
-  "make-prototype",
-  "plan-handoff",
+  "cb-goal-loop",
+  "cb-improve-seo",
+  "cb-improve-a11y",
+  "cb-improve-llamacpp-config",
+  "cb-teach-me",
+  "cb-pr-message",
+  "cb-make-prototype",
+  "cb-app-screenshots",
+  "cb-plan-handoff",
 ] as const;
 
 // Agent ids, in the stable display order shared with i18n.cbSkills.agents.

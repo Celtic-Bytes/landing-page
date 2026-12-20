@@ -393,6 +393,10 @@ export const fr: Translations = {
       },
       {
         description:
+          "Encadre de vraies captures d’écran en local et vérifie pixel par pixel que l’interface reste intacte.",
+      },
+      {
+        description:
           "Utilise un modèle plus capable pour rédiger un plan Markdown étape par étape qu'un modèle moins capable peut exécuter.",
       },
     ],

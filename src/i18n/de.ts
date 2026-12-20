@@ -396,6 +396,10 @@ export const de: Translations = {
       },
       {
         description:
+          "Rahmt echte Screenshots lokal ein und prüft Pixel für Pixel, ob die Benutzeroberfläche unverändert bleibt.",
+      },
+      {
+        description:
           "Nutzt ein fähigeres Modell, um einen Schritt-für-Schritt-Plan als Markdown zu schreiben, den ein weniger fähiges Modell ausführen kann.",
       },
     ],

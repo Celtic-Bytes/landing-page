@@ -4215,7 +4215,7 @@ test("install commands wrap instead of scrolling at 320 px", async ({
       selector: ".cb-skills__code",
       texts: [
         "npx skills add Celtic-Bytes/cb-skills --agent opencode --skill '*' --yes",
-        "npx skills add Celtic-Bytes/cb-skills --agent opencode --skill goal-loop --yes",
+        "npx skills add Celtic-Bytes/cb-skills --agent opencode --skill cb-goal-loop --yes",
       ],
     },
   ];
@@ -4500,7 +4500,7 @@ test("reaches the System Resources page from the home card and shows its content
 
 // ---------------------------------------------------------------------------
 // The cb-skills product page (displayed brand CB_SKILLS_BRAND): reached from
-// the home carousel card with the keyboard. The eight skill ids, the two
+// the home carousel card with the keyboard. The nine skill ids, the two
 // agent ids and the install content are invariant: the tests hardcode the
 // commands and the README URL below, independently of the production
 // constants the page derives from its repository slug. Only the surrounding
@@ -4515,7 +4515,7 @@ test("reaches the System Resources page from the home card and shows its content
 const CB_SKILLS_INSTALL_ALL =
   "npx skills add Celtic-Bytes/cb-skills --agent opencode --skill '*' --yes";
 const CB_SKILLS_INSTALL_ONE =
-  "npx skills add Celtic-Bytes/cb-skills --agent opencode --skill goal-loop --yes";
+  "npx skills add Celtic-Bytes/cb-skills --agent opencode --skill cb-goal-loop --yes";
 const CB_SKILLS_README_URL =
   "https://github.com/Celtic-Bytes/cb-skills/blob/main/README.md";
 
@@ -4573,7 +4573,7 @@ test("cb-skills page is reached from the home card and shows its content", async
     ].join(""),
   );
 
-  // Skills panel: the eight verbatim ids in the stable display order and a
+  // Skills panel: the nine verbatim ids in the stable display order and a
   // representative translated description.
   const panels = page.locator(".cb-skills__panel");
   const skillsPanel = panels.nth(0);
@@ -4581,14 +4581,15 @@ test("cb-skills page is reached from the home card and shows its content", async
     dictionary.cbSkills.skillsTitle,
   );
   await expect(skillsPanel.locator(".cb-skills__item-title code")).toHaveText([
-    "goal-loop",
-    "improve-seo",
-    "improve-a11y",
-    "improve-llamacpp-config",
-    "teach-me",
-    "pr-message",
-    "make-prototype",
-    "plan-handoff",
+    "cb-goal-loop",
+    "cb-improve-seo",
+    "cb-improve-a11y",
+    "cb-improve-llamacpp-config",
+    "cb-teach-me",
+    "cb-pr-message",
+    "cb-make-prototype",
+    "cb-app-screenshots",
+    "cb-plan-handoff",
   ]);
   await expect(skillsPanel.locator(".cb-skills__item-text").first()).toHaveText(
     dictionary.cbSkills.skills[0].description,
@@ -4600,7 +4601,7 @@ test("cb-skills page is reached from the home card and shows its content", async
   const llamacppCard = skillsPanel.locator(".cb-skills__item").filter({
     has: page.getByRole("heading", {
       level: 3,
-      name: "improve-llamacpp-config",
+      name: "cb-improve-llamacpp-config",
       exact: true,
     }),
   });
@@ -4610,6 +4611,14 @@ test("cb-skills page is reached from the home card and shows its content", async
     "Automatically benchmark different llama.cpp configurations and recommend the best one for your model and your computer.",
   );
   await expect(llamacppText).toBeVisible();
+  await expect(
+    skillsPanel
+      .locator(".cb-skills__item")
+      .filter({ hasText: "cb-app-screenshots" })
+      .locator(".cb-skills__item-text"),
+  ).toHaveText(
+    "Frame real screenshots locally and verify pixel by pixel that the interface stays intact.",
+  );
 
   // Agents panel: the two verbatim agent ids in order and a representative
   // translated description.
@@ -4759,12 +4768,20 @@ test("translates the cb-skills page into Spanish and keeps the invariant identif
     .filter({
       has: page.getByRole("heading", {
         level: 3,
-        name: "improve-llamacpp-config",
+        name: "cb-improve-llamacpp-config",
         exact: true,
       }),
     });
   await expect(llamacppCardEs.locator(".cb-skills__item-text")).toHaveText(
     llamacppDescriptionEs,
+  );
+  await expect(
+    page
+      .locator(".cb-skills__item")
+      .filter({ hasText: "cb-app-screenshots" })
+      .locator(".cb-skills__item-text"),
+  ).toHaveText(
+    "Enmarca capturas reales en tu equipo y comprueba píxel a píxel que la interfaz se mantiene intacta.",
   );
 
   // The three agents-lead paragraphs follow the switch too, keeping the

@@ -392,6 +392,10 @@ export const it: Translations = {
       },
       {
         description:
+          "Aggiunge una cornice agli screenshot reali in locale e verifica pixel per pixel che l’interfaccia resti intatta.",
+      },
+      {
+        description:
           "Usa un modello più capace per scrivere un piano passo passo in Markdown che un modello meno capace può eseguire.",
       },
     ],

@@ -392,6 +392,10 @@ export const en: Translations = {
       },
       {
         description:
+          "Frame real screenshots locally and verify pixel by pixel that the interface stays intact.",
+      },
+      {
+        description:
           "Use a more capable model to write a step-by-step Markdown plan that a less capable model can execute.",
       },
     ],

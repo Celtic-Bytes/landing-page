@@ -291,7 +291,8 @@ Keep the proxy rules in place across domain changes and redeployments:
   label (`cbSkills.readmeLabel`) instead of the shared project label.
   Each skill appears as a card pairing its invariant id with a one-line
   description translated in every language; the list includes
-  `improve-llamacpp-config`, which benchmarks candidate llama.cpp
+  `cb-app-screenshots`, which frames real captures locally and checks the
+  interface pixel by pixel, and `cb-improve-llamacpp-config`, which benchmarks candidate llama.cpp
   configurations and recommends the best tested one, applying a live change
   only with explicit approval.
 - [src/layouts/Base.astro](src/layouts/Base.astro) provides page metadata, fonts,
