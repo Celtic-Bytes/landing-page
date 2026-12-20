@@ -571,7 +571,10 @@ export interface Translations {
     contribute: string;
     /**
      * Valid mode only: the amount and the method are chosen on Stripe's
-     * secure hosted payment page.
+     * secure hosted payment page. The paragraph also ends with the
+     * new-tab warning for the payment link, and the visible paragraph
+     * is the CTA's accessible description (the link references its id
+     * through `aria-describedby`); the CTA carries no tooltip.
      */
     checkoutIntro: string;
     /**
@@ -589,13 +592,6 @@ export interface Translations {
      * checkout link can be armed.
      */
     checkoutUnavailable: string;
-    /**
-     * Descriptive tooltip / accessible description of the checkout CTA:
-     * names Stripe as an alternative to PayPal and states that payment
-     * details are entered on Stripe's secure hosted page, not on this
-     * site. No endorsement, bank or legality claim.
-     */
-    checkoutDescription: string;
   };
   footer: {
     copyright: string;

@@ -200,20 +200,22 @@ Keep the proxy rules in place across domain changes and redeployments:
   (title, introduction, voluntary statement) still renders, but the payment
   area shows only the construction ribbon — no CTA, checkout intro,
   payment-data notice, amount or method choices, or no-JavaScript fallback.
-  In a valid build the payment area shows `support.checkoutIntro`, the
+  In a valid build the payment area shows `support.checkoutIntro` (ending
+  with the sentence that the payment link opens in a new tab), the
   `support.notices.paymentData` notice (the shared `Notice` panel, stating
   that the visitor proceeds to a secure hosted payment page and that this
   website does not receive or store payment information) and one branded
   new-tab CTA.
   The CTA is a text-only checkout link showing only the localized label
-  `support.contribute` (e.g. "Support us", "Apóyanos"), opened with
+  `support.contribute` (e.g. "Click here to support us", "Clic aquí para
+  apoyarnos"), opened with
   `target="_blank"` and `rel="noopener noreferrer"` like the
   plugin/project links: a Stripe-purple pill from the role tokens in
   [src/styles/global.scss](src/styles/global.scss). The link carries no
-  aria-label: its accessible name is its visible label. A descriptive
-  tooltip states payment details go to Stripe's secure hosted page, not
-  this site, and that the link opens in a new tab — no endorsement or
-  legality claim. The new tab cannot break attribution:
+  aria-label: its accessible name is its visible label, and its
+  accessible description is the visible checkout intro paragraph (its id
+  is referenced through `aria-describedby`) — the CTA carries no tooltip.
+  The new tab cannot break attribution:
   the source rides on the armed destination URL itself
   (`client_reference_id`), never on the opener or the referrer. A
   decorative
@@ -373,18 +375,16 @@ Keep the proxy rules in place across domain changes and redeployments:
   which accepts an optional localized label override (the cb-skills page
   uses it for its README link).
 - [src/components/Tooltip.astro](src/components/Tooltip.astro) adds a
-  supplemental tooltip to an existing single control that already has its
-  own accessible name. The default variant is purely visual: the bubble
-  stays `aria-hidden` and hidden without JavaScript. The descriptive
-  variant (`descriptionId`) instead gives the bubble an `id` and
-  `role="tooltip"` referenced by the control's `aria-describedby`, making
-  it the accessible description; `flowOnTouch` renders that same bubble in
-  normal flow below the control on hoverless devices (CSS only, so it is
-  readable without hover or JS). Hover shows after 450 ms, keyboard focus
+  supplemental visual tooltip to an existing single control that already
+  has its own accessible name: the bubble stays `aria-hidden` (and hidden
+  without JavaScript), never the control's accessible description. Hover
+  shows after 450 ms, keyboard focus
   immediately, the pointer may move onto the bubble, Escape dismisses
   without moving focus, one bubble is active at a time, and touch taps do
-  not stick. The header uses the default variant on the support heart and
-  theme button; the support CTA uses the descriptive + touch-flow variant.
+  not stick. Only the header uses it, on the support heart and the theme
+  button; the support checkout CTA carries no tooltip — its accessible
+  description is the visible checkout intro paragraph referenced through
+  `aria-describedby`.
 - [src/i18n/types.ts](src/i18n/types.ts) defines the translation contract and
   language union. [src/i18n/index.ts](src/i18n/index.ts) registers the dictionaries,
   language metadata and default language. These files are the source of truth
@@ -482,10 +482,10 @@ captured message) plus a scan proving the built output carries no synthetic
 contact data, the support page (keyboard journey from the footer and the header heart over
 the tracked internal href, the branded Stripe checkout CTA as a text-only
 link showing the exact localized label pinned per language (accessible
-name = the label), descriptive tooltip,
-accessible description and new-tab opening, the
-Tab and hover tooltip behaviour with Escape dismissal, the hoverless
-touch flow, the 44 px target, the CTA label, accessible name,
+name = the label), accessible description taken from the visible
+checkout intro with the new-tab warning pinned, the no-tooltip regression
+around the CTA (the header tooltips keep working), the hoverless touch
+context check, the 44 px target, the CTA label, accessible name,
 payment-data notice copy and header heart tooltip text/accessible name
 iterated over every language at the project viewports and at 320 px
 (German also rechecked in the light theme at 320 px), Spanish persistence and the

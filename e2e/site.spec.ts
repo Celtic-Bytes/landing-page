@@ -5643,10 +5643,11 @@ for (const content of ["short", "empty", "long"]) {
 // Support page (/support): voluntary contributions via a hosted Stripe
 // Payment Link. With no explicit STRIPE_SUPPORT_PAYMENT_LINK override the
 // shipped default (production) link applies, so the default build already
-// offers the checkout: the checkoutIntro, the payment-data Notice, one branded new-tab CTA link
-// (a text-only anchor showing the localized label `support.contribute`), a descriptive tooltip stating payment
-// details go to Stripe's secure hosted payment page, not this site, and
-// that the link opens in a new tab — armed only by
+// offers the checkout: the checkoutIntro (ending with the sentence that
+// the payment link opens in a new tab), the payment-data Notice, one branded new-tab CTA link
+// (a text-only anchor showing the localized label `support.contribute`;
+// its accessible description is the visible intro — the CTA carries no
+// tooltip) armed only by
 // JavaScript, and the no-JavaScript fallback. There is never an amount or
 // method panel, radio or form, and arbitrary query input never reaches
 // the checkout. The header heart and footer link carry the tracked
@@ -5680,17 +5681,18 @@ const EXPECTED_STRIPE_BASE = isSyntheticCheckoutBuild
  * dictionary edit cannot silently regress the expected wording.
  */
 const PINNED_SUPPORT_CONTRIBUTE: Record<Language, string> = {
-  en: "Support us",
-  es: "Apóyanos",
-  fr: "Soutenez-nous",
-  it: "Sostienici",
-  de: "Unterstütze uns",
+  en: "Click here to support us",
+  es: "Clic aquí para apoyarnos",
+  fr: "Cliquez ici pour nous soutenir",
+  it: "Clicca qui per sostenerci",
+  de: "Hier klicken, um uns zu unterstützen",
 };
 
-/** The support checkout description bubble (the descriptive tooltip). */
-function supportTip(page: Page) {
-  return page.locator('main [data-i18n="support.checkoutDescription"]');
-}
+/**
+ * The visible checkout intro paragraph's id: the CTA's
+ * `aria-describedby` accessible description (src/pages/support.astro).
+ */
+const CHECKOUT_INTRO_ID = "support-checkout-intro";
 
 /**
  * Shared geometry and hit-test evidence for the header support heart
@@ -5867,7 +5869,8 @@ test("support page: footer keyboard journey, checkout CTA and skip-link order", 
 
   // The single branded checkout CTA: one new-tab text-only link armed
   // with the tracked source, its accessible name equal to the visible
-  // label, and the descriptive tooltip referenced through aria-describedby.
+  // label, and its accessible description taken from the visible
+  // checkout intro (the CTA carries no tooltip).
   const link = page.locator("[data-support-checkout-link]");
   await expect(link).toHaveCount(1);
   await expect(link).toHaveAttribute(
@@ -5876,23 +5879,13 @@ test("support page: footer keyboard journey, checkout CTA and skip-link order", 
   );
   await expect(link).toHaveText(en.support.contribute);
   await expect(link).toHaveAccessibleName(en.support.contribute);
-  await expect(link).toHaveAccessibleDescription(
-    en.support.checkoutDescription,
-  );
+  await expect(link).toHaveAccessibleDescription(en.support.checkoutIntro);
   await expect(link).toHaveAttribute("referrerpolicy", "no-referrer");
   await expect(link).toHaveAttribute("target", "_blank");
   await expect(link).toHaveAttribute("rel", "noopener noreferrer");
-  await expect(link).toHaveAttribute(
-    "aria-describedby",
-    "support-checkout-description",
-  );
+  await expect(link).toHaveAttribute("aria-describedby", CHECKOUT_INTRO_ID);
   // Text-only anchor: no image inside the link.
   await expect(link.locator("img")).toHaveCount(0);
-  const tip = supportTip(page);
-  await expect(tip).toHaveCount(1);
-  await expect(tip).toHaveAttribute("id", "support-checkout-description");
-  await expect(tip).toHaveAttribute("role", "tooltip");
-  await expect(tip).toHaveText(en.support.checkoutDescription);
   await expect(page.locator("[data-support-checkout-fallback]")).toBeHidden();
   expect(
     (await link.boundingBox())!.height,
@@ -5911,9 +5904,8 @@ test("support page: footer keyboard journey, checkout CTA and skip-link order", 
   ).toBeGreaterThanOrEqual(4.5);
 
   // Keyboard journey: skip link lands on main, then a real Tab walk
-  // reaches the CTA, which shows its description immediately and keeps
-  // a visible focus ring. Escape dismisses the bubble without moving
-  // focus, and the description does not reappear while focus stays put.
+  // reaches the CTA, which keeps a visible focus ring. The CTA has no
+  // tooltip to show or dismiss, so focus simply stays on it.
   await page.keyboard.press("Tab");
   const skip = page.locator(".skip-link");
   await expect(skip).toBeFocused();
@@ -5929,29 +5921,6 @@ test("support page: footer keyboard journey, checkout CTA and skip-link order", 
   });
   expect(ring.style, "focused CTA must show a ring").not.toBe("none");
   expect(parseFloat(ring.width)).toBeGreaterThanOrEqual(3);
-  expect(
-    await page.evaluate(
-      () =>
-        getComputedStyle(
-          document.querySelector<HTMLElement>(
-            '[data-i18n="support.checkoutDescription"]',
-          )!,
-        ).visibility === "visible",
-    ),
-    "keyboard focus shows the description immediately",
-  ).toBe(true);
-  await page.keyboard.press("Escape");
-  expect(
-    await page.evaluate(
-      () =>
-        getComputedStyle(
-          document.querySelector<HTMLElement>(
-            '[data-i18n="support.checkoutDescription"]',
-          )!,
-        ).visibility === "visible",
-    ),
-    "Escape dismisses the description",
-  ).toBe(false);
   await expect(link).toBeFocused();
 });
 
@@ -5983,6 +5952,11 @@ test("support page: Spanish localization persists and holds at 320 px in both th
   await expect(page.locator(".support__checkout-intro")).toHaveText(
     es.support.checkoutIntro,
   );
+  // The exact Spanish intro copy pinned as literals, including the
+  // new-tab warning: a dictionary edit cannot silently regress it.
+  await expect(page.locator(".support__checkout-intro")).toHaveText(
+    "Elige el importe y el método de pago en una página segura. El enlace de pago se abre en una pestaña nueva.",
+  );
   // Exact Spanish notice copy pinned as literals so a dictionary edit
   // cannot silently regress the required wording. The dictionary-driven
   // rendering is covered per language by expectSupportCopyLocalization.
@@ -5996,9 +5970,10 @@ test("support page: Spanish localization persists and holds at 320 px in both th
   await expect(link).toHaveText(es.support.contribute);
   // Exact Spanish label and native accessible name, pinned as literals so
   // a dictionary edit cannot silently regress the required copy.
-  await expect(link).toHaveText("Apóyanos");
-  await expect(link).toHaveAccessibleName("Apóyanos");
-  await expect(supportTip(page)).toHaveText(es.support.checkoutDescription);
+  await expect(link).toHaveText("Clic aquí para apoyarnos");
+  await expect(link).toHaveAccessibleName("Clic aquí para apoyarnos");
+  // The accessible description comes from the visible Spanish intro.
+  await expect(link).toHaveAccessibleDescription(es.support.checkoutIntro);
   await expect(link).toHaveAttribute("href", EXPECTED_STRIPE_BASE);
   const heartEs = page.locator(".site-header").getByRole("link", {
     name: es.nav.support,
@@ -6023,7 +5998,8 @@ test("support page: Spanish localization persists and holds at 320 px in both th
     es.support.title,
   );
   await expect(link).toHaveText(es.support.contribute);
-  await expect(supportTip(page)).toHaveText(es.support.checkoutDescription);
+  // The intro-backed description survives the reload too.
+  await expect(link).toHaveAccessibleDescription(es.support.checkoutIntro);
   await expect(link).toHaveAttribute("href", EXPECTED_STRIPE_BASE);
   await expect(heartEs).toHaveCount(1);
   // The heart copy survives the reload too (persistence pin).
@@ -6066,11 +6042,13 @@ test("support page: Spanish localization persists and holds at 320 px in both th
  * language active on the page: the checkout CTA is a text-only anchor
  * whose visible label is pinned to the expected wording for every locale,
  * the accessible name equals that label (the link carries no aria-label
- * and holds no image), the tooltip stays the accessible description, the
+ * and holds no image), the accessible description comes from the visible
+ * checkout intro (the CTA carries no tooltip), the
  * payment-data notice title/text and the header heart tooltip text and
  * accessible name follow the active language, and nothing clips or
- * overflows horizontally. One page.evaluate per call; the caller only
- * sets up language and viewport.
+ * overflows horizontally: the page does not overflow and the label's
+ * own text stays inside the pill box. One page.evaluate per call; the
+ * caller only sets up language and viewport.
  */
 async function expectSupportCopyLocalization(
   page: Page,
@@ -6093,13 +6071,14 @@ async function expectSupportCopyLocalization(
     `${code}: no image inside the link`,
   ).toHaveCount(0);
   // The whole accessible name is the visible label, computed from content
-  // (the link carries no aria-label), and the tooltip stays the
-  // accessible description.
+  // (the link carries no aria-label), and the accessible description
+  // comes from the visible checkout intro the link references.
   await expect(link, `${code}: accessible name`).toHaveAccessibleName(label);
+  await expect(link).toHaveAttribute("aria-describedby", CHECKOUT_INTRO_ID);
   await expect(
     link,
     `${code}: accessible description`,
-  ).toHaveAccessibleDescription(dictionary.support.checkoutDescription);
+  ).toHaveAccessibleDescription(dictionary.support.checkoutIntro);
   // The payment-data notice copy and the header heart tooltip/accessible
   // name are driven by the same data-i18n markers, so they must follow
   // the active language too.
@@ -6123,6 +6102,13 @@ async function expectSupportCopyLocalization(
       "[data-support-checkout-link]",
     )!;
     const ab = anchor.getBoundingClientRect();
+    // The painted label must stay inside the pill's own box: a Range
+    // over the text nodes measures the real line boxes, so a clipped or
+    // overflowing label fails here even when the anchor box itself
+    // remains inside the viewport.
+    const range = document.createRange();
+    range.selectNodeContents(anchor);
+    const tb = range.getBoundingClientRect();
     return {
       overflow:
         Math.max(
@@ -6130,6 +6116,11 @@ async function expectSupportCopyLocalization(
           document.body.scrollWidth,
         ) - document.documentElement.clientWidth,
       insideViewport: ab.left >= 0 && ab.right <= window.innerWidth + 1,
+      textInsidePill:
+        tb.left >= ab.left - 1 &&
+        tb.right <= ab.right + 1 &&
+        tb.top >= ab.top - 1 &&
+        tb.bottom <= ab.bottom + 1,
     };
   });
   expect(
@@ -6139,6 +6130,10 @@ async function expectSupportCopyLocalization(
   expect(
     layout.insideViewport,
     `${code}: the checkout CTA stays inside the viewport`,
+  ).toBe(true);
+  expect(
+    layout.textInsidePill,
+    `${code}: the checkout CTA label text stays inside the pill`,
   ).toBe(true);
 }
 
@@ -6176,40 +6171,52 @@ test("support page: checkout CTA, payment-data notice and heart copy in every la
   await expectSupportCopyLocalization(page, "de");
 });
 
-test("support page: checkout tooltip shows on hover, stays on the bubble and stays in the viewport", async ({
+test("support page: the checkout CTA carries no tooltip and describes itself through the visible intro", async ({
   page,
 }) => {
   await page.goto("/support");
   const link = page.locator("[data-support-checkout-link]");
-  const tip = supportTip(page);
-  await expect(tip).toBeHidden();
-  // Bring the CTA into the viewport first (the page is taller than the
-  // mobile viewport, so its box is not reachable without scrolling).
-  await link.scrollIntoViewIfNeeded();
-  const box = (await link.boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.waitForTimeout(500); // past the 450 ms hover delay
-  await expect(tip).toBeVisible();
-  const tipBox = (await tip.boundingBox())!;
+  // Structural regression, no timed hover needed: no checkout tooltip
+  // exists. The checks stay scoped to main — the payment area's region
+  // (the header tooltips are a separate concern owned by the header
+  // suite, so their instances are never counted here): the payment area
+  // holds no tooltip role, bubble or old description id, and no
+  // ancestor of the link within main is a [data-tooltip] wrapper.
+  await expect(
+    page.locator(
+      "main [role='tooltip'], main .tooltip__bubble, main #support-checkout-description",
+    ),
+  ).toHaveCount(0);
+  const wrappingTooltip = await page.evaluate(() => {
+    const checkoutLink = document.querySelector<HTMLElement>(
+      "[data-support-checkout-link]",
+    )!;
+    let node: HTMLElement | null = checkoutLink.parentElement;
+    while (node !== null && node.closest("main") !== null) {
+      if (node.matches("[data-tooltip]")) return true;
+      node = node.parentElement;
+    }
+    return false;
+  });
   expect(
-    tipBox.x,
-    "the description must stay inside the viewport",
-  ).toBeGreaterThanOrEqual(0);
-  expect(tipBox.x + tipBox.width).toBeLessThanOrEqual(
-    page.viewportSize()!.width,
+    wrappingTooltip,
+    "no tooltip wrapper encloses the checkout CTA within main",
+  ).toBe(false);
+  // No native title either: the accessible description comes from the
+  // visible checkout intro the link references, which carries the
+  // new-tab warning. The English copy is pinned as a literal so a
+  // dictionary edit cannot silently regress the required wording.
+  await expect(link).not.toHaveAttribute("title");
+  await expect(link).toHaveAttribute("aria-describedby", CHECKOUT_INTRO_ID);
+  const intro = page.locator(`.support__checkout-intro#${CHECKOUT_INTRO_ID}`);
+  await expect(intro).toBeVisible();
+  await expect(intro).toHaveText(
+    "Contributions are collected on a secure hosted payment page, where you choose the amount and the payment method. The payment link opens in a new tab.",
   );
-  // Moving onto the bubble keeps it open (contiguous hover region).
-  await page.mouse.move(
-    tipBox.x + tipBox.width / 2,
-    tipBox.y + tipBox.height / 2,
-  );
-  await expect(tip).toBeVisible();
-  // Leaving both hides it again.
-  await page.mouse.move(10, 10);
-  await expect(tip).toBeHidden();
+  await expect(link).toHaveAccessibleDescription(en.support.checkoutIntro);
 });
 
-test("support page: hoverless touch shows the description in normal flow below the CTA", async ({
+test("support page: a hoverless touch context keeps the intro, the new-tab warning and the native CTA usable", async ({
   browser,
 }) => {
   const context = await browser.newContext({
@@ -6218,33 +6225,26 @@ test("support page: hoverless touch shows the description in normal flow below t
     viewport: { width: 390, height: 844 },
   });
   const touchPage = await context.newPage();
-  await touchPage.goto("/support");
+  await touchPage.goto("/support?client_reference_id=External_App-42");
+  // The visible intro — with its new-tab warning — is readable without
+  // any hover, focus or tooltip, and no checkout tooltip exists within
+  // main (the header keeps its own tooltips, covered by its suite).
+  const intro = touchPage.locator(".support__checkout-intro");
+  await expect(intro).toBeVisible();
+  await expect(intro).toHaveText(en.support.checkoutIntro);
+  await expect(touchPage.locator("main [role='tooltip']")).toHaveCount(0);
+  // The native CTA is armed and ready for a real tap: visible, href
+  // present with the forwarded source, new-tab attributes intact. No
+  // activation happens here (the popup interception suite owns that),
+  // so no checkout traffic is produced.
   const link = touchPage.locator("[data-support-checkout-link]");
-  const tip = supportTip(touchPage);
   await expect(link).toBeVisible();
-  // No hover, no focus: the description is already readable, in normal
-  // flow below the CTA (static position, below the link's box).
-  await expect(tip).toBeVisible();
-  await expect(tip).toHaveText(en.support.checkoutDescription);
-  const positions = await touchPage.evaluate(() => {
-    const l = document
-      .querySelector<HTMLElement>("[data-support-checkout-link]")!
-      .getBoundingClientRect();
-    const b = document
-      .querySelector<HTMLElement>('[data-i18n="support.checkoutDescription"]')!
-      .getBoundingClientRect();
-    return {
-      linkBottom: l.bottom,
-      tipTop: b.top,
-      position: getComputedStyle(
-        document.querySelector<HTMLElement>(
-          '[data-i18n="support.checkoutDescription"]',
-        )!,
-      ).position,
-    };
-  });
-  expect(positions.position).toBe("static");
-  expect(positions.tipTop).toBeGreaterThanOrEqual(positions.linkBottom);
+  await expect(link).toHaveAttribute(
+    "href",
+    `${EXPECTED_STRIPE_BASE}?client_reference_id=External_App-42`,
+  );
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAttribute("rel", "noopener noreferrer");
   expect(
     await touchPage.evaluate(
       () =>
@@ -6473,7 +6473,7 @@ test.describe("configured Stripe checkout", () => {
     await expect(link).toHaveAttribute("rel", "noopener noreferrer");
     // Text-only anchor: no image inside the link.
     await expect(link.locator("img")).toHaveCount(0);
-    await expect(supportTip(page)).toHaveText(en.support.checkoutDescription);
+    await expect(link).toHaveAccessibleDescription(en.support.checkoutIntro);
     expect(
       (await link.boundingBox())!.height,
       "the checkout link keeps its 44 px target",
@@ -6662,7 +6662,10 @@ test.describe("configured Stripe checkout", () => {
     await expect(
       page.locator("[data-support-checkout-link]"),
     ).toHaveAccessibleName(es.support.contribute);
-    await expect(supportTip(page)).toHaveText(es.support.checkoutDescription);
+    // The intro-backed description follows the language switch too.
+    await expect(
+      page.locator("[data-support-checkout-link]"),
+    ).toHaveAccessibleDescription(es.support.checkoutIntro);
     await expect(page.locator("[data-support-checkout-link]")).toHaveAttribute(
       "href",
       `${EXPECTED_STRIPE_BASE}?client_reference_id=External_App-42`,

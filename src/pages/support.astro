@@ -2,7 +2,6 @@
 import Base from "../layouts/Base.astro";
 import DevelopmentRibbon from "../components/DevelopmentRibbon.astro";
 import Notice from "../components/Notice.astro";
-import Tooltip from "../components/Tooltip.astro";
 import { i18n } from "../i18n";
 import { resolveSupportCheckoutBase } from "../lib/support-checkout";
 
@@ -19,8 +18,9 @@ const checkoutBase: string | null = resolveSupportCheckoutBase(
   import.meta.env.STRIPE_SUPPORT_PAYMENT_LINK,
 );
 
-/** Stable id linking the CTA's `aria-describedby` to the tooltip bubble. */
-const CHECKOUT_DESCRIPTION_ID = "support-checkout-description";
+/** Stable id of the visible checkout intro paragraph, linked as the
+ *  CTA's `aria-describedby` accessible description. */
+const CHECKOUT_INTRO_ID = "support-checkout-intro";
 ---
 
 <Base titleKey="support.title" descriptionKey="support">
@@ -51,7 +51,11 @@ const CHECKOUT_DESCRIPTION_ID = "support-checkout-description";
 
       {checkoutBase !== null && (
         <>
-          <p class="support__checkout-intro" data-i18n="support.checkoutIntro">
+          <p
+            class="support__checkout-intro"
+            id={CHECKOUT_INTRO_ID}
+            data-i18n="support.checkoutIntro"
+          >
             {i18n.support.checkoutIntro}
           </p>
           {/* The payment-data statement as a shared `Notice` (same panel
@@ -82,42 +86,36 @@ const CHECKOUT_DESCRIPTION_ID = "support-checkout-description";
             </Notice>
           </div>
           {/* The single checkout CTA: one new-tab native link to the
-              hosted payment page, wrapped in the descriptive Tooltip
-              variant. The wrapper starts hidden and the link has no
-              href until the page script arms it, so the static HTML
-              never offers a checkout. target="_blank" with
-              rel="noopener noreferrer" keeps the donation in a separate
-              browsing context: attribution rides on the armed URL itself
-              (client_reference_id), never on the opener or the referrer,
-              so opening a new tab cannot break it. The link is a
-              text-only anchor: its visible text (support.contribute) is
-              its entire accessible name, computed from content without
-              any aria-label. The tooltip bubble is the link's accessible
-              description via aria-describedby. */}
+              hosted payment page, rendered directly in the wrapper — no
+              tooltip sits on it. The visible checkout intro above is the
+              link's accessible description via aria-describedby (and it
+              ends with the new-tab warning). The wrapper starts hidden
+              and the link has no href until the page script arms it, so
+              the static HTML never offers a checkout. target="_blank"
+              with rel="noopener noreferrer" keeps the donation in a
+              separate browsing context: attribution rides on the armed
+              URL itself (client_reference_id), never on the opener or
+              the referrer, so opening a new tab cannot break it. The
+              link is a text-only anchor: its visible text
+              (support.contribute) is its entire accessible name,
+              computed from content without any aria-label. */}
           <div
             class="content-page__cta support__checkout-cta"
             hidden
             data-support-checkout
           >
-            <Tooltip
-              labelKey="support.checkoutDescription"
-              label={i18n.support.checkoutDescription}
-              descriptionId={CHECKOUT_DESCRIPTION_ID}
-              flowOnTouch
+            <a
+              class="support__donate-link"
+              data-support-checkout-link
+              data-checkout-base={checkoutBase}
+              referrerpolicy="no-referrer"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-describedby={CHECKOUT_INTRO_ID}
+              data-i18n="support.contribute"
             >
-              <a
-                class="support__donate-link"
-                data-support-checkout-link
-                data-checkout-base={checkoutBase}
-                referrerpolicy="no-referrer"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-describedby={CHECKOUT_DESCRIPTION_ID}
-                data-i18n="support.contribute"
-              >
-                {i18n.support.contribute}
-              </a>
-            </Tooltip>
+              {i18n.support.contribute}
+            </a>
             <img
               class="support__cat"
               src="/assets/support-cat.svg"
@@ -253,9 +251,7 @@ const CHECKOUT_DESCRIPTION_ID = "support-checkout-description";
   // the Stripe brand purple (role tokens, identical in both themes),
   // showing only the localized checkout label as a text-only anchor. The
   // wrapper rule is only centering, so it never overrides the hidden
-  // attribute the page script removes when the link is armed. The wrapper
-  // also centers the Tooltip's flow-on-touch column, whose bubble then
-  // sits below the link in normal flow on hoverless devices.
+  // attribute the page script removes when the link is armed.
   .support__checkout-cta {
     display: flex;
     flex-direction: column;

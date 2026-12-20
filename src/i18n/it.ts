@@ -516,9 +516,9 @@ export const it: Translations = {
       "Le contribuzioni sono totalmente volontarie e ci aiutano a sviluppare e mantenere questi progetti. Non sbloccano funzioni, premi né alcun vantaggio: tutte le applicazioni resteranno gratuite per tutti, esattamente come oggi.",
     warning:
       "Questa pagina è in costruzione: al momento non è possibile contribuire.",
-    contribute: "Sostienici",
+    contribute: "Clicca qui per sostenerci",
     checkoutIntro:
-      "Le contribuzioni vengono raccolte su una pagina di pagamento sicura e ospitata, dove scegli l'importo e il metodo di pagamento.",
+      "Le contribuzioni vengono raccolte su una pagina di pagamento sicura e ospitata, dove scegli l'importo e il metodo di pagamento. Il link di pagamento si apre in una nuova scheda.",
     notices: {
       paymentData: {
         title: "Sicurezza e privacy",
@@ -527,8 +527,6 @@ export const it: Translations = {
     },
     checkoutUnavailable:
       "Attiva JavaScript e ricarica la pagina per aprire la pagina di pagamento sicura.",
-    checkoutDescription:
-      "Stripe è un'alternativa a PayPal. Inserirai i tuoi dati di pagamento sulla pagina di pagamento sicura e ospitata di Stripe, non su questo sito. Il link di pagamento si apre in una nuova scheda.",
   },
   footer: {
     copyright: "© 2026 celticbytes. Tutti i diritti riservati.",

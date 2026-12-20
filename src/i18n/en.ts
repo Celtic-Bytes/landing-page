@@ -515,9 +515,9 @@ export const en: Translations = {
       "Contributions are entirely voluntary and help us develop and maintain these projects. They unlock no features, rewards or perks of any kind: every app stays free for everyone, exactly as it is today.",
     warning:
       "This page is under construction — contributions cannot be made yet.",
-    contribute: "Support us",
+    contribute: "Click here to support us",
     checkoutIntro:
-      "Contributions are collected on a secure hosted payment page, where you choose the amount and the payment method.",
+      "Contributions are collected on a secure hosted payment page, where you choose the amount and the payment method. The payment link opens in a new tab.",
     notices: {
       paymentData: {
         title: "Security and privacy",
@@ -526,8 +526,6 @@ export const en: Translations = {
     },
     checkoutUnavailable:
       "Enable JavaScript and reload to open the secure payment page.",
-    checkoutDescription:
-      "Stripe is an alternative to PayPal. You will enter your payment details on Stripe's secure hosted payment page, not on this site. The payment link opens in a new tab.",
   },
   footer: {
     copyright: "© 2026 celticbytes. All rights reserved.",
