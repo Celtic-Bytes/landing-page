@@ -137,8 +137,8 @@ export const productSections: ProductSection[] = [
         logoHeight: 300,
         screenshot: {
           src: "/assets/system-resources-sidepanel.png",
-          width: 476,
-          height: 322,
+          width: 560,
+          height: 350,
         },
         badges: ["free", "openSource", "forDevelopers"],
       },

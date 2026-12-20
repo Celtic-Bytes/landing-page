@@ -4338,11 +4338,11 @@ test("reaches the System Resources page from the home card and shows its content
   const shots = page.locator(".system-resources__screenshot img");
   const sides = page.locator(".system-resources__screenshot-side");
   const expected = [
-    { src: "/assets/system-resources-sidepanel.png", width: 476, height: 322 },
+    { src: "/assets/system-resources-sidepanel.png", width: 560, height: 350 },
     {
       src: "/assets/system-resources-condensed.png",
-      width: 748,
-      height: 178,
+      width: 1592,
+      height: 205,
     },
   ];
   for (let i = 0; i < expected.length; i++) {
