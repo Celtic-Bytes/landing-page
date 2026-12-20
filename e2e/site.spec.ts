@@ -5983,11 +5983,14 @@ test("support page: Spanish localization persists and holds at 320 px in both th
   await expect(page.locator(".support__checkout-intro")).toHaveText(
     es.support.checkoutIntro,
   );
+  // Exact Spanish notice copy pinned as literals so a dictionary edit
+  // cannot silently regress the required wording. The dictionary-driven
+  // rendering is covered per language by expectSupportCopyLocalization.
   await expect(page.locator(".support__notice .notice__title")).toHaveText(
-    es.support.notices.paymentData.title,
+    "Seguridad y privacidad",
   );
   await expect(page.locator(".support__notice .notice__text")).toHaveText(
-    es.support.notices.paymentData.text,
+    "Vas a ser redirigido a una página segura. Nosotros no almacenamos ni recibimos ninguna información del pago.",
   );
   const link = page.locator("[data-support-checkout-link]");
   await expect(link).toHaveText(es.support.contribute);
@@ -6004,6 +6007,10 @@ test("support page: Spanish localization persists and holds at 320 px in both th
   await expect(heartEs).toHaveCount(1);
   await expect(heartEs).toHaveAttribute("href", TRACKED_SUPPORT_HREF);
   await expect(heartEs.locator("svg")).toHaveCount(1);
+  // The heart tooltip text and the accessible name pinned as literals:
+  // both surfaces render the same requested Spanish copy.
+  await expect(heartTip(page)).toHaveText("Apoya nuestros proyectos");
+  await expect(heartEs).toHaveAccessibleName("Apoya nuestros proyectos");
 
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
@@ -6019,6 +6026,8 @@ test("support page: Spanish localization persists and holds at 320 px in both th
   await expect(supportTip(page)).toHaveText(es.support.checkoutDescription);
   await expect(link).toHaveAttribute("href", EXPECTED_STRIPE_BASE);
   await expect(heartEs).toHaveCount(1);
+  // The heart copy survives the reload too (persistence pin).
+  await expect(heartEs).toHaveAccessibleName("Apoya nuestros proyectos");
 
   await page.setViewportSize({ width: 320, height: 800 });
   const overflow = () =>
@@ -6053,15 +6062,17 @@ test("support page: Spanish localization persists and holds at 320 px in both th
 });
 
 /**
- * Focused localization and layout evidence for the checkout CTA in the
- * language active on the page: the link is a text-only anchor whose
- * visible label is pinned to the expected wording for every locale,
+ * Focused localization and layout evidence for the support copy in the
+ * language active on the page: the checkout CTA is a text-only anchor
+ * whose visible label is pinned to the expected wording for every locale,
  * the accessible name equals that label (the link carries no aria-label
- * and holds no image), the tooltip stays the accessible description, and
- * nothing clips or overflows horizontally. One page.evaluate per call;
- * the caller only sets up language and viewport.
+ * and holds no image), the tooltip stays the accessible description, the
+ * payment-data notice title/text and the header heart tooltip text and
+ * accessible name follow the active language, and nothing clips or
+ * overflows horizontally. One page.evaluate per call; the caller only
+ * sets up language and viewport.
  */
-async function expectSupportCtaLocalization(
+async function expectSupportCopyLocalization(
   page: Page,
   code: Language,
 ): Promise<void> {
@@ -6089,6 +6100,24 @@ async function expectSupportCtaLocalization(
     link,
     `${code}: accessible description`,
   ).toHaveAccessibleDescription(dictionary.support.checkoutDescription);
+  // The payment-data notice copy and the header heart tooltip/accessible
+  // name are driven by the same data-i18n markers, so they must follow
+  // the active language too.
+  await expect(
+    page.locator(".support__notice .notice__title"),
+    `${code}: notice title`,
+  ).toHaveText(dictionary.support.notices.paymentData.title);
+  await expect(
+    page.locator(".support__notice .notice__text"),
+    `${code}: notice text`,
+  ).toHaveText(dictionary.support.notices.paymentData.text);
+  await expect(heartTip(page), `${code}: heart tooltip`).toHaveText(
+    dictionary.nav.support,
+  );
+  await expect(
+    page.locator(".site-header__support"),
+    `${code}: heart accessible name`,
+  ).toHaveAccessibleName(dictionary.nav.support);
   const layout = await page.evaluate(() => {
     const anchor = document.querySelector<HTMLElement>(
       "[data-support-checkout-link]",
@@ -6113,7 +6142,7 @@ async function expectSupportCtaLocalization(
   ).toBe(true);
 }
 
-test("support page: checkout CTA label and accessible name in every language, at the project viewports and at 320 px", async ({
+test("support page: checkout CTA, payment-data notice and heart copy in every language, at the project viewports and at 320 px", async ({
   page,
 }) => {
   await page.goto("/support");
@@ -6131,12 +6160,12 @@ test("support page: checkout CTA label and accessible name in every language, at
   // and mobile projects both run this test), then a second pass at 320 px.
   for (const { code } of supportedLanguages) {
     await switchTo(code);
-    await expectSupportCtaLocalization(page, code);
+    await expectSupportCopyLocalization(page, code);
   }
   await page.setViewportSize({ width: 320, height: 800 });
   for (const { code } of supportedLanguages) {
     await switchTo(code);
-    await expectSupportCtaLocalization(page, code);
+    await expectSupportCopyLocalization(page, code);
   }
   // Pin German explicitly for the light-theme recheck below so it never
   // depends on the iteration order above. The site starts in its dark
@@ -6144,7 +6173,7 @@ test("support page: checkout CTA label and accessible name in every language, at
   await switchTo("de");
   await page.locator(".theme-toggle__btn").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await expectSupportCtaLocalization(page, "de");
+  await expectSupportCopyLocalization(page, "de");
 });
 
 test("support page: checkout tooltip shows on hover, stays on the bubble and stays in the viewport", async ({
@@ -7103,7 +7132,7 @@ test("header tooltips: stay inside the 320 px viewport in Spanish and German, in
     await expectTipContained("nav.support", `${code}/${flippedTheme} heart`);
   };
 
-  // Spanish, then German — "Celticbytes unterstützen" is the longest
+  // Spanish, then German — "Unterstütze unsere Projekte" is the longest
   // header string across the registered languages.
   await checkLanguage("es");
   await checkLanguage("de");

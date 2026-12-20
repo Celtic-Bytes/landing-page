@@ -32,7 +32,7 @@ export const es: Translations = {
     software: "Software",
     meovies: "Meovies",
     ducktor: "Ducktor",
-    support: "Apoyar a celticbytes",
+    support: "Apoya nuestros proyectos",
   },
   skip: {
     target: "Saltar al contenido principal",
@@ -520,8 +520,8 @@ export const es: Translations = {
     checkoutIntro: "Elige el importe y el método de pago en una página segura.",
     notices: {
       paymentData: {
-        title: "Tus datos de pago",
-        text: "Este sitio web no recibe ni guarda tus datos de pago.",
+        title: "Seguridad y privacidad",
+        text: "Vas a ser redirigido a una página segura. Nosotros no almacenamos ni recibimos ninguna información del pago.",
       },
     },
     checkoutUnavailable:

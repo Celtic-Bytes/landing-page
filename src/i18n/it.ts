@@ -32,7 +32,7 @@ export const it: Translations = {
     software: "Software",
     meovies: "Meovies",
     ducktor: "Ducktor",
-    support: "Sostieni celticbytes",
+    support: "Sostieni i nostri progetti",
   },
   skip: {
     target: "Vai al contenuto principale",
@@ -521,8 +521,8 @@ export const it: Translations = {
       "Le contribuzioni vengono raccolte su una pagina di pagamento sicura e ospitata, dove scegli l'importo e il metodo di pagamento.",
     notices: {
       paymentData: {
-        title: "I tuoi dati di pagamento",
-        text: "Questo sito web non vede né conserva mai i dati del tuo pagamento.",
+        title: "Sicurezza e privacy",
+        text: "Verrai reindirizzato a una pagina sicura. Non conserviamo né riceviamo alcun dato di pagamento.",
       },
     },
     checkoutUnavailable:

@@ -202,7 +202,9 @@ Keep the proxy rules in place across domain changes and redeployments:
   payment-data notice, amount or method choices, or no-JavaScript fallback.
   In a valid build the payment area shows `support.checkoutIntro`, the
   `support.notices.paymentData` notice (the shared `Notice` panel, stating
-  payment details never reach this website) and one branded new-tab CTA.
+  that the visitor proceeds to a secure hosted payment page and that this
+  website does not receive or store payment information) and one branded
+  new-tab CTA.
   The CTA is a text-only checkout link showing only the localized label
   `support.contribute` (e.g. "Support us", "Apóyanos"), opened with
   `target="_blank"` and `rel="noopener noreferrer"` like the
@@ -483,9 +485,10 @@ link showing the exact localized label pinned per language (accessible
 name = the label), descriptive tooltip,
 accessible description and new-tab opening, the
 Tab and hover tooltip behaviour with Escape dismissal, the hoverless
-touch flow, the 44 px target, the CTA label and accessible name iterated
-over every language at the project viewports and at 320 px (German also
-rechecked in the light theme at 320 px), Spanish persistence and the
+touch flow, the 44 px target, the CTA label, accessible name,
+payment-data notice copy and header heart tooltip text/accessible name
+iterated over every language at the project viewports and at 320 px
+(German also rechecked in the light theme at 320 px), Spanish persistence and the
 320 px layout in both themes, the no-JavaScript fallback with no payment href and arbitrary
 query input never forwarding anything but a valid attribution source), the
 header heart link to it (accessible name, About → heart → theme tab order,

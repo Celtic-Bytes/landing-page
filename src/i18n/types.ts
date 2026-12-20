@@ -542,8 +542,9 @@ export interface Translations {
    * ribbon (`warning`) renders alone, with no checkout link, no amount or
    * method choices and no "enable JavaScript" fallback. In the valid
    * state, `checkoutIntro` explains the hosted payment page and the
-   * `notices.paymentData` notice states payment details never reach this
-   * website, `checkoutUnavailable` is the no-JavaScript fallback, and the branded
+   * `notices.paymentData` notice states the visitor is redirected to a
+   * secure hosted payment page and that this website does not receive or
+   * store payment information, `checkoutUnavailable` is the no-JavaScript fallback, and the branded
    * CTA (`contribute`) is armed only by JavaScript. The copy never
    * promises payment methods, availability, timing or taxes.
    */
@@ -575,11 +576,12 @@ export interface Translations {
     checkoutIntro: string;
     /**
      * Valid mode only: the payment-data notice shown below the checkout
-     * intro, rendered with the shared `Notice` component. Its text is the
-     * statement that payment details never reach this website.
+     * intro, rendered with the shared `Notice` component. Its text states
+     * the visitor is redirected to a secure payment page and that no
+     * payment information is stored or received by this website.
      */
     notices: {
-      /** Notice: payment details never reach this website. */
+      /** Notice: secure redirection plus the no-storage/no-receipt statement. */
       paymentData: { title: string; text: string };
     };
     /**

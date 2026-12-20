@@ -32,7 +32,7 @@ export const en: Translations = {
     software: "Software",
     meovies: "Meovies",
     ducktor: "Ducktor",
-    support: "Support celticbytes",
+    support: "Support our projects",
   },
   skip: {
     target: "Skip to main content",
@@ -520,8 +520,8 @@ export const en: Translations = {
       "Contributions are collected on a secure hosted payment page, where you choose the amount and the payment method.",
     notices: {
       paymentData: {
-        title: "Your payment details",
-        text: "This website never sees or stores your payment details.",
+        title: "Security and privacy",
+        text: "You'll be redirected to a secure page. We don't store or receive any payment information.",
       },
     },
     checkoutUnavailable:
