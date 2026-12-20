@@ -570,6 +570,14 @@ export interface Translations {
      */
     contribute: string;
     /**
+     * Accessible name of the handwritten thank-you artwork (the
+     * SupportThanks component): the exact phrase the SVG writes for each
+     * language, kept in sync with the paired asset in
+     * src/assets/support-thanks/ (provenance and the alignment rule are
+     * documented in README.md).
+     */
+    thanks: string;
+    /**
      * Valid mode only: the amount and the method are chosen on Stripe's
      * secure hosted payment page. The paragraph also ends with the
      * new-tab warning for the payment link, and the visible paragraph

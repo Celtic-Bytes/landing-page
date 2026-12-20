@@ -210,15 +210,42 @@ Keep the proxy rules in place across domain changes and redeployments:
   `support.contribute` (e.g. "Click here to support us", "Clic aquí para
   apoyarnos"), opened with
   `target="_blank"` and `rel="noopener noreferrer"` like the
-  plugin/project links: a Stripe-purple pill from the role tokens in
-  [src/styles/global.scss](src/styles/global.scss). The link carries no
+  plugin/project links: an accent-gold pill from the same role tokens as
+  the other CTA pills in [src/styles/global.scss](src/styles/global.scss).
+  The link carries no
   aria-label: its accessible name is its visible label, and its
   accessible description is the visible checkout intro paragraph (its id
   is referenced through `aria-describedby`) — the CTA carries no tooltip.
   The new tab cannot break attribution:
   the source rides on the armed destination URL itself
-  (`client_reference_id`), never on the opener or the referrer. A
-  decorative
+  (`client_reference_id`), never on the opener or the referrer.
+  Between the CTA and the cat, a handwritten thank-you artwork (`support.thanks`,
+  e.g. "Thank you very much") writes itself once:
+  [src/components/SupportThanks.astro](src/components/SupportThanks.astro)
+  inlines all five localized SVGs as build-time static files and shows
+  the one for the active language; when the artwork scrolls into view, a
+  masked pen-stroke reveal animates the filled outlines in writing order
+  (~1.9 s) and lifts the mask at the end, so the final state is always
+  the complete phrase — it never loops and never stays blank or masked.
+  Exactly one language item is visible at a time, kept in sync with the
+  active language (including a restart on language switch). The CSS
+  defaults to the finished, visible, unmasked phrase and gates every
+  motion style behind `@supports (animation-name: …)` plus
+  `prefers-reduced-motion: no-preference`, so browsers without CSS
+  animation support — and the reduced-motion preference, including when
+  it is toggled mid-writing — always see the static complete phrase.
+  The artwork itself is aria-hidden decoration: its accessible name is
+  the wrapper's `support.thanks` phrase.
+  Provenance: the paired assets `src/assets/support-thanks/{code}.svg`
+  (one per language, plus the Pacifico SIL OFL 1.1 notice shipped as
+  `pacifico-OFL.txt`) are build-only generated handwriting files; the
+  site never loads any prototype or generator at runtime. Each SVG draws
+  exactly its language's `support.thanks` phrase. The e2e pins
+  (`PINNED_SUPPORT_THANKS` in [e2e/site.spec.ts](e2e/site.spec.ts))
+  guard that copy, not the curve geometry: when a phrase or the artwork
+  changes, replace the whole paired set in the same change and verify it
+  visually in every language (desktop and 320 px, both themes) before
+  merging — the pins alone cannot detect mismatched curves. A decorative
   [thank-you cat](public/assets/support-cat.svg) sits below the checkout
   controls and shares their visibility. The link is
   hidden and href-less until JS arms it from the current URL's source

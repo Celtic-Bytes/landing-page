@@ -1,0 +1,259 @@
+---
+import { DEFAULT_LANGUAGE, i18n, supportedLanguages } from "../i18n";
+
+/**
+ * Handwritten thank-you artwork for the Support page (production).
+ *
+ * The five localized SVGs are build-only, trusted static assets of the
+ * approved handwriting artwork (Pacifico, SIL OFL 1.1 — the license ships
+ * next to them). They are inlined with `set:html` from
+ * `import.meta.glob(..., "?raw")`, never from user input; a missing asset
+ * for a supported language fails the build instead of rendering nothing.
+ *
+ * Presentation contract (see README.md):
+ *  - the filled outlines sit behind an SVG mask of round pen strokes; the
+ *    component CSS draws them in writing order (~1.9 s once) when the
+ *    wrapper scrolls into view, and lifts the mask at the end so the final
+ *    state is always the complete phrase;
+ *  - the wrapper carries the accessible name (`support.thanks`); the SVGs
+ *    themselves are aria-hidden and nonfocusable;
+ *  - exactly one language item is visible; the client script keeps it in
+ *    sync with the document language (initially and on I18N_CHANGE_EVENT)
+ *    and restarts the writing once per language switch;
+ *  - the CSS defaults to the finished, visible, unmasked phrase and gates
+ *    every motion style (stroke hiding included) behind the run class,
+ *    animation support and prefers-reduced-motion: no-preference; the
+ *    script arms the run class once the artwork is visible in every
+ *    mode, so reduced motion — including toggling the preference in
+ *    either direction — and browsers without CSS animation support all
+ *    settle on the static complete phrase or a finished writing, never a
+ *    stranded hidden state.
+ */
+const modules = import.meta.glob<string>("../assets/support-thanks/*.svg", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
+
+const byCode = new Map<string, string>();
+for (const [path, raw] of Object.entries(modules)) {
+  const file = path.slice(path.lastIndexOf("/") + 1);
+  byCode.set(file.replace(/\.svg$/, ""), raw);
+}
+
+const missing = supportedLanguages
+  .map((meta) => meta.code)
+  .filter((code) => !byCode.has(code));
+if (missing.length > 0) {
+  throw new Error(
+    `SupportThanks: missing approved artwork for language(s) ${missing.join(", ")}`,
+  );
+}
+---
+
+<div
+  class="support-thanks"
+  role="img"
+  data-i18n-aria-label="support.thanks"
+  aria-label={i18n.support.thanks}
+>
+  {supportedLanguages.map((meta) => (
+    <div
+      class="support-thanks__item"
+      data-thanks-lang={meta.code}
+      hidden={meta.code !== DEFAULT_LANGUAGE}
+      set:html={byCode.get(meta.code)}
+    />
+  ))}
+</div>
+
+<script>
+  import { DEFAULT_LANGUAGE, I18N_CHANGE_EVENT } from "../i18n";
+
+  const wrapper = document.querySelector<HTMLElement>(".support-thanks");
+  if (wrapper) {
+    const items = Array.from(
+      wrapper.querySelectorAll<HTMLElement>("[data-thanks-lang]"),
+    );
+
+    let started = false;
+
+    // The run class is armed once the artwork is visible, in every mode:
+    // the CSS gate (run class + animation support +
+    // prefers-reduced-motion) decides whether it hides and animates the
+    // strokes or leaves them in the static finished state. Never skipping
+    // the arm keeps a preference toggle in either direction from
+    // stranding the artwork hidden without a run.
+
+    // Show exactly the item for the current document language. The static
+    // render uses the default language; initI18n may switch before this
+    // script runs, and the change event keeps it correct afterwards.
+    const syncVisible = () => {
+      const lang = document.documentElement.lang || DEFAULT_LANGUAGE;
+      for (const item of items) {
+        item.hidden = item.dataset.thanksLang !== lang;
+      }
+    };
+
+    // Restart the writing once on the freshly visible item (language
+    // switch). Removing the run class resets both the stroke animations
+    // and the delayed mask lift; the reflow forces a clean restart.
+    const restartWriting = () => {
+      wrapper.classList.remove("st-run");
+      void wrapper.offsetWidth;
+      wrapper.classList.add("st-run");
+    };
+
+    syncVisible();
+
+    window.addEventListener(I18N_CHANGE_EVENT, (event) => {
+      const detail = (event as CustomEvent<{ language?: string }>).detail;
+      syncVisible();
+      if (started && detail?.language) restartWriting();
+    });
+
+    // Start once when the artwork becomes visible, so the writing is never
+    // missed on mobile; without IntersectionObserver start immediately.
+    if ("IntersectionObserver" in window) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            observer.disconnect();
+            started = true;
+            wrapper.classList.add("st-run");
+          }
+        },
+        { threshold: 0.2 },
+      );
+      observer.observe(wrapper);
+    } else {
+      started = true;
+      wrapper.classList.add("st-run");
+    }
+  }
+</script>
+
+<style lang="scss">
+  // Normal flow between the checkout CTA and the cat: full row width,
+  // capped at the approved artwork width, 28 px below the button.
+  .support-thanks {
+    // Total writing time of the approved schedule (generator contract);
+    // the mask lift is delayed by this much so the final state is always
+    // the complete unmasked phrase.
+    --st-total: 1.9s;
+
+    width: 100%;
+    max-width: 380px;
+    margin: 28px auto 0;
+    min-width: 0;
+    color: var(--color-text);
+  }
+
+  .support-thanks__item {
+    min-width: 0;
+
+    &[hidden] {
+      display: none;
+    }
+
+    // The SVGs are injected markup: scope the rules through :global().
+    :global(svg) {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin-inline: auto;
+    }
+  }
+
+  // Base state = the finished phrase: pen strokes fully drawn, so the
+  // mask (where supported) reveals the filled outlines completely and
+  // the heart ink shows. This must hold without depending on any CSS
+  // animation: browsers without animation support, or before the run
+  // class ever lands, see the complete phrase — never a blank hidden
+  // state.
+  :global(.st-reveal) {
+    fill: none;
+    stroke: #fff;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  // Motion gate: hide the strokes and run the writing animation ONLY when
+  // CSS animations are supported AND the user has not asked for reduced
+  // motion. Gating both together means that outside the gate nothing is
+  // hidden and nothing animates — including when the OS preference is
+  // toggled mid-writing, where the gated rules simply stop matching and
+  // the base finished state takes over instantly.
+  @supports (animation-name: st-draw) {
+    @media (prefers-reduced-motion: no-preference) {
+      // Writing reveal: the hiding AND the drawing run together, gated
+      // on the run class — before the run starts (or if the class never
+      // lands) the strokes stay drawn and the phrase visible, so a
+      // stranded hidden state is impossible. Round mask strokes (white
+      // paint reveals the filled outlines underneath) draw in writing
+      // order with the staggered --d/--dur carried inline by the
+      // artwork; pathLength=1 normalises the dash units.
+      .support-thanks.st-run :global(.st-reveal) {
+        stroke-dasharray: 1 1;
+        stroke-dashoffset: 1px;
+        animation: st-draw var(--dur, 0.4s) cubic-bezier(0.45, 0.05, 0.35, 1)
+          forwards;
+        animation-delay: var(--d, 0s);
+      }
+
+      // Delayed 0 s animation on the masked group: at the end of the
+      // schedule the mask is lifted (discrete jump, forwards fill), so
+      // the final state never depends on the mask geometry.
+      .support-thanks.st-run :global(g[mask]) {
+        animation: st-unmask 0s linear var(--st-total) forwards;
+      }
+    }
+  }
+
+  @keyframes st-draw {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes st-unmask {
+    to {
+      mask: none;
+      -webkit-mask: none;
+    }
+  }
+
+  // Browsers without CSS animation support: the writing can never run
+  // there, so lift the mask entirely and let the filled outlines render
+  // directly — the phrase never depends on the mask strokes.
+  @supports not (animation-name: st-draw) {
+    .support-thanks :global(g[mask]) {
+      mask: none;
+      -webkit-mask: none;
+    }
+  }
+
+  // The hand-drawn heart keeps its own ink (role token, see global.scss).
+  :global(.st-heart) {
+    stroke: var(--color-support-heart);
+  }
+
+  // Reduced motion: lift the mask so the finished phrase never depends on
+  // it. The motion gate above cannot match in this mode, so there is no
+  // specificity contest that could keep motion or hidden strokes alive —
+  // toggling the preference mid-writing lands instantly on the static,
+  // complete, unmasked state.
+  @media (prefers-reduced-motion: reduce) {
+    .support-thanks :global(.st-reveal) {
+      animation: none;
+      stroke-dashoffset: 0;
+    }
+
+    .support-thanks :global(g[mask]) {
+      animation: none;
+      mask: none;
+      -webkit-mask: none;
+    }
+  }
+</style>

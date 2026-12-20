@@ -2,6 +2,7 @@
 import Base from "../layouts/Base.astro";
 import DevelopmentRibbon from "../components/DevelopmentRibbon.astro";
 import Notice from "../components/Notice.astro";
+import SupportThanks from "../components/SupportThanks.astro";
 import { i18n } from "../i18n";
 import { resolveSupportCheckoutBase } from "../lib/support-checkout";
 
@@ -105,7 +106,7 @@ const CHECKOUT_INTRO_ID = "support-checkout-intro";
             data-support-checkout
           >
             <a
-              class="support__donate-link"
+              class="content-page__button support__donate-link"
               data-support-checkout-link
               data-checkout-base={checkoutBase}
               referrerpolicy="no-referrer"
@@ -116,6 +117,10 @@ const CHECKOUT_INTRO_ID = "support-checkout-intro";
             >
               {i18n.support.contribute}
             </a>
+            {/* Handwritten thank-you artwork between the CTA and the cat,
+                outside the anchor: one localized SVG, aria-hidden, with
+                the wrapper carrying the accessible name (see component). */}
+            <SupportThanks />
             <img
               class="support__cat"
               src="/assets/support-cat.svg"
@@ -247,8 +252,9 @@ const CHECKOUT_INTRO_ID = "support-checkout-intro";
     }
   }
 
-  // The branded primary CTA: a native anchor styled as a pill button in
-  // the Stripe brand purple (role tokens, identical in both themes),
+  // The branded primary CTA: a native anchor wearing the shared
+  // .content-page__button pill (dimensions, paint and hover all come from
+  // src/styles/global.scss, exactly like the about page contact button),
   // showing only the localized checkout label as a text-only anchor. The
   // wrapper rule is only centering, so it never overrides the hidden
   // attribute the page script removes when the link is armed.
@@ -266,33 +272,25 @@ const CHECKOUT_INTRO_ID = "support-checkout-intro";
     width: clamp(9rem, 24vw, 12rem);
     max-width: 100%;
     height: auto;
-    margin-top: 2rem;
+    // The thank-you artwork above owns the visual rhythm (28 px below the
+    // CTA); the cat only needs a small breathing gap after it.
+    margin-top: 6px;
   }
 
+  // Support-only overrides for the checkout CTA. The pill itself (inline
+  // flex layout, dimensions, accent paint, hover) lives in the shared
+  // .content-page__button rule; duplicating it here once made this page
+  // diverge from the rest of the site. What stays scoped: the full-row
+  // max-width, the label wrapping and the page-specific focus ring.
   .support__donate-link {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     max-width: 100%;
-    min-height: 48px;
-    padding: 0.625rem 1.25rem;
-    border-radius: 999px;
-    background-color: var(--color-stripe);
-    color: var(--color-on-stripe);
-    font-weight: 600;
-    text-decoration: none;
     // A narrow viewport can wrap the label; keep the wrapped lines
     // inside the pill instead of overflowing it.
     overflow-wrap: break-word;
     text-align: center;
-    transition: background-color 0.15s ease;
-
-    &:hover {
-      background-color: var(--color-stripe-hover);
-    }
 
     // Clearly visible ring on the page background (the offset keeps it
-    // off the purple fill): the theme text ink keeps at least 4.5:1
+    // off the accent fill): the theme text ink keeps at least 4.5:1
     // against the page background in both themes.
     &:focus-visible {
       outline: 3px solid var(--color-text);

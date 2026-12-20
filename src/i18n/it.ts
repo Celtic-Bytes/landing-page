@@ -517,6 +517,7 @@ export const it: Translations = {
     warning:
       "Questa pagina è in costruzione: al momento non è possibile contribuire.",
     contribute: "Clicca qui per sostenerci",
+    thanks: "Grazie mille",
     checkoutIntro:
       "Le contribuzioni vengono raccolte su una pagina di pagamento sicura e ospitata, dove scegli l'importo e il metodo di pagamento. Il link di pagamento si apre in una nuova scheda.",
     notices: {

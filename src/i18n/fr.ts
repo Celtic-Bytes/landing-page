@@ -518,6 +518,7 @@ export const fr: Translations = {
     warning:
       "Cette page est en construction : aucune contribution n'est encore possible.",
     contribute: "Cliquez ici pour nous soutenir",
+    thanks: "Merci beaucoup",
     checkoutIntro:
       "Les contributions sont versées sur une page de paiement sécurisée et hébergée, où vous choisissez le montant et le moyen de paiement. Le lien de paiement s'ouvre dans un nouvel onglet.",
     notices: {

@@ -1,4 +1,9 @@
-import { expect, test as base, type Page } from "@playwright/test";
+import {
+  expect,
+  test as base,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 import { randomBytes } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { request as nodeHttpRequest } from "node:http";
@@ -5689,6 +5694,21 @@ const PINNED_SUPPORT_CONTRIBUTE: Record<Language, string> = {
 };
 
 /**
+ * The exact accessible phrase of the handwritten thank-you artwork
+ * (SupportThanks), pinned per locale so a dictionary edit cannot silently
+ * regress the wording the paired SVG writes out. The assets live in
+ * src/assets/support-thanks/ and must stay aligned with these phrases
+ * (README.md documents the alignment rule).
+ */
+const PINNED_SUPPORT_THANKS: Record<Language, string> = {
+  en: "Thank you very much",
+  es: "Muchas gracias",
+  fr: "Merci beaucoup",
+  it: "Grazie mille",
+  de: "Vielen Dank",
+};
+
+/**
  * The visible checkout intro paragraph's id: the CTA's
  * `aria-describedby` accessible description (src/pages/support.astro).
  */
@@ -6018,6 +6038,35 @@ test("support page: Spanish localization persists and holds at 320 px in both th
     await overflow(),
     "horizontal overflow on /support (dark)",
   ).toBeLessThanOrEqual(0);
+  // The checkout CTA paints with the shared accent role tokens (the same
+  // .content-page__button pill as the rest of the site): resolve the
+  // tokens through a probe span — no color literals — and compare them
+  // with the link's computed fill and ink. A stale rule referencing a
+  // removed token would compute transparent and fail this equality.
+  const ctaPaint = () =>
+    page.evaluate(() => {
+      const link = document.querySelector<HTMLElement>(
+        "[data-support-checkout-link]",
+      )!;
+      const resolve = (token: string) => {
+        const probe = document.createElement("span");
+        probe.style.backgroundColor = `var(${token})`;
+        document.body.append(probe);
+        const color = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return color;
+      };
+      const style = getComputedStyle(link);
+      return {
+        background: style.backgroundColor,
+        color: style.color,
+        accent: resolve("--color-accent"),
+        onAccent: resolve("--color-on-accent"),
+      };
+    });
+  const darkCtaPaint = await ctaPaint();
+  expect(darkCtaPaint.background).toBe(darkCtaPaint.accent);
+  expect(darkCtaPaint.color).toBe(darkCtaPaint.onAccent);
   await page.evaluate(() => window.scrollTo(0, 0));
   await expectHeartPillGeometry(page);
   await page.locator(".theme-toggle__btn").click();
@@ -6035,6 +6084,11 @@ test("support page: Spanish localization persists and holds at 320 px in both th
     await overflow(),
     "horizontal overflow on /support (light)",
   ).toBeLessThanOrEqual(0);
+  // Same token equality in the light theme: the fill and ink keep coming
+  // from the role tokens rather than a duplicated scoped palette.
+  const lightCtaPaint = await ctaPaint();
+  expect(lightCtaPaint.background).toBe(lightCtaPaint.accent);
+  expect(lightCtaPaint.color).toBe(lightCtaPaint.onAccent);
 });
 
 /**
@@ -6097,6 +6151,20 @@ async function expectSupportCopyLocalization(
     page.locator(".site-header__support"),
     `${code}: heart accessible name`,
   ).toHaveAccessibleName(dictionary.nav.support);
+  // The handwritten thank-you artwork: exactly one language item is
+  // visible (the active one), the wrapper carries the localized phrase as
+  // its accessible name, and the injected SVGs stay inert for assistive
+  // technology (aria-hidden, nonfocusable). The phrase itself is pinned
+  // per locale like the CTA label.
+  const thanks = page.locator(".support-thanks");
+  expect(
+    dictionary.support.thanks,
+    `${code}: the artwork phrase must match the pinned copy`,
+  ).toBe(PINNED_SUPPORT_THANKS[code]);
+  await expect(thanks, `${code}: artwork role`).toHaveAttribute("role", "img");
+  await expect(thanks, `${code}: artwork accessible name`).toHaveAccessibleName(
+    dictionary.support.thanks,
+  );
   const layout = await page.evaluate(() => {
     const anchor = document.querySelector<HTMLElement>(
       "[data-support-checkout-link]",
@@ -6109,6 +6177,22 @@ async function expectSupportCopyLocalization(
     const range = document.createRange();
     range.selectNodeContents(anchor);
     const tb = range.getBoundingClientRect();
+    // Thank-you artwork geometry between the CTA and the cat: exactly one
+    // visible item, no internal overflow, the 28 px rhythm below the
+    // button and a small gap to the cat, everything inside the viewport.
+    const thanksWrap = document.querySelector<HTMLElement>(".support-thanks")!;
+    const thanksItems = Array.from(
+      thanksWrap.querySelectorAll<HTMLElement>("[data-thanks-lang]"),
+    );
+    const visibleThanks = thanksItems.filter(
+      (item) => !item.hidden && item.getClientRects().length > 0,
+    );
+    const svg = visibleThanks[0]?.querySelector("svg") ?? null;
+    const svgBox = svg?.getBoundingClientRect() ?? null;
+    const thanksBox = thanksWrap.getBoundingClientRect();
+    const catBox = document
+      .querySelector<HTMLElement>(".support__cat")!
+      .getBoundingClientRect();
     return {
       overflow:
         Math.max(
@@ -6121,6 +6205,20 @@ async function expectSupportCopyLocalization(
         tb.right <= ab.right + 1 &&
         tb.top >= ab.top - 1 &&
         tb.bottom <= ab.bottom + 1,
+      thanksVisibleCount: visibleThanks.length,
+      thanksVisibleLang: visibleThanks[0]?.dataset.thanksLang ?? "",
+      thanksInert:
+        !!svg &&
+        svg.getAttribute("aria-hidden") === "true" &&
+        svg.getAttribute("focusable") === "false",
+      thanksOverflow: thanksWrap.scrollWidth - thanksWrap.clientWidth,
+      thanksGapCta: thanksBox.top - ab.bottom,
+      thanksGapCat: catBox.top - thanksBox.bottom,
+      thanksInside:
+        thanksBox.left >= -1 &&
+        thanksBox.right <= window.innerWidth + 1 &&
+        (!svgBox || svgBox.width <= thanksBox.width + 1),
+      thanksCap: svg ? parseFloat(svg.style.maxWidth) : -1,
     };
   });
   expect(
@@ -6135,6 +6233,38 @@ async function expectSupportCopyLocalization(
     layout.textInsidePill,
     `${code}: the checkout CTA label text stays inside the pill`,
   ).toBe(true);
+  expect(
+    layout.thanksVisibleCount,
+    `${code}: exactly one thank-you artwork item is visible`,
+  ).toBe(1);
+  expect(
+    layout.thanksVisibleLang,
+    `${code}: the visible artwork item is the active language`,
+  ).toBe(code);
+  expect(
+    layout.thanksInert,
+    `${code}: the injected artwork SVGs are aria-hidden and nonfocusable`,
+  ).toBe(true);
+  expect(
+    layout.thanksOverflow,
+    `${code}: the thank-you artwork never overflows its wrapper`,
+  ).toBeLessThanOrEqual(1);
+  expect(
+    layout.thanksGapCta,
+    `${code}: the artwork keeps the 28 px rhythm below the CTA`,
+  ).toBeGreaterThanOrEqual(24);
+  expect(
+    layout.thanksGapCat,
+    `${code}: the artwork does not overlap the cat`,
+  ).toBeGreaterThanOrEqual(0);
+  expect(
+    layout.thanksInside,
+    `${code}: the thank-you artwork stays inside the viewport`,
+  ).toBe(true);
+  expect(
+    layout.thanksCap,
+    `${code}: the artwork keeps the approved 380 px cap`,
+  ).toBe(380);
 }
 
 test("support page: checkout CTA, payment-data notice and heart copy in every language, at the project viewports and at 320 px", async ({
@@ -6169,6 +6299,178 @@ test("support page: checkout CTA, payment-data notice and heart copy in every la
   await page.locator(".theme-toggle__btn").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await expectSupportCopyLocalization(page, "de");
+});
+
+// Snapshot of the writing state of the thank-you artwork: how many mask
+// strokes are animating, how many are still hidden (dashoffset above 0)
+// and the mask state of the group the strokes reveal.
+type ThanksMotionState = {
+  drawing: number;
+  hidden: number;
+  total: number;
+  mask: string;
+};
+
+const thanksMotionState = async (thanks: Locator): Promise<ThanksMotionState> =>
+  thanks.evaluate((el) => {
+    // Probe the VISIBLE item only: hidden items sit in a display:none
+    // subtree where CSS animations never advance, so a wrapper-wide
+    // probe could never observe their completion.
+    const item = el.querySelector("[data-thanks-lang]:not([hidden])") ?? el;
+    const strokes = Array.from(item.querySelectorAll(".st-reveal"));
+    const drawing = strokes.filter(
+      (s) => getComputedStyle(s).animationName === "st-draw",
+    ).length;
+    const hidden = strokes.filter((s) => {
+      const offset = parseFloat(getComputedStyle(s).strokeDashoffset);
+      return Number.isFinite(offset) && offset > 0.01;
+    }).length;
+    const group = item.querySelector("g[mask]");
+    const mask = group ? getComputedStyle(group).mask || "" : "";
+    return { drawing, hidden, total: strokes.length, mask };
+  });
+
+test("support page: the thank-you artwork writes itself once when visible and finishes fully drawn", async ({
+  page,
+}) => {
+  await page.goto("/support");
+  // The artwork only exists inside the armed valid checkout area.
+  await expect(page.locator("[data-support-checkout]")).toBeVisible();
+  const thanks = page.locator(".support-thanks");
+
+  // When the artwork starts below the fold it must stay unstarted until
+  // it becomes visible (the writing is never missed or run blind).
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const belowFold = await thanks.evaluate(
+    (el) => el.getBoundingClientRect().top > window.innerHeight,
+  );
+  if (belowFold) {
+    await expect(thanks).not.toHaveClass(/st-run/);
+  }
+
+  await thanks.scrollIntoViewIfNeeded();
+  await expect(thanks).toHaveClass(/st-run/);
+
+  // Mid-write evidence: the draw animation is running and some strokes
+  // are still hidden — the phrase is neither blank nor finished
+  // instantly. The schedule spans ~1.9 s with staggered delays, so this
+  // state is observable right after the start.
+  await expect
+    .poll(
+      async () => {
+        const state = await thanksMotionState(thanks);
+        return state.drawing > 0 && state.hidden > 0;
+      },
+      { timeout: 2000, intervals: [100] },
+    )
+    .toBe(true);
+
+  // Completion: the mask is lifted and every stroke drawn, so the final
+  // state is always the complete phrase (never blank or masked).
+  await expect
+    .poll(
+      async () => {
+        const state = await thanksMotionState(thanks);
+        return state.mask === "none" && state.hidden === 0;
+      },
+      { timeout: 8000, intervals: [250] },
+    )
+    .toBe(true);
+
+  // The writing runs once, not on a loop: the strokes stay drawn and the
+  // mask stays lifted well past the schedule.
+  await page.waitForTimeout(600);
+  const settled = await thanksMotionState(thanks);
+  expect(settled.mask).toBe("none");
+  expect(settled.hidden).toBe(0);
+});
+
+test("support page: reduced motion shows the complete, unmasked phrase without writing", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ reducedMotion: "reduce" });
+  const page = await context.newPage();
+  await page.goto("/support");
+  await expect(page.locator("[data-support-checkout]")).toBeVisible();
+  const thanks = page.locator(".support-thanks");
+  await thanks.scrollIntoViewIfNeeded();
+
+  // Immediately (no schedule to wait for): no stroke animates, every
+  // stroke is drawn and the mask is lifted — the finished phrase by
+  // default.
+  await expect
+    .poll(
+      async () => {
+        const state = await thanksMotionState(thanks);
+        return (
+          state.mask === "none" &&
+          state.hidden === 0 &&
+          state.drawing === 0 &&
+          state.total > 0
+        );
+      },
+      { timeout: 3000, intervals: [100] },
+    )
+    .toBe(true);
+
+  // Reduced from load, then the OS flips motion back on: the writing
+  // must run to completion and settle visible — the artwork can never
+  // be stranded in a hidden, never-run state by the toggle.
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect
+    .poll(
+      async () => {
+        const state = await thanksMotionState(thanks);
+        return state.mask === "none" && state.hidden === 0 && state.total > 0;
+      },
+      { timeout: 6000, intervals: [250] },
+    )
+    .toBe(true);
+  await context.close();
+
+  // Toggling the OS preference mid-writing: with motion allowed the
+  // writing starts, then switching to reduce must end it instantly —
+  // static, complete and unmasked, with no animation left running.
+  const liveContext = await browser.newContext();
+  const livePage = await liveContext.newPage();
+  await livePage.goto("/support");
+  await expect(livePage.locator("[data-support-checkout]")).toBeVisible();
+  const liveThanks = livePage.locator(".support-thanks");
+  await liveThanks.scrollIntoViewIfNeeded();
+  await expect(liveThanks).toHaveClass(/st-run/);
+  // Let a few strokes start, then flip the preference mid-run.
+  await livePage.waitForTimeout(400);
+  await livePage.emulateMedia({ reducedMotion: "reduce" });
+  await expect
+    .poll(
+      async () => {
+        const state = await thanksMotionState(liveThanks);
+        return (
+          state.mask === "none" &&
+          state.hidden === 0 &&
+          state.drawing === 0 &&
+          state.total > 0
+        );
+      },
+      { timeout: 3000, intervals: [100] },
+    )
+    .toBe(true);
+
+  // Flipping the preference back on must settle into the completed
+  // writing: the schedule finishes and the finished phrase stays
+  // visible and unmasked — the run class can never be stranded in a
+  // hidden, never-run state by a preference toggle.
+  await livePage.emulateMedia({ reducedMotion: "no-preference" });
+  await expect
+    .poll(
+      async () => {
+        const state = await thanksMotionState(liveThanks);
+        return state.mask === "none" && state.hidden === 0 && state.total > 0;
+      },
+      { timeout: 6000, intervals: [250] },
+    )
+    .toBe(true);
+  await liveContext.close();
 });
 
 test("support page: the checkout CTA carries no tooltip and describes itself through the visible intro", async ({
@@ -6271,6 +6573,10 @@ test("support page: no payment href with JavaScript disabled or query input", as
   await expect(page.locator("main a[href]")).toHaveCount(0);
   await expect(page.locator("main input")).toHaveCount(0);
   await expect(page.locator("[data-support-checkout]")).toBeHidden();
+  // The handwritten thank-you artwork lives inside the valid checkout
+  // area: it stays hidden with it when JavaScript is off, so the static
+  // page never promises a checkout or an armed payment area.
+  await expect(page.locator(".support-thanks")).toBeHidden();
   await expect(
     page.locator("[data-support-checkout-link]"),
   ).not.toHaveAttribute("href");

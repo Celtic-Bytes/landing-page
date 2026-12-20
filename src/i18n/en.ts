@@ -516,6 +516,7 @@ export const en: Translations = {
     warning:
       "This page is under construction — contributions cannot be made yet.",
     contribute: "Click here to support us",
+    thanks: "Thank you very much",
     checkoutIntro:
       "Contributions are collected on a secure hosted payment page, where you choose the amount and the payment method. The payment link opens in a new tab.",
     notices: {

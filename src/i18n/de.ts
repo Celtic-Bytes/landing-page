@@ -519,6 +519,7 @@ export const de: Translations = {
       "Beiträge sind völlig freiwillig und helfen uns bei der Entwicklung und Wartung dieser Projekte. Sie schalten keine Funktionen, keine Prämien und keine Vorteile frei: Alle Anwendungen bleiben für alle kostenlos, genau wie heute.",
     warning: "Diese Seite ist im Aufbau — derzeit sind keine Beiträge möglich.",
     contribute: "Hier klicken, um uns zu unterstützen",
+    thanks: "Vielen Dank",
     checkoutIntro:
       "Beiträge werden auf einer sicheren, gehosteten Zahlungsseite geleistet, auf der du den Betrag und die Zahlungsart wählst. Der Zahlungslink öffnet sich in einem neuen Tab.",
     notices: {

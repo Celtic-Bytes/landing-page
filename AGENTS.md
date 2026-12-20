@@ -75,6 +75,7 @@ Mostly static Astro site with strict TypeScript and SCSS and one server-rendered
 - The logo and Lucide theme images use CSS inversion for the opposite theme. Check both themes when modifying their assets or styles.
 - The home hero shows the logo mark in the accent color by masking [public/assets/celticbytes-logo.svg](public/assets/celticbytes-logo.svg) onto an element with a `var(--color-accent)` background. That color is scoped to that position only: the file stays a white silhouette and the header logo keeps its inversion treatment.
 - The favicon duplicates the logo mark paths. Keep [public/favicon.svg](public/favicon.svg) and [public/assets/celticbytes-logo.svg](public/assets/celticbytes-logo.svg) in sync when the mark changes.
+- Localized assets paired with dictionary copy (currently the /support handwritten thank-you: one SVG per language in `src/assets/support-thanks/`, each writing exactly its language's `support.thanks` phrase) must stay aligned with the copy: regenerate the paired set from the approved source, ship the font license next to the assets, and pin the phrases in the e2e suite so a drift fails the tests. [README.md](README.md) owns the provenance and the alignment rule.
 - Fonts are configured in [src/layouts/Base.astro](src/layouts/Base.astro). External fonts require network access; preserve fallbacks. They load with `display=optional` so a late font never swaps in after the startup gate reveals the page.
 
 ## Implementation Rules

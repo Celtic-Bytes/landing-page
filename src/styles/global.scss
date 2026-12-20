@@ -26,11 +26,9 @@ $badge-dev: #c5a3ff;
 // (--color-on-accent) on top. Identical in both themes, so there is no
 // light-theme variant.
 $status-in-development: #ffe81f;
-// Stripe brand purple for the support donation CTA (official brand
-// colour). Identical in both themes, like the status ribbon; hover
-// darkens it slightly.
-$stripe: #635bff;
-$stripe-hover: #5a52e0;
+// Heart stroke of the handwritten support thank-you artwork (echoes the
+// cat's heart gradient end colour). Identical in both themes.
+$support-heart: #e72f58;
 // Darker badge variants for the light theme.
 $badge-free-light: #177245;
 $badge-oss-light: #2563a8;
@@ -79,10 +77,8 @@ $notice-danger-light: #ad241e;
   // In-development status ribbon: same value in both themes (declared here
   // once; the light theme does not override it).
   --color-status-in-development: #{$status-in-development};
-  // Stripe brand purple (donation CTA) and its white foreground.
-  --color-stripe: #{$stripe};
-  --color-stripe-hover: #{$stripe-hover};
-  --color-on-stripe: #ffffff;
+  // Heart stroke of the handwritten support thank-you artwork.
+  --color-support-heart: #{$support-heart};
   // Text/icons placed on top of the accent color.
   --color-on-accent: #1b1e22;
   --shadow-panel: 0 10px 30px rgba(0, 0, 0, 0.35);
