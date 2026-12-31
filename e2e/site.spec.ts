@@ -1219,12 +1219,22 @@ test("centered product actions leave the back-to-top button clear", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  for (const product of ["ducktor", "openai-use", "system-resources"]) {
+  for (const product of [
+    "ducktor",
+    "openai-use",
+    "system-resources",
+    "cb-skills",
+  ]) {
     await page.goto(`/${product}`);
     const region = page.locator(
       `.${product}__${product === "ducktor" ? "downloads" : "install"}`,
     );
     await expect(region.locator("h2")).toHaveCSS("text-align", "center");
+    if (product !== "ducktor") {
+      for (const block of await region.locator("h3, p, pre").all()) {
+        await expect(block).toHaveCSS("text-align", "center");
+      }
+    }
     await page.evaluate(() =>
       window.scrollTo(0, document.documentElement.scrollHeight),
     );

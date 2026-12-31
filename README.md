@@ -325,8 +325,8 @@ Keep the proxy rules in place across domain changes and redeployments:
   [BackToTop](src/components/BackToTop.astro) appears in the right margin
   after scrolling down. Its ring tracks page progress. The button returns
   focus to the main region and uses the site's reduced-motion preference.
-  Ducktor centers its download heading and compact source link. OpenAI Use
-  and System Resources center their installation instructions and links.
+  Ducktor centers its download heading and compact source link. OpenAI Use,
+  System Resources and CB Skills center their installation instructions and links.
 - [src/components/](src/components/) contains the shared navigation, brand,
   theme and language controls, and home-page content. On narrow screens the
   Software popover anchors to the whole header, so its open menu starts
