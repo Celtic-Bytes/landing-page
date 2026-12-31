@@ -336,8 +336,9 @@ Keep the proxy rules in place across domain changes and redeployments:
 - [src/components/Carousel.astro](src/components/Carousel.astro) renders each
   home product carousel inside equal margins that leave room for the
   back-to-top button. Overflowing tracks fade at both edges, outside the
-  centered card. The fade turns off when a card has focus or the browser
-  uses forced colors. The cards always sit centered:
+  centered card. The fade stays visible during and after a drag. It turns
+  off for keyboard-visible card focus and in forced colors mode.
+  The cards always sit centered:
   while every card fits (or there is only one) the track stays static and its
   controls are hidden — centered by CSS auto inline margins from the first
   layout, before the script runs and without JavaScript; once two or more

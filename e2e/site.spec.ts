@@ -2739,6 +2739,8 @@ test("carousel drag: the track follows the pointer and the glide resumes under t
   // the pointer one-to-one (the frozen clock keeps the autonomous glide out
   // of the measurement).
   await page.mouse.move(strip.x - 120, strip.y, { steps: 6 });
+  const viewport = carousel.locator(".carousel__viewport");
+  await expect(viewport).toHaveCSS("mask-image", /linear-gradient/);
   const dragged = await sampleTrack(page, 1);
   expect(
     Math.abs(before.x - dragged.x - 120),
@@ -2750,6 +2752,7 @@ test("carousel drag: the track follows the pointer and the glide resumes under t
   // stray navigation would commit asynchronously after the release.)
   await page.mouse.up();
   await expect(page).toHaveURL((url) => url.pathname === "/");
+  await expect(viewport).toHaveCSS("mask-image", /linear-gradient/);
 
   // The glide resumes at the existing pace with the mouse still over the
   // strip: a genuine drag release clears the hover pause for this session.
@@ -2920,6 +2923,10 @@ test("carousel touch: horizontal drag follows the finger, vertical swipes scroll
   ).toBeLessThan(3);
   await touch("touchEnd", 0, 0);
   await expect(page).toHaveURL((url) => url.pathname === "/");
+  await expect(carousel.locator(".carousel__viewport")).toHaveCSS(
+    "mask-image",
+    /linear-gradient/,
+  );
 
   // The glide resumes at the existing pace after the release: touch leaves
   // no sticky hover behind.

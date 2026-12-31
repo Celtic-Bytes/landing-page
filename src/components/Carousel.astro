@@ -686,9 +686,10 @@ const {
       container-type: inline-size;
 
       // Cards occupy at most 92% of the strip. Keep the centered card
-      // opaque and remove the mask entirely while a card has focus.
+      // opaque and expose keyboard focus rings. Pointer focus may linger
+      // on a link after dragging, so it must not disable the fade.
       @media (forced-colors: none) {
-        &--overflowing:not(:focus-within) {
+        &--overflowing:not(:has(:focus-visible)) {
           --fade: min(4%, 4rem);
           mask-image: linear-gradient(
             to right,
