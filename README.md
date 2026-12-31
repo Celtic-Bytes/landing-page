@@ -287,8 +287,7 @@ Keep the proxy rules in place across domain changes and redeployments:
   [public/assets/brain-circuit.svg](public/assets/brain-circuit.svg) with
   its license notice inside. The page mark is a responsive square that the
   drawing fills up to a 250 px cap, scaling down inside narrow containers;
-  the home card logo stays 72 px. The README CTA uses its own localized
-  label (`cbSkills.readmeLabel`) instead of the shared project label.
+  the home card logo stays 72 px. The source link opens the repository root.
   Each skill appears as a card pairing its invariant id with a one-line
   description translated in every language; the list includes
   `cb-app-screenshots`, which frames real captures locally and checks the
@@ -411,8 +410,9 @@ Keep the proxy rules in place across domain changes and redeployments:
   them. Each plugin page's first paragraph links that brand exactly once,
   and both install sections end with one shared repository CTA rendered by
   [src/components/PluginProjectLink.astro](src/components/PluginProjectLink.astro),
-  which accepts an optional localized label override (the cb-skills page
-  uses it for its README link).
+  which uses the active theme's accent color. Ducktor and cb-skills use
+  the same button. All four pages share the localized “View the source
+  code” label (`pluginLinks.project`).
 - [src/components/Tooltip.astro](src/components/Tooltip.astro) adds a
   supplemental visual tooltip to an existing single control that already
   has its own accessible name: the bubble stays `aria-hidden` (and hidden
@@ -485,7 +485,7 @@ leaves, the verbatim skill and agent id lists in their stable order with a
 representative localized description each, the three agents-lead paragraphs,
 the verbatim install commands — also checked for wrapping instead of
 scrolling on narrow screens — the three agents-note paragraphs with their
-two path identifiers and the overwrite caution, the localized README CTA,
+two path identifiers and the overwrite caution, the localized source link,
 the masked Lucide mark following the theme on the page and the home card
 (the drawing fills the responsive square up to the 250 px cap and stays
 contained at 320 px, the

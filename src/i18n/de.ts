@@ -205,11 +205,10 @@ export const de: Translations = {
         ],
       },
     ],
-    source: "Quellcode ansehen",
   },
   pluginLinks: {
     opencode: "Opencode",
-    project: "Das komplette Projekt auf GitHub ansehen",
+    project: "Quellcode ansehen",
   },
   openaiUse: {
     title: "OpenAI Use (Opencode plugin)",
@@ -439,7 +438,6 @@ export const de: Translations = {
       caution:
         "Prüfe vor dem Kopieren, dass keine der beiden Dateien im Ziel bereits existiert.",
     },
-    readmeLabel: "Das README des Projekts ansehen",
   },
   faq: {
     title: "Häufig gestellte Fragen",

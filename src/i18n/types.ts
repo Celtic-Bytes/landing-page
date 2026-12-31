@@ -155,7 +155,6 @@ export interface Translations {
         ariaLabel: string;
       }[];
     }[];
-    source: string;
     features: { title: string; text: string }[];
     /** Short note about the current state and supported platforms. */
     status: string;
@@ -171,15 +170,11 @@ export interface Translations {
       alpha: { title: string };
     };
   };
-  /**
-   * Shared labels used by both plugin pages. `opencode` is the invariant
-   * brand label of the single brand link in each page intro; `project` is
-   * the label of the single GitHub repository CTA in each install section.
-   */
+  /** Shared links on product pages. */
   pluginLinks: {
     /** Invariant brand label of the brand link: "Opencode". */
     opencode: string;
-    /** Visible label of the plugin repository link. */
+    /** Source code button label shared by all products. */
     project: string;
   };
   /**
@@ -443,8 +438,6 @@ export interface Translations {
        */
       caution: string;
     };
-    /** Visible label of the repository README call-to-action. */
-    readmeLabel: string;
   };
   faq: {
     title: string;

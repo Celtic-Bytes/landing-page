@@ -1,26 +1,12 @@
 ---
-// Shared primary CTA of the plugin and product pages: one link per page to
-// the project's GitHub page (repository root or README). The label defaults
-// to the central `pluginLinks.project` dictionary section, so switching
-// language re-renders it without per-page copy; a page can override it with
-// its own dictionary key (e.g. a localized README label).
 import { i18n } from "../i18n";
 
 interface Props {
   /** Absolute URL of the project page on GitHub. */
   href: string;
-  /**
-   * Visible label override: the dictionary key to apply on language
-   * switch and its text for the initial render. Defaults to the central
-   * `pluginLinks.project` section.
-   */
-  label?: { text: string; key: string };
 }
 
-const {
-  href,
-  label = { text: i18n.pluginLinks.project, key: "pluginLinks.project" },
-} = Astro.props;
+const { href } = Astro.props;
 ---
 
 <a
@@ -37,7 +23,7 @@ const {
     height="16"
     loading="eager"
   />
-  <span data-i18n={label.key}>{label.text}</span>
+  <span data-i18n="pluginLinks.project">{i18n.pluginLinks.project}</span>
 </a>
 
 <style lang="scss">
@@ -46,6 +32,8 @@ const {
   // needs no inversion and stays unchanged in both themes.
   .plugin-project-link {
     display: inline-flex;
+    justify-self: center;
+    text-align: center;
     align-items: center;
     gap: 0.5rem;
     // The parent install section is a grid: keep the pill at its content

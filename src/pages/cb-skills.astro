@@ -3,11 +3,10 @@ import Base from "../layouts/Base.astro";
 import PluginProjectLink from "../components/PluginProjectLink.astro";
 import { i18n } from "../i18n";
 
-// Canonical repository slug: the two install commands and the README CTA
+// Canonical repository slug: the two install commands and the source link
 // derive from it, so they can never drift from the slug.
 const repository = "Celtic-Bytes/cb-skills";
 const repositoryUrl = `https://github.com/${repository}`;
-const readmeUrl = `${repositoryUrl}/blob/main/README.md`;
 
 // CLI install commands for the package and a single skill. The commands are
 // verbatim identifiers: rendered as-is, never translated, never executed by
@@ -203,10 +202,7 @@ const agentIds = ["coordinator", "local-worker"] as const;
           {i18n.cbSkills.agentsInstall.caution}
         </p>
       </div>
-      <PluginProjectLink
-        href={readmeUrl}
-        label={{ text: i18n.cbSkills.readmeLabel, key: "cbSkills.readmeLabel" }}
-      />
+      <PluginProjectLink href={repositoryUrl} />
     </div>
   </section>
 </Base>

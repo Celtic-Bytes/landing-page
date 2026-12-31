@@ -839,7 +839,10 @@ test("Software navigation is accessible and supports keyboard dismissal", async 
       );
     }
   }
-  const source = page.getByRole("link", { name: ducktorDictionary.source });
+  const source = page.getByRole("link", {
+    name: translations[DEFAULT_LANGUAGE].pluginLinks.project,
+    exact: true,
+  });
   await expect(source).toHaveAttribute(
     "href",
     "https://github.com/Celtic-Bytes/Ducktor",
@@ -4642,7 +4645,7 @@ test("reaches the System Resources page from the home card and shows its content
 // The cb-skills product page (displayed brand CB_SKILLS_BRAND): reached from
 // the home carousel card with the keyboard. The nine skill ids, the two
 // agent ids and the install content are invariant: the tests hardcode the
-// commands and the README URL below, independently of the production
+// commands and the repository URL below, independently of the production
 // constants the page derives from its repository slug. Only the surrounding
 // copy is translated, so the content checks assert the invariant structure
 // plus one representative description per group. Then the Spanish pass and
@@ -4656,8 +4659,7 @@ const CB_SKILLS_INSTALL_ALL =
   "npx skills add Celtic-Bytes/cb-skills --agent opencode --skill '*' --yes";
 const CB_SKILLS_INSTALL_ONE =
   "npx skills add Celtic-Bytes/cb-skills --agent opencode --skill cb-goal-loop --yes";
-const CB_SKILLS_README_URL =
-  "https://github.com/Celtic-Bytes/cb-skills/blob/main/README.md";
+const CB_SKILLS_REPOSITORY_URL = "https://github.com/Celtic-Bytes/cb-skills";
 
 test("cb-skills page is reached from the home card and shows its content", async ({
   page,
@@ -4948,12 +4950,12 @@ test("translates the cb-skills page into Spanish and keeps the invariant identif
   );
   await expect(agentLeads.nth(2)).toContainText("ambos agentes");
 
-  // The localized README CTA keeps the exact upstream URL and the mark.
+  // The shared source link opens the repository root.
   const cta = page.getByRole("link", {
-    name: dictionary.cbSkills.readmeLabel,
+    name: dictionary.pluginLinks.project,
   });
   await expect(cta).toHaveCount(1);
-  await expect(cta).toHaveAttribute("href", CB_SKILLS_README_URL);
+  await expect(cta).toHaveAttribute("href", CB_SKILLS_REPOSITORY_URL);
   await expect(cta.locator("img.plugin-project-link__mark")).toBeVisible();
 
   // The two install commands stay verbatim in every language.
