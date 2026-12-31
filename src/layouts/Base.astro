@@ -1,6 +1,7 @@
 ---
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
+import BackToTop from "../components/BackToTop.astro";
 import "../styles/global.scss";
 import { i18n, DEFAULT_LANGUAGE, initialPageTitle } from "../i18n";
 import type { PageDescriptionKey } from "../i18n/types";
@@ -110,6 +111,7 @@ const titleText = titleKey
       <slot />
     </main>
     <Footer />
+    <BackToTop />
     <script>
       import { initI18n } from "../i18n";
       import { initTheme } from "../lib/theme";

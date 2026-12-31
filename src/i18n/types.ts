@@ -27,6 +27,7 @@ export interface Translations {
     };
   };
   nav: {
+    backToTop: string;
     home: string;
     main: string;
     language: string;

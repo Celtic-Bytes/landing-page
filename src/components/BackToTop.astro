@@ -1,0 +1,109 @@
+---
+import { i18n } from "../i18n";
+---
+
+<button
+  type="button"
+  class="back-to-top"
+  hidden
+  aria-label={i18n.nav.backToTop}
+  data-i18n-aria-label="nav.backToTop"
+>
+  <svg
+    viewBox="0 0 48 48"
+    width="48"
+    height="48"
+    aria-hidden="true"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+  >
+    <circle cx="24" cy="24" r="23" opacity=".15" />
+    <circle
+      class="back-to-top__progress"
+      cx="24"
+      cy="24"
+      r="23"
+      pathLength="1"
+      stroke-dasharray="1"
+      transform="rotate(-90 24 24)"
+    />
+    <path
+      d="M17 24l7-7 7 7M24 17v15"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </svg>
+</button>
+
+<script>
+  const button = document.querySelector<HTMLButtonElement>(".back-to-top");
+  if (button) {
+    const root = document.documentElement;
+    const update = () => {
+      const range = root.scrollHeight - root.clientHeight;
+      button.hidden = range <= 0 || window.scrollY <= 0;
+      if (!button.hidden) {
+        const remaining = Math.max(0, 1 - window.scrollY / range);
+        button.style.setProperty("--remaining", String(remaining));
+      }
+    };
+
+    button.addEventListener("click", () => {
+      document.getElementById("main-content")?.focus({ preventScroll: true });
+      window.scrollTo({ top: 0 });
+    });
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    new ResizeObserver(update).observe(document.body);
+    update();
+  }
+</script>
+
+<style lang="scss">
+  .back-to-top {
+    position: fixed;
+    z-index: 10;
+    right: calc(var(--back-to-top-gutter) - 48px);
+    bottom: calc(24px + env(safe-area-inset-bottom));
+    width: 44px;
+    height: 44px;
+    outline-offset: 1px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--color-surface);
+    color: var(--color-accent-ink);
+    cursor: pointer;
+
+    svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    &__progress {
+      stroke-dashoffset: var(--remaining, 1);
+    }
+
+    &:is(:hover, :focus-visible) {
+      background: color-mix(
+        in srgb,
+        var(--color-surface) 88%,
+        var(--color-accent)
+      );
+    }
+
+    @media (width > 1320px) {
+      :global(body:not(:has(.carousel))) & {
+        width: 48px;
+        height: 48px;
+        right: 32px;
+      }
+    }
+
+    @media (max-width: 1320px) {
+      bottom: calc(6px + env(safe-area-inset-bottom));
+    }
+  }
+</style>

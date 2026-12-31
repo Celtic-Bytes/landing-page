@@ -1,5 +1,5 @@
 ---
-// Reusable product carousel. Renders a full-bleed track of its slotted
+// Reusable product carousel. Renders a track of its slotted
 // children plus a discreet dot navigation and a pause toggle below it.
 // The cards always sit centered: while every card fits in the viewport (or
 // there is only one card) the track stays static, centered, and the controls
@@ -670,6 +670,7 @@ const {
 <style lang="scss">
   .carousel {
     position: relative;
+    margin-inline: var(--back-to-top-gutter);
 
     &__viewport {
       width: 100%;
@@ -681,7 +682,7 @@ const {
       // auto-sized grid column of <main>): without this, a long row of
       // cards would widen the whole section and overflow the page instead
       // of scrolling inside the viewport.
-      contain: inline-size;
+      container-type: inline-size;
       // No edge fade mask: fading the strip edges dims the cards and the
       // focus ring and leaves their contrast unverifiable, so the strip
       // keeps a hard, fully opaque edge.

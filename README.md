@@ -323,13 +323,19 @@ Keep the proxy rules in place across domain changes and redeployments:
   The shared page grid fills at least the viewport height: the main region
   consumes unused space, while the footer keeps its natural height below the
   content. Long pages scroll normally; the footer is not fixed over them.
+  [BackToTop](src/components/BackToTop.astro) appears in the right margin
+  after scrolling down. Its ring tracks page progress. The button returns
+  focus to the main region and uses the site's reduced-motion preference.
+  Ducktor centers its download heading and compact source link. OpenAI Use
+  and System Resources center their installation instructions and links.
 - [src/components/](src/components/) contains the shared navigation, brand,
   theme and language controls, and home-page content. On narrow screens the
   Software popover anchors to the whole header, so its open menu starts
   below every header control instead of covering the theme and language
   buttons when the actions wrap onto a row of their own.
 - [src/components/Carousel.astro](src/components/Carousel.astro) renders each
-  home product carousel as a full-bleed track. The cards always sit centered:
+  home product carousel inside equal margins that leave room for the
+  back-to-top button. The cards always sit centered:
   while every card fits (or there is only one) the track stays static and its
   controls are hidden — centered by CSS auto inline margins from the first
   layout, before the script runs and without JavaScript; once two or more

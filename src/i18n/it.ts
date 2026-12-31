@@ -26,6 +26,7 @@ export const it: Translations = {
     },
   },
   nav: {
+    backToTop: "Torna su",
     home: "Pagina iniziale di celticbytes",
     main: "Navigazione principale",
     language: "Lingua",

@@ -270,7 +270,7 @@ const installCommand =
     margin: 0 0 1.5rem;
     max-width: 24ch;
     font-family: var(--font-display);
-    font-size: clamp(2.5rem, 1.5rem + 3.4vw, 4.25rem);
+    font-size: min(10vw, clamp(2.5rem, 1.5rem + 3.4vw, 4.25rem));
     font-weight: 600;
     line-height: 1.05;
     letter-spacing: -0.015em;
@@ -478,6 +478,9 @@ const installCommand =
   }
 
   .openai-use__install {
+    justify-items: center;
+    text-align: center;
+    grid-template-columns: minmax(0, 1fr);
     display: grid;
     align-content: start;
     gap: 1.25rem;
@@ -500,6 +503,7 @@ const installCommand =
   }
 
   .openai-use__code {
+    max-width: 100%;
     margin: 0;
     padding: 1rem 1.25rem;
     border: 1px solid var(--color-line);

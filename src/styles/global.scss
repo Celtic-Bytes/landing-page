@@ -143,6 +143,8 @@ html {
 }
 
 body {
+  // The compact button needs 44px plus 4px of clearance on either side.
+  --back-to-top-gutter: calc(52px + env(safe-area-inset-right));
   margin: 0;
   min-height: 100dvh;
   display: grid;
@@ -157,6 +159,7 @@ body {
 
 body > main {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
 }
 
@@ -205,6 +208,15 @@ a {
   padding-inline: var(--gutter);
 }
 
+// Keep the fixed button clear of the content without shifting it on scroll.
+@media (max-width: 1320px) {
+  main,
+  footer {
+    --gutter: var(--back-to-top-gutter);
+    overflow-wrap: anywhere;
+  }
+}
+
 .content-page {
   padding-block: 3rem;
 
@@ -234,6 +246,7 @@ a {
   // kept compact with a single rem of horizontal padding per side.
   &__button {
     display: inline-flex;
+    max-width: 100%;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;

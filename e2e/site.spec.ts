@@ -1179,6 +1179,81 @@ test("the narrow Software menu clears the header actions at 320 px", async ({
   ).not.toBe(themeBefore);
 });
 
+test("back to top follows scroll progress, language and keyboard focus", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/ducktor");
+  const button = page.locator(".back-to-top");
+  await expect(button).toBeHidden();
+  await page.evaluate(() => window.scrollTo(0, 10));
+  await expect(button).toBeVisible();
+  await expect(button).toHaveAccessibleName("Back to top");
+  await page.locator(".lang-switcher__btn").click();
+  await page.locator('[data-lang="es"]').click();
+  await page.goto("/system-resources");
+  await page.evaluate(() =>
+    window.scrollTo(0, document.documentElement.scrollHeight),
+  );
+  await expect(button).toHaveAccessibleName("Volver arriba");
+  await expect(button.locator("circle.back-to-top__progress")).toHaveCSS(
+    "stroke-dashoffset",
+    "0px",
+  );
+  await button.press("Enter");
+  await expect(button).toBeHidden();
+  await expect(page.locator("main")).toBeFocused();
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await page.evaluate(() => window.scrollTo(0, 100));
+  await button.locator("svg").click();
+  await expect(button).toBeHidden();
+  await page.setViewportSize({ width: 1440, height: 6000 });
+  await page.evaluate(() => window.scrollTo(0, 100));
+  await expect(button).toBeHidden();
+});
+
+test("centered product actions leave the back-to-top button clear", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const product of ["ducktor", "openai-use", "system-resources"]) {
+    await page.goto(`/${product}`);
+    const region = page.locator(
+      `.${product}__${product === "ducktor" ? "downloads" : "install"}`,
+    );
+    await expect(region.locator("h2")).toHaveCSS("text-align", "center");
+    await page.evaluate(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight),
+    );
+    await expect(page.locator(".back-to-top")).toBeVisible();
+    const geometry = await region.evaluate((section) => {
+      const button = document
+        .querySelector(".back-to-top")!
+        .getBoundingClientRect();
+      const action = section
+        .querySelector(":scope > a")!
+        .getBoundingClientRect();
+      // The reserved scrollbar gutter is outside the centered section.
+      const bounds = section.getBoundingClientRect();
+      return {
+        offset: Math.abs(
+          action.left + action.right - bounds.left - bounds.right,
+        ),
+        width: action.width,
+        clear: Array.from(section.children).every(
+          (child) => child.getBoundingClientRect().right <= button.left,
+        ),
+        footerBottom: document.querySelector("footer")!.getBoundingClientRect()
+          .bottom,
+      };
+    });
+    expect(geometry.offset).toBeLessThan(2);
+    expect(geometry.width).toBeLessThan(500);
+    expect(geometry.clear).toBe(true);
+    expect(geometry.footerBottom).toBeCloseTo(page.viewportSize()!.height, 0);
+  }
+});
+
 test("Ducktor notices sit above the download heading in both themes", async ({
   page,
 }) => {
