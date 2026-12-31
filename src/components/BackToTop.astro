@@ -40,10 +40,26 @@ import { i18n } from "../i18n";
   const button = document.querySelector<HTMLButtonElement>(".back-to-top");
   if (button) {
     const root = document.documentElement;
+    // Measure the tracks, not their full-width wrappers: a short, centered
+    // row may leave the button clear even at the same vertical position.
+    const tracks = Array.from(document.querySelectorAll(".carousel__track"));
     const update = () => {
       const range = root.scrollHeight - root.clientHeight;
       button.hidden = range <= 0 || window.scrollY <= 0;
       if (!button.hidden) {
+        if (tracks.length) {
+          const bounds = button.getBoundingClientRect();
+          const overlaps = tracks.some((track) => {
+            const row = track.getBoundingClientRect();
+            return (
+              row.top < bounds.bottom &&
+              row.bottom > bounds.top &&
+              row.left < bounds.right &&
+              row.right > bounds.left
+            );
+          });
+          button.classList.toggle("back-to-top--overlap", overlaps);
+        }
         const remaining = Math.max(0, 1 - window.scrollY / range);
         button.style.setProperty("--remaining", String(remaining));
       }
@@ -55,7 +71,9 @@ import { i18n } from "../i18n";
     });
     window.addEventListener("scroll", update, { passive: true });
     window.addEventListener("resize", update);
-    new ResizeObserver(update).observe(document.body);
+    const observer = new ResizeObserver(update);
+    observer.observe(document.body);
+    tracks.forEach((track) => observer.observe(track));
     update();
   }
 </script>
@@ -76,6 +94,22 @@ import { i18n } from "../i18n";
     color: var(--color-accent-ink);
     cursor: pointer;
 
+    @media (prefers-reduced-motion: no-preference) {
+      transition: opacity 200ms ease;
+    }
+
+    @media (forced-colors: none) {
+      &--overlap:not(:focus-visible, :active) {
+        opacity: 0.35;
+
+        @media (hover: hover) {
+          &:hover {
+            opacity: 1;
+          }
+        }
+      }
+    }
+
     svg {
       display: block;
       width: 100%;
@@ -95,11 +129,9 @@ import { i18n } from "../i18n";
     }
 
     @media (width > 1320px) {
-      :global(body:not(:has(.carousel))) & {
-        width: 48px;
-        height: 48px;
-        right: 32px;
-      }
+      width: 48px;
+      height: 48px;
+      right: 32px;
     }
 
     @media (max-width: 1320px) {

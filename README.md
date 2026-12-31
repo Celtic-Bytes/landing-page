@@ -334,8 +334,10 @@ Keep the proxy rules in place across domain changes and redeployments:
   below every header control instead of covering the theme and language
   buttons when the actions wrap onto a row of their own.
 - [src/components/Carousel.astro](src/components/Carousel.astro) renders each
-  home product carousel inside equal margins that leave room for the
-  back-to-top button. Overflowing tracks fade at both edges, outside the
+  home product carousel at full width. The back-to-top button stays clickable
+  at 35% opacity where it overlaps a card row on mobile and desktop. Hover,
+  press, keyboard focus and forced colors restore full opacity.
+  Overflowing tracks fade at both edges, outside the
   centered card. The fade stays visible during and after a drag. It turns
   off for keyboard-visible card focus and in forced colors mode.
   The cards always sit centered:

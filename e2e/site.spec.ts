@@ -2155,6 +2155,38 @@ test("carousel motion pauses immediately on hover and resumes at the same pace",
   expectPace(resume0.x - resume1.x, resume1.t - resume0.t, "after hover");
 });
 
+test("full-width carousels dim the back-to-top button only over cards", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const button = page.locator(".back-to-top");
+  const strip = page.locator(".carousel__viewport").nth(1);
+  const sizes = await strip.evaluate((element) => {
+    element.scrollIntoView({ block: "end" });
+    return {
+      page: document.body.clientWidth,
+      strip: element.clientWidth,
+      card: element.querySelector(".product-card")!.getBoundingClientRect()
+        .width,
+    };
+  });
+  expect(sizes.strip).toBe(sizes.page);
+  expect(sizes.card).toBeCloseTo(Math.min(630, sizes.strip * 0.92), 0);
+  await expect(strip).toHaveCSS("mask-image", /linear-gradient/);
+  await expect(button).toHaveCSS("opacity", "0.35");
+  await button.hover();
+  await expect(button).toHaveCSS("opacity", "1");
+  await page.mouse.move(0, 0);
+  await expect(button).toHaveCSS("opacity", "0.35");
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(button).toHaveCSS("opacity", "1");
+  await strip.evaluate((element) => element.scrollIntoView({ block: "end" }));
+  await expect(button).toHaveCSS("opacity", "0.35");
+  await button.click();
+  await expect(button).toBeHidden();
+});
+
 test("carousel edges fade without dimming focused cards or controls", async ({
   page,
 }) => {
