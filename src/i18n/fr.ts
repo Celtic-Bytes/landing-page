@@ -262,7 +262,7 @@ export const fr: Translations = {
       },
       {
         title: "Quota automatique",
-        text: "La lecture du quota est automatique : avec une connexion ChatGPT compatible enregistrée par Opencode, votre quota restant s'affiche sans aucune option à configurer. Si aucune connexion compatible n'est trouvée, le plugin explique les étapes de connexion (/connect → OpenAI → Codex), et /openai-use affiche toujours le résumé d'utilisation enregistré. Quand une actualisation échoue, la dernière lecture reste visible — marquée comme périmée — pendant les deux premiers échecs transitoires ; au troisième, un motif précis la remplace.",
+        text: "Avec une session ChatGPT compatible enregistrée dans Opencode, le plugin vérifie votre quota toutes les 90 secondes, sauf si le serveur impose un délai. En cas d'échec, le motif remplace immédiatement le quota. Celui-ci réapparaît dès que la vérification réussit. Si vous devez vous connecter, le plugin vous guide (/connect → OpenAI → Codex) et /openai-use affiche toujours le résumé de l'utilisation enregistrée.",
       },
       {
         title: "Résumé d'utilisation sur 30 jours",

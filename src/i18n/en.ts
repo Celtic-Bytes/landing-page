@@ -261,7 +261,7 @@ export const en: Translations = {
       },
       {
         title: "Automatic quota reads",
-        text: "Quota reads run automatically: with a compatible ChatGPT login stored by Opencode, your remaining quota appears with no option to set. If no compatible login is found, the plugin explains the sign-in steps (/connect → OpenAI → Codex), and /openai-use still shows the recorded usage summary. After a failed refresh, the last reading stays visible — marked as stale — through the first two transient failures; on the third, a specific reason takes over.",
+        text: "With a compatible ChatGPT login saved in Opencode, the plugin checks your quota every 90 seconds unless the server asks it to wait. If a check fails, the reason immediately replaces the quota. The next successful check restores it. If you need to sign in, the plugin guides you through /connect → OpenAI → Codex, and /openai-use still shows your recorded usage summary.",
       },
       {
         title: "30-day usage summary",

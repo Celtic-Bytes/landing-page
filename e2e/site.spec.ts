@@ -3824,7 +3824,7 @@ test("openai-use page is reached from the home card and shows its content", asyn
   // Install section: the recommended Git package command and the single
   // GitHub repository CTA (href only — no external browsing happens).
   await expect(page.locator(".openai-use__code code")).toHaveText(
-    "opencode plugin add 'github:Celtic-Bytes/gpt-use-plugin#v0.5.0'",
+    "opencode plugin add 'github:Celtic-Bytes/gpt-use-plugin#v0.6.0'",
   );
   const project = page.getByRole("link", {
     name: dictionary.pluginLinks.project,
@@ -4200,7 +4200,7 @@ test("install commands wrap instead of scrolling at 320 px", async ({
       url: "/openai-use",
       selector: ".openai-use__code",
       texts: [
-        "opencode plugin add 'github:Celtic-Bytes/gpt-use-plugin#v0.5.0'",
+        "opencode plugin add 'github:Celtic-Bytes/gpt-use-plugin#v0.6.0'",
       ],
     },
     {

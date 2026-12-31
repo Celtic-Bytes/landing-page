@@ -265,7 +265,7 @@ export const de: Translations = {
       },
       {
         title: "Automatischer Quota-Abruf",
-        text: "Der Quota-Abruf läuft automatisch: Mit einem von Opencode gespeicherten kompatiblen ChatGPT-Login erscheint deine verbleibende Quota ohne jede Option zum Konfigurieren. Wird kein kompatibler Login gefunden, erklärt das Plugin die Anmelde-Schritte (/connect → OpenAI → Codex), und /openai-use zeigt weiterhin die erfasste Nutzungszusammenfassung. Fällt eine Aktualisierung aus, bleibt die letzte Lesung für die ersten beiden vorübergehenden Fehler sichtbar und deutlich als veraltet gekennzeichnet; beim dritten erscheint ein konkreter Grund.",
+        text: "Mit einem in Opencode gespeicherten kompatiblen ChatGPT-Login ruft das Plugin deine Quota alle 90 Sekunden ab, sofern der Server keine Wartezeit vorgibt. Schlägt ein Abruf fehl, siehst du sofort den Grund. Beim nächsten erfolgreichen Abruf erscheint die Quota wieder. Wenn du dich anmelden musst, führt dich das Plugin durch /connect → OpenAI → Codex. Über /openai-use siehst du weiterhin die erfasste Nutzung.",
       },
       {
         title: "30-Tage-Nutzungszusammenfassung",

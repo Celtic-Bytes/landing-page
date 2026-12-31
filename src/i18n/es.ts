@@ -261,7 +261,7 @@ export const es: Translations = {
       },
       {
         title: "Cuota automática",
-        text: "La lectura de la cuota es automática: con un inicio de sesión de ChatGPT compatible guardado por Opencode, tu cuota restante aparece sin ninguna opción que configurar. Si no se encuentra ninguno, el plugin explica los pasos para iniciar sesión (/connect → OpenAI → Codex), y /openai-use sigue mostrando el resumen de uso registrado. Cuando una actualización falla, la última lectura permanece visible — marcada como obsoleta — durante los dos primeros fallos transitorios; en el tercero aparece un motivo concreto.",
+        text: "Con una sesión de ChatGPT compatible guardada en Opencode, el plugin consulta tu cuota cada 90 segundos, salvo que el servidor pida esperar. Si una consulta falla, el motivo sustituye de inmediato a la cuota. La siguiente consulta correcta vuelve a mostrarla. Si necesitas iniciar sesión, el plugin te guía (/connect → OpenAI → Codex) y /openai-use sigue mostrando el resumen de uso registrado.",
       },
       {
         title: "Resumen de uso de 30 días",
