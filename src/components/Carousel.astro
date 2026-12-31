@@ -366,6 +366,7 @@ const {
       // the way back to the glide, so it must stay reachable.
       dots.hidden = !m?.moving;
       pause.hidden = !m?.moving || reduce;
+      viewport.classList.toggle("carousel__viewport--overflowing", !!m?.moving);
     }
 
     // Pause while the pointer (mouse or pen, never touch: a tap must not
@@ -683,9 +684,21 @@ const {
       // cards would widen the whole section and overflow the page instead
       // of scrolling inside the viewport.
       container-type: inline-size;
-      // No edge fade mask: fading the strip edges dims the cards and the
-      // focus ring and leaves their contrast unverifiable, so the strip
-      // keeps a hard, fully opaque edge.
+
+      // Cards occupy at most 92% of the strip. Keep the centered card
+      // opaque and remove the mask entirely while a card has focus.
+      @media (forced-colors: none) {
+        &--overflowing:not(:focus-within) {
+          --fade: min(4%, 4rem);
+          mask-image: linear-gradient(
+            to right,
+            transparent,
+            var(--color-text) var(--fade),
+            var(--color-text) calc(100% - var(--fade)),
+            transparent
+          );
+        }
+      }
 
       // Only while a drag is active (the script toggles the modifier): the
       // grabbing cursor signals the held strip, and the gesture must not

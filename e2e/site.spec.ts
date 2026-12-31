@@ -2155,6 +2155,28 @@ test("carousel motion pauses immediately on hover and resumes at the same pace",
   expectPace(resume0.x - resume1.x, resume1.t - resume0.t, "after hover");
 });
 
+test("carousel edges fade without dimming focused cards or controls", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator(".carousel__viewport").first()).toHaveCSS(
+    "mask-image",
+    "none",
+  );
+  const carousel = page.locator(".carousel").nth(1);
+  const viewport = carousel.locator(".carousel__viewport");
+  const dots = carousel.locator(".carousel__dots");
+  await expect(viewport).toHaveCSS("mask-image", /linear-gradient/);
+  await expect(dots).toHaveCSS("mask-image", "none");
+  await viewport.getByRole("link").first().focus();
+  await expect(viewport).toHaveCSS("mask-image", "none");
+  await dots.getByRole("button").first().focus();
+  await expect(viewport).toHaveCSS("mask-image", /linear-gradient/);
+  await page.emulateMedia({ forcedColors: "active" });
+  await expect(viewport).toHaveCSS("mask-image", "none");
+});
+
 test("carousels: centered, still and dots hidden when every card fits; motion resumes across the boundary", async ({
   page,
 }) => {
@@ -2218,6 +2240,10 @@ test("carousels: centered, still and dots hidden when every card fits; motion re
     await expect(
       page.locator(".carousel").nth(index).locator(".carousel__dots"),
     ).toBeHidden();
+    await expect(page.locator(".carousel__viewport").nth(index)).toHaveCSS(
+      "mask-image",
+      "none",
+    );
     // Nothing to glide at this width: the pause toggle hides as well.
     await expect(
       page.locator(".carousel").nth(index).locator(".carousel__pause"),

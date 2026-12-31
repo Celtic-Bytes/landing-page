@@ -335,7 +335,9 @@ Keep the proxy rules in place across domain changes and redeployments:
   buttons when the actions wrap onto a row of their own.
 - [src/components/Carousel.astro](src/components/Carousel.astro) renders each
   home product carousel inside equal margins that leave room for the
-  back-to-top button. The cards always sit centered:
+  back-to-top button. Overflowing tracks fade at both edges, outside the
+  centered card. The fade turns off when a card has focus or the browser
+  uses forced colors. The cards always sit centered:
   while every card fits (or there is only one) the track stays static and its
   controls are hidden — centered by CSS auto inline margins from the first
   layout, before the script runs and without JavaScript; once two or more
